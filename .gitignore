@@ -1,0 +1,58 @@
+# ---------- Python / ML ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+*.ipynb_checkpoints/
+
+# Virtual environments
+venv/
+env/
+.venv/
+*/venv/
+*/.venv/
+
+# Jupyter
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# ---------- Data (large / sensitive) ----------
+ml/data/raw/
+ml/data/*.csv
+!ml/data/.gitkeep
+*.jsonl
+*.parquet
+
+# Trained models (large binaries — track via Git LFS or exclude entirely)
+ml/models/*.joblib
+ml/models/*.pkl
+ml/models/*.h5
+
+# ---------- Backend (FastAPI) ----------
+backend/complaints.db
+backend/*.sqlite3
+backend/.env
+backend/**/__pycache__/
+
+# ---------- Frontend (React / Vite) ----------
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.env
+frontend/.env.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---------- Environment / secrets ----------
+.env
+.env.*
+*.pem
+*.key
+
+# ---------- OS / Editor ----------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
