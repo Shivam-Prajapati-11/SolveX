@@ -1,4 +1,52 @@
-# Logs
+# ---------- Node / Frontend ----------
+node_modules
+dist
+dist-ssr
+*.local
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.env
+frontend/.env.local
+
+# ---------- Python / ML ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+*.ipynb_checkpoints/
+
+# Virtual environments
+venv/
+env/
+.venv/
+*/venv/
+*/.venv/
+
+# Jupyter
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# Data (large / sensitive)
+ml/data/raw/
+ml/data/*.csv
+!ml/data/.gitkeep
+*.jsonl
+*.parquet
+
+# Trained models
+ml/models/*.joblib
+ml/models/*.pkl
+ml/models/*.h5
+
+# ---------- Backend ----------
+backend/complaints.db
+backend/*.sqlite3
+backend/.env
+backend/**/__pycache__/
+backend/node_modules/
+
+# ---------- Logs & System ----------
 logs
 *.log
 npm-debug.log*
@@ -6,19 +54,20 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
+.DS_Store
+Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea
-.DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+*.swp
+
+# ---------- Environment / secrets ----------
+.env
+.env.*
+*.pem
+*.key

@@ -1,0 +1,9 @@
+Total rows: 10483
+Irrelevant/Unclear: 6816
+Battery Issue: 1664
+Packaging Issue: 586
+Physical Damage: 377
+Delivery Issue: 361
+Defective Product: 334
+Wrong Product: 180
+Missing Item: 165
