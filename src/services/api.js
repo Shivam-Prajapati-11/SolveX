@@ -1,10 +1,6 @@
 import axios from 'axios'
-import { COMPLAINTS, CATEGORIES, USERS, STATS, MONTHLY_DATA, CATEGORY_DISTRIBUTION, EMPLOYEE_PERFORMANCE } from '../utils/mockData'
 
-// Simulate network delay
-const delay = (ms = 600) => new Promise(r => setTimeout(r, ms))
-
-// Axios instance (ready for real backend)
+// Axios instance pointing at the real backend
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
   timeout: 10000,
@@ -19,130 +15,91 @@ apiClient.interceptors.request.use(config => {
   return config
 })
 
-// ─── Complaint Services ────────────────────────────────────────────
-let complaintsStore = [...COMPLAINTS]
+const getErrorMessage = (error) => {
+  if (error.response?.data?.message) return error.response.data.message
+  if (error.message) return error.message
+  return 'Something went wrong'
+}
 
+// ─── Auth Services ───────────────────────────────────────
+export const authService = {
+  register: async (name, email, password) => {
+    const { data } = await apiClient.post('/auth/register', { name, email, password })
+    return data
+  },
+  login: async (email, password) => {
+    const { data } = await apiClient.post('/auth/login', { email, password })
+    return data
+  },
+  me: async () => {
+    const { data } = await apiClient.get('/auth/me')
+    return data.user
+  },
+  forgotPassword: async (email) => {
+    const { data } = await apiClient.post('/auth/forgot-password', { email })
+    return data
+  },
+  verifyOtp: async (email, code) => {
+    const { data } = await apiClient.post('/auth/verify-otp', { email, code })
+    return data
+  },
+  resetPassword: async (email, code, password) => {
+    const { data } = await apiClient.post('/auth/reset-password', { email, code, password })
+    return data
+  },
+  updateProfile: async (profileData) => {
+    const { data } = await apiClient.put('/users/profile', profileData)
+    return data
+  },
+}
+
+// ─── Complaint Services ──────────────────────────────────
 export const complaintService = {
   getAll: async (filters = {}) => {
-    await delay()
-    let data = [...complaintsStore]
-    if (filters.status) data = data.filter(c => c.status === filters.status)
-    if (filters.category) data = data.filter(c => c.category === filters.category)
-    if (filters.priority) data = data.filter(c => c.priority === filters.priority)
-    if (filters.search) {
-      const q = filters.search.toLowerCase()
-      data = data.filter(c => c.title.toLowerCase().includes(q) || c.id.toLowerCase().includes(q) || c.category.toLowerCase().includes(q))
-    }
-    // Sort
-    if (filters.sort === 'newest') data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    if (filters.sort === 'oldest') data.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
-    if (filters.sort === 'priority') {
-      const p = { Critical: 0, High: 1, Medium: 2, Low: 3 }
-      data.sort((a, b) => (p[a.priority] || 3) - (p[b.priority] || 3))
-    }
-    // Paginate
-    const page = filters.page || 1
-    const limit = filters.limit || 10
-    const total = data.length
-    const paginated = data.slice((page - 1) * limit, page * limit)
-    return { data: paginated, total, page, limit, totalPages: Math.ceil(total / limit) }
+    const params = new URLSearchParams()
+    if (filters.status) params.set('status', filters.status)
+    if (filters.category) params.set('category', filters.category)
+    if (filters.priority) params.set('priority', filters.priority)
+    if (filters.search) params.set('search', filters.search)
+    if (filters.sort) params.set('sort', filters.sort)
+    if (filters.page) params.set('page', filters.page)
+    if (filters.limit) params.set('limit', filters.limit)
+    const query = params.toString()
+    const { data } = await apiClient.get(`/complaints${query ? `?${query}` : ''}`)
+    return data
   },
 
   getById: async (id) => {
-    await delay(400)
-    const complaint = complaintsStore.find(c => c.id === id)
-    if (!complaint) throw new Error('Complaint not found')
-    return complaint
+    const { data } = await apiClient.get(`/complaints/${id}`)
+    return data
   },
 
   submit: async (complaintData) => {
-    await delay(2000)
-    const newId = `C-2024-${String(complaintsStore.length + 1).padStart(3, '0')}`
-    const newComplaint = {
-      id: newId,
-      ...complaintData,
-      status: 'Pending',
-      assignedTo: null,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      resolvedAt: null,
-      comments: [],
-      timeline: [
-        { status: 'Submitted', time: new Date().toISOString(), note: 'Complaint submitted by user' },
-        { status: 'Categorized', time: new Date().toISOString(), note: `AI categorized as ${complaintData.category} - ${complaintData.priority} Priority` },
-      ],
-    }
-    complaintsStore.unshift(newComplaint)
-    return newComplaint
+    const { data } = await apiClient.post('/complaints', complaintData)
+    return data
   },
 
-  updateStatus: async (id, status) => {
-    await delay(500)
-    const idx = complaintsStore.findIndex(c => c.id === id)
-    if (idx === -1) throw new Error('Not found')
-    complaintsStore[idx] = { ...complaintsStore[idx], status, updatedAt: new Date().toISOString() }
-    return complaintsStore[idx]
+  updateStatus: async (id, status, note, assignedTo) => {
+    const { data } = await apiClient.put(`/complaints/${id}/status`, { status, note, assignedTo })
+    return data
   },
 
   delete: async (id) => {
-    await delay(500)
-    complaintsStore = complaintsStore.filter(c => c.id !== id)
-    return { success: true }
+    const { data } = await apiClient.delete(`/complaints/${id}`)
+    return data
   },
 
   predictCategory: async (text) => {
-    await delay(1500)
-    const keywords = {
-      'Technical Support': ['internet', 'network', 'app', 'crash', 'login', 'password', 'server', 'error', 'bug', 'software', 'hardware'],
-      'Billing': ['bill', 'invoice', 'charge', 'payment', 'refund', 'price', 'fee', 'subscription', 'overcharge', 'money'],
-      'Product Quality': ['defective', 'broken', 'quality', 'faulty', 'damage', 'product', 'replacement', 'warranty'],
-      'Customer Service': ['rude', 'unhelpful', 'service', 'representative', 'agent', 'support', 'attitude', 'treatment'],
-      'Delivery & Logistics': ['delivery', 'shipping', 'package', 'order', 'tracking', 'delay', 'lost', 'dispatch'],
-      'Account & Access': ['account', 'access', 'locked', 'suspended', 'blocked', 'login', 'password', 'security'],
-    }
-    const lower = text.toLowerCase()
-    const scores = {}
-    for (const [cat, kws] of Object.entries(keywords)) {
-      scores[cat] = kws.filter(k => lower.includes(k)).length
-    }
-    const top = Object.entries(scores).sort((a, b) => b[1] - a[1])
-    const topCat = top[0][1] > 0 ? top[0][0] : 'Technical Support'
-    const confidence = Math.min(95, 60 + (top[0][1] * 8) + Math.floor(Math.random() * 10))
-    const priorities = { 'Account & Access': 'Critical', 'Technical Support': 'High', 'Billing': 'High', 'Delivery & Logistics': 'High', 'Product Quality': 'Medium', 'Customer Service': 'Medium' }
-    const departments = { 'Technical Support': 'IT Support', 'Billing': 'Finance', 'Product Quality': 'Quality Assurance', 'Customer Service': 'Customer Relations', 'Delivery & Logistics': 'Logistics', 'Account & Access': 'IT Support' }
-    const solutions = {
-      'Technical Support': 'Our IT team will diagnose the issue and provide a solution within the estimated timeline.',
-      'Billing': 'Finance team will review your account and process any applicable refunds.',
-      'Product Quality': 'QA team will assess the defect and initiate a replacement or refund.',
-      'Customer Service': 'Management will review the interaction and take corrective action.',
-      'Delivery & Logistics': 'Logistics team will locate your shipment and expedite resolution.',
-      'Account & Access': 'Security team will restore your access with priority handling.',
-    }
-    return {
-      category: topCat,
-      confidence,
-      priority: priorities[topCat] || 'Medium',
-      department: departments[topCat] || 'Operations',
-      suggestedSolution: solutions[topCat],
-      estimatedResolution: top[0][1] > 2 ? '1-2 business days' : '3-5 business days',
-      allCategories: Object.entries(scores).map(([name, score]) => ({
-        name,
-        confidence: Math.max(1, Math.min(99, Math.round((score / Math.max(...Object.values(scores), 1)) * confidence))),
-      })).sort((a, b) => b.confidence - a.confidence).slice(0, 4),
-    }
+    const { data } = await apiClient.post('/complaints/predict', { text })
+    return data
   },
 
-  addComment: async (id, text, user) => {
-    await delay(500)
-    const idx = complaintsStore.findIndex(c => c.id === id)
-    if (idx === -1) throw new Error('Not found')
-    const comment = { id: Date.now(), user: user.name, role: user.role === 'admin' ? 'Support Agent' : 'User', text, time: new Date().toISOString() }
-    complaintsStore[idx].comments.push(comment)
-    return comment
+  addComment: async (id, text) => {
+    const { data } = await apiClient.post(`/complaints/${id}/comments`, { text })
+    return data
   },
 
   exportCSV: async (filters = {}) => {
-    await delay(800)
     const { data } = await complaintService.getAll({ ...filters, limit: 1000 })
     const headers = ['ID', 'Title', 'Category', 'Priority', 'Status', 'Department', 'Created At']
     const rows = data.map(c => [c.id, c.title, c.category, c.priority, c.status, c.department, new Date(c.createdAt).toLocaleDateString()])
@@ -157,79 +114,138 @@ export const complaintService = {
   },
 }
 
-// ─── Dashboard Services ────────────────────────────────────────────
+// ─── Dashboard Services ──────────────────────────────────
 export const dashboardService = {
   getStats: async () => {
-    await delay(700)
-    return STATS
+    const { data } = await apiClient.get('/dashboard/stats')
+    return data
   },
   getMonthlyData: async () => {
-    await delay(600)
-    return MONTHLY_DATA
+    const { data } = await apiClient.get('/dashboard/monthly')
+    return data
   },
   getCategoryDistribution: async () => {
-    await delay(500)
-    return CATEGORY_DISTRIBUTION
+    const { data } = await apiClient.get('/dashboard/category-distribution')
+    return data
   },
   getEmployeePerformance: async () => {
-    await delay(600)
-    return EMPLOYEE_PERFORMANCE
+    const { data } = await apiClient.get('/dashboard/employee-performance')
+    return data
   },
 }
 
-// ─── Category Services ────────────────────────────────────────────
-let categoriesStore = [...CATEGORIES]
-
+// ─── Category Services ───────────────────────────────────
 export const categoryService = {
   getAll: async () => {
-    await delay(500)
-    return categoriesStore
+    const { data } = await apiClient.get('/categories')
+    return data
   },
-  create: async (data) => {
-    await delay(600)
-    const newCat = { id: Date.now(), totalComplaints: 0, resolved: 0, ...data }
-    categoriesStore.push(newCat)
-    return newCat
+  create: async (categoryData) => {
+    const { data } = await apiClient.post('/categories', categoryData)
+    return data
   },
-  update: async (id, data) => {
-    await delay(500)
-    const idx = categoriesStore.findIndex(c => c.id === id)
-    if (idx === -1) throw new Error('Not found')
-    categoriesStore[idx] = { ...categoriesStore[idx], ...data }
-    return categoriesStore[idx]
+  update: async (id, categoryData) => {
+    const { data } = await apiClient.put(`/categories/${id}`, categoryData)
+    return data
   },
   delete: async (id) => {
-    await delay(500)
-    categoriesStore = categoriesStore.filter(c => c.id !== id)
-    return { success: true }
+    const { data } = await apiClient.delete(`/categories/${id}`)
+    return data
   },
 }
 
-// ─── User Services ────────────────────────────────────────────────
-let usersStore = [...USERS]
-
+// ─── User Services ───────────────────────────────────────
 export const userService = {
   getAll: async (filters = {}) => {
-    await delay(600)
-    let data = [...usersStore]
-    if (filters.search) {
-      const q = filters.search.toLowerCase()
-      data = data.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
-    }
-    if (filters.role) data = data.filter(u => u.role === filters.role)
-    if (filters.status) data = data.filter(u => u.status === filters.status)
+    const params = new URLSearchParams()
+    if (filters.search) params.set('search', filters.search)
+    if (filters.role) params.set('role', filters.role)
+    if (filters.status) params.set('status', filters.status)
+    const query = params.toString()
+    const { data } = await apiClient.get(`/users${query ? `?${query}` : ''}`)
     return data
   },
   updateStatus: async (id, status) => {
-    await delay(500)
-    const idx = usersStore.findIndex(u => u.id === id)
-    if (idx === -1) throw new Error('Not found')
-    usersStore[idx] = { ...usersStore[idx], status }
-    return usersStore[idx]
+    const { data } = await apiClient.put(`/users/${id}/status`, { status })
+    return data
   },
   delete: async (id) => {
-    await delay(500)
-    usersStore = usersStore.filter(u => u.id !== id)
-    return { success: true }
+    const { data } = await apiClient.delete(`/users/${id}`)
+    return data
+  },
+  updateProfile: async (profileData) => {
+    const { data } = await apiClient.put('/users/profile', profileData)
+    return data
+  },
+  changePassword: async (currentPassword, newPassword) => {
+    const { data } = await apiClient.put('/users/profile/password', { currentPassword, newPassword })
+    return data
   },
 }
+
+// ─── Notification Services ───────────────────────────────
+export const notificationService = {
+  getAll: async () => {
+    const { data } = await apiClient.get('/notifications')
+    return data
+  },
+  markRead: async (id) => {
+    const { data } = await apiClient.put(`/notifications/${id}/read`)
+    return data
+  },
+  markAllRead: async () => {
+    const { data } = await apiClient.put('/notifications/read-all')
+    return data
+  },
+  delete: async (id) => {
+    const { data } = await apiClient.delete(`/notifications/${id}`)
+    return data
+  },
+}
+
+// ─── Report Services ─────────────────────────────────────
+export const reportService = {
+  getSummary: async (filters = {}) => {
+    const params = new URLSearchParams()
+    if (filters.from) params.set('from', filters.from)
+    if (filters.to) params.set('to', filters.to)
+    const query = params.toString()
+    const { data } = await apiClient.get(`/reports/summary${query ? `?${query}` : ''}`)
+    return data
+  },
+  getMonthly: async (filters = {}) => {
+    const params = new URLSearchParams()
+    if (filters.from) params.set('from', filters.from)
+    if (filters.to) params.set('to', filters.to)
+    const query = params.toString()
+    const { data } = await apiClient.get(`/reports/monthly${query ? `?${query}` : ''}`)
+    return data
+  },
+  getCategories: async () => {
+    const { data } = await apiClient.get('/reports/categories')
+    return data
+  },
+  getPriorities: async () => {
+    const { data } = await apiClient.get('/reports/priorities')
+    return data
+  },
+  getStatus: async () => {
+    const { data } = await apiClient.get('/reports/status')
+    return data
+  },
+}
+
+// ─── Settings Services ───────────────────────────────────
+export const settingsService = {
+  getAll: async () => {
+    const { data } = await apiClient.get('/settings')
+    return data
+  },
+  update: async (updates) => {
+    const { data } = await apiClient.put('/settings', updates)
+    return data
+  },
+}
+
+// Re-export helper for error messages
+export { getErrorMessage }

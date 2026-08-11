@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Loader2, KeyRound } from 'lucide-react';
 import Swal from 'sweetalert2';
+import { authService } from '../../services/api';
 
 const OTPVerification = () => {
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
@@ -10,6 +11,15 @@ const OTPVerification = () => {
   const [timer, setTimer] = useState(60);
   const inputRefs = useRef([]);
   const navigate = useNavigate();
+
+  // Dev convenience: prefill the code that the backend returned (no mail server)
+  useEffect(() => {
+    const devCode = sessionStorage.getItem('resetDevCode');
+    if (devCode) {
+      setOtp(String(devCode).padEnd(6, ' ').split('').slice(0, 6).map(ch => ch.trim() || ''));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     let interval;
@@ -24,7 +34,7 @@ const OTPVerification = () => {
   const handleChange = (index, e) => {
     const value = e.target.value;
     if (isNaN(value)) return;
-    
+
     const newOtp = [...otp];
     newOtp[index] = value;
     setOtp(newOtp);
@@ -46,9 +56,22 @@ const OTPVerification = () => {
     const otpString = otp.join('');
     if (otpString.length !== 6) return;
 
+    const email = sessionStorage.getItem('resetEmail');
+    if (!email) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Session Expired',
+        text: 'Please request a new reset code.',
+        confirmButtonColor: '#4F46E5',
+      });
+      navigate('/forgot-password');
+      return;
+    }
+
     setIsLoading(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 1200));
+      await authService.verifyOtp(email, otpString);
+      sessionStorage.setItem('resetVerifiedCode', otpString);
       Swal.fire({
         icon: 'success',
         title: 'Verified',
@@ -59,23 +82,47 @@ const OTPVerification = () => {
       });
       navigate('/reset-password');
     } catch (error) {
-      console.error(error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Verification Failed',
+        text: error.response?.data?.message || error.message || 'Invalid or expired code',
+        confirmButtonColor: '#4F46E5',
+      });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleResend = () => {
-    setTimer(60);
-    Swal.fire({
-      icon: 'info',
-      title: 'Code Resent',
-      text: 'A new 6-digit OTP code has been sent to your email.',
-      toast: true,
-      position: 'top-end',
-      showConfirmButton: false,
-      timer: 3000,
-    });
+  const handleResend = async () => {
+    const email = sessionStorage.getItem('resetEmail');
+    if (!email) {
+      navigate('/forgot-password');
+      return;
+    }
+    try {
+      const response = await authService.forgotPassword(email);
+      setTimer(60);
+      if (response.devCode) {
+        sessionStorage.setItem('resetDevCode', String(response.devCode));
+        setOtp(String(response.devCode).padEnd(6, ' ').split('').slice(0, 6).map(ch => ch.trim() || ''));
+      }
+      Swal.fire({
+        icon: 'info',
+        title: 'Code Resent',
+        text: response.devCode ? `Your new verification code is ${response.devCode}` : 'A new 6-digit OTP code has been sent to your email.',
+        toast: true,
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: 3000,
+      });
+    } catch (error) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Could Not Resend',
+        text: error.response?.data?.message || error.message || 'Something went wrong',
+        confirmButtonColor: '#4F46E5',
+      });
+    }
   };
 
   return (

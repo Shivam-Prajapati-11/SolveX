@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { Mail, ArrowLeft, Loader2, KeyRound } from 'lucide-react';
 import Swal from 'sweetalert2';
+import { authService } from '../../services/api';
 
 const ForgotPassword = () => {
   const { register, handleSubmit, formState: { errors } } = useForm();
@@ -13,16 +14,38 @@ const ForgotPassword = () => {
   const onSubmit = async (data) => {
     setIsLoading(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 1200));
+      const response = await authService.forgotPassword(data.email);
+
+      // Keep the email so the OTP + reset steps know which account it is
+      sessionStorage.setItem('resetEmail', data.email.trim().toLowerCase());
+
       Swal.fire({
         icon: 'success',
         title: 'Reset Code Sent',
         text: `We've sent a 6-digit verification code to ${data.email}`,
         confirmButtonColor: '#4F46E5',
       });
+
+      // Dev-mode convenience: the backend returns the code directly (no mail server)
+      if (response.devCode) {
+        sessionStorage.setItem('resetDevCode', String(response.devCode));
+        Swal.fire({
+          icon: 'info',
+          title: 'Development Mode',
+          text: `Your verification code is ${response.devCode}`,
+          confirmButtonColor: '#4F46E5',
+          timer: 5000,
+        });
+      }
+
       navigate('/otp-verification');
     } catch (error) {
-      console.error(error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Request Failed',
+        text: error.response?.data?.message || error.message || 'Something went wrong',
+        confirmButtonColor: '#4F46E5',
+      });
     } finally {
       setIsLoading(false);
     }

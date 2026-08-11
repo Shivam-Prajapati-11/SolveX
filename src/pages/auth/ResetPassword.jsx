@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { Eye, EyeOff, Lock, Loader2, ShieldCheck } from 'lucide-react';
 import Swal from 'sweetalert2';
+import { authService } from '../../services/api';
 
 const ResetPassword = () => {
   const { register, handleSubmit, watch, formState: { errors } } = useForm();
@@ -29,9 +30,26 @@ const ResetPassword = () => {
   const strength = checkPasswordStrength(password);
 
   const onSubmit = async (data) => {
+    const email = sessionStorage.getItem('resetEmail');
+    const code = sessionStorage.getItem('resetVerifiedCode');
+
+    if (!email || !code) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Session Expired',
+        text: 'Please restart the password reset process.',
+        confirmButtonColor: '#4F46E5',
+      });
+      navigate('/forgot-password');
+      return;
+    }
+
     setIsLoading(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 1200));
+      await authService.resetPassword(email, code, data.password);
+      sessionStorage.removeItem('resetEmail');
+      sessionStorage.removeItem('resetDevCode');
+      sessionStorage.removeItem('resetVerifiedCode');
       Swal.fire({
         icon: 'success',
         title: 'Password Reset',
@@ -40,7 +58,12 @@ const ResetPassword = () => {
       });
       navigate('/login');
     } catch (error) {
-      console.error(error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Reset Failed',
+        text: error.response?.data?.message || error.message || 'Something went wrong',
+        confirmButtonColor: '#4F46E5',
+      });
     } finally {
       setIsLoading(false);
     }
