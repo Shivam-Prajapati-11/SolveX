@@ -19,11 +19,24 @@ const Login = () => {
       const user = await login(data.email, data.password);
       navigate(user.role === 'admin' ? '/admin' : '/dashboard');
     } catch (error) {
+      let errorTitle = 'Login Failed'
+      let errorText = error.message || 'Invalid email or password'
+      
+      // Better error messages for network issues
+      if (error.code === 'ERR_NETWORK' || error.message?.includes('Network Error')) {
+        errorTitle = 'Network Error'
+        errorText += '\n\nPlease ensure:\n1. Your internet connection is working\n2. The backend server is running\n3. The API URL is correct: ' + (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
+      } else if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
+        errorTitle = 'Connection Timeout'
+        errorText = 'The server is not responding. Make sure the backend server is running.'
+      }
+      
       Swal.fire({
         icon: 'error',
-        title: 'Login Failed',
-        text: error.message || 'Invalid email or password',
+        title: errorTitle,
+        text: errorText,
         confirmButtonColor: '#4F46E5',
+        width: 500,
       });
     } finally {
       setIsLoading(false);

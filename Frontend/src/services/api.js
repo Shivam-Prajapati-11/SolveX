@@ -15,8 +15,40 @@ apiClient.interceptors.request.use(config => {
   return config
 })
 
+apiClient.interceptors.response.use(
+  response => response,
+  error => {
+    // Enhanced error handling for network issues
+    if (!error.response) {
+      // Network error - no response from server
+      if (error.code === 'ECONNABORTED') {
+        error.message = 'Request timeout. The server is not responding. Please make sure the backend server is running at ' + apiClient.defaults.baseURL
+      } else if (error.message === 'Network Error' || error.code === 'ERR_NETWORK') {
+        error.message = 'Network Error: Cannot connect to the server at ' + apiClient.defaults.baseURL + '. Please check: 1) Backend server is running, 2) API URL is correct, 3) Your internet connection'
+      }
+    }
+    return Promise.reject(error)
+  }
+)
+
 const getErrorMessage = (error) => {
+  // Network errors
+  if (!error.response) {
+    if (error.code === 'ECONNABORTED') {
+      return 'Request timeout. Server is not responding. Make sure the backend is running on ' + apiClient.defaults.baseURL
+    }
+    if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+      return 'Network Error: Cannot reach the server. Ensure backend is running at ' + apiClient.defaults.baseURL
+    }
+    return error.message || 'Network connection error'
+  }
+  
+  // Server errors with response
   if (error.response?.data?.message) return error.response.data.message
+  if (error.response?.status === 401) return 'Unauthorized. Please check your credentials.'
+  if (error.response?.status === 403) return 'Access forbidden.'
+  if (error.response?.status === 404) return 'Resource not found.'
+  if (error.response?.status === 500) return 'Server error. Please try again later.'
   if (error.message) return error.message
   return 'Something went wrong'
 }

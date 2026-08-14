@@ -41,6 +41,31 @@ export const AuthProvider = ({ children }) => {
       setUser(authData)
       localStorage.setItem('authUser', JSON.stringify(authData))
       return authData
+    } catch (error) {
+      // Extract meaningful error message
+      let errorMsg = 'Login failed'
+      
+      if (!error.response) {
+        // Network error
+        if (error.code === 'ECONNABORTED') {
+          errorMsg = 'Request timeout. Server at ' + (import.meta.env.VITE_API_URL || 'http://localhost:5000/api') + ' is not responding. Make sure the backend is running.'
+        } else if (error.code === 'ERR_NETWORK' || error.message?.includes('Network Error')) {
+          errorMsg = 'Network Error: Cannot connect to backend. Check if the server is running at ' + (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
+        } else {
+          errorMsg = error.message || 'Network connection error'
+        }
+      } else if (error.response?.status === 401 || error.response?.status === 400) {
+        errorMsg = error.response.data?.message || 'Invalid email or password'
+      } else if (error.response?.status === 500) {
+        errorMsg = 'Server error. Please try again later.'
+      } else {
+        errorMsg = error.response?.data?.message || error.message || 'Login failed'
+      }
+      
+      const err = new Error(errorMsg)
+      err.code = error.code
+      err.status = error.response?.status
+      throw err
     } finally {
       setLoading(false)
     }
