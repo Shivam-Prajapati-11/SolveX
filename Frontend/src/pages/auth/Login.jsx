@@ -68,7 +68,8 @@ const Login = () => {
             <MessageSquareWarning size={14} className="text-white" />
           </div>
           <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif', letterSpacing: '-0.01em' }}>
-            SmartResolve
+            SolveX
+
           </span>
         </div>
 
@@ -123,7 +124,8 @@ const Login = () => {
             <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: '#4F46E5' }}>
               <MessageSquareWarning size={14} className="text-white" />
             </div>
-            <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>SmartResolve</span>
+            <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>SolveX</span>
+
           </div>
 
           <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--text-primary)', letterSpacing: '-0.025em' }}>

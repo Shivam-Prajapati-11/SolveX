@@ -37,7 +37,7 @@ const Register = () => {
       Swal.fire({
         icon: 'success',
         title: 'Registration Successful',
-        text: 'Welcome to Smart Complaint Categorizer!',
+        text: 'Welcome to SolveX!',
         confirmButtonColor: '#4F46E5',
       });
       navigate('/dashboard', { replace: true });
@@ -77,7 +77,7 @@ const Register = () => {
             <MessageSquareWarning size={14} className="text-white" />
           </div>
           <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif', letterSpacing: '-0.01em' }}>
-            SmartResolve
+            SolveX
           </span>
         </div>
 
@@ -102,7 +102,7 @@ const Register = () => {
         {/* Stats */}
         <div className="relative z-10 rounded-xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
           <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>10,000+</p>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Organizations trust SmartResolve daily</p>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Organizations trust SolveX daily</p>
         </div>
       </div>
 
@@ -119,8 +119,9 @@ const Register = () => {
             <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: '#4F46E5' }}>
               <MessageSquareWarning size={14} className="text-white" />
             </div>
-            <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>SmartResolve</span>
+            <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>SolveX</span>
           </div>
+
 
           <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--text-primary)', letterSpacing: '-0.025em' }}>
             Create an account
