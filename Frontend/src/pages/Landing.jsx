@@ -69,7 +69,8 @@ const Nav = () => {
             <MessageSquareWarning size={15} color="white" />
           </div>
           <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1rem', color: 'var(--text-1)', letterSpacing: '-0.02em' }}>
-            SmartResolve
+            SolveX
+
           </span>
         </Link>
 
@@ -448,7 +449,7 @@ const Footer = () => (
             <div style={{ width:28, height:28, borderRadius:8, background:'#4F46E5', display:'flex', alignItems:'center', justifyContent:'center' }}>
               <MessageSquareWarning size={13} color="white" />
             </div>
-            <span style={{ fontFamily:'Outfit, sans-serif', fontWeight:800, fontSize:'0.95rem', color:'#F2F4F8' }}>SmartResolve</span>
+            <span style={{ fontFamily:'Outfit, sans-serif', fontWeight:800, fontSize:'0.95rem', color:'#F2F4F8' }}>SolveX</span>
           </div>
           <p style={{ fontSize:'0.825rem', lineHeight:1.7 }}>AI-powered complaint management that resolves issues faster.</p>
         </div>
@@ -469,7 +470,8 @@ const Footer = () => (
         ))}
       </div>
       <div style={{ borderTop:'1px solid #252D3D', paddingTop:24, display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:12 }}>
-        <p style={{ fontSize:'0.78rem' }}>© {new Date().getFullYear()} SmartResolve. All rights reserved.</p>
+        <p style={{ fontSize:'0.78rem' }}>© {new Date().getFullYear()} SolveX. All rights reserved.</p>
+
         <p style={{ fontSize:'0.78rem' }}>Built with ❤️ using React & Vite</p>
       </div>
     </div>

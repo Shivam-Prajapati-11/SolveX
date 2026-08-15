@@ -21,7 +21,8 @@ const ToggleSwitch = ({ enabled, onChange }) => (
 export default function Settings() {
   const [activeTab, setActiveTab] = useState('general');
   const [settings, setSettings] = useState({
-    appName: 'Smart Complaint Categorizer',
+    appName: 'SolveX',
+
     contactEmail: 'admin@example.com',
     timezone: 'UTC',
     language: 'en',
