@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Filter, SortAsc, Eye, Edit, Trash2, X } from 'lucide-react';
-// import { complaintService } from '../../services/api'; // mocked for now
+import { complaintService } from '../../services/api';
 
 export default function ComplaintHistory() {
   const [loading, setLoading] = useState(true);
@@ -10,16 +10,18 @@ export default function ComplaintHistory() {
   const [filters, setFilters] = useState({ status: '', priority: '', category: '' });
 
   useEffect(() => {
-    // Mock fetch
-    setTimeout(() => {
-      setComplaints([
-        { id: 'CMP-101', title: 'Network Down', status: 'pending', priority: 'high', category: 'IT', department: 'Operations', date: '2026-08-01' },
-        { id: 'CMP-102', title: 'AC not working', status: 'resolved', priority: 'low', category: 'Facilities', department: 'HR', date: '2026-08-02' },
-        { id: 'CMP-103', title: 'Software License Expired', status: 'progress', priority: 'medium', category: 'Software', department: 'Sales', date: '2026-08-04' },
-      ]);
-      setLoading(false);
-    }, 1500);
+    complaintService.getAll()
+      .then(data => {
+        setComplaints(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        setComplaints([]);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
+
 
   const handleRemoveFilter = (key) => {
     setFilters(prev => ({ ...prev, [key]: '' }));

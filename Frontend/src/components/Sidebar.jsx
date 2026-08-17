@@ -62,7 +62,8 @@ const Sidebar = ({ isOpen, role, onClose }) => {
               className="font-bold text-sm leading-tight truncate"
               style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif', letterSpacing: '-0.01em' }}
             >
-              SmartComplaint
+              SolveX
+
             </p>
             <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
               {role === 'admin' ? 'Admin Panel' : 'User Portal'}

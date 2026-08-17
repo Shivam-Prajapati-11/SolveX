@@ -1,22 +1,14 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, CheckCircle, AlertTriangle, Trash2, CheckCheck, Info } from 'lucide-react';
-// import { useNotifications } from '../../context/NotificationContext'; 
+import { useNotifications } from '../../context/NotificationContext';
 
 export default function Notifications() {
   const [activeTab, setActiveTab] = useState('all');
-  
-  // Mock notifications
-  const [notifications, setNotifications] = useState([
-    { id: 1, type: 'info', title: 'Complaint Assigned', message: 'Your complaint CMP-101 has been assigned to John Doe.', time: '2 mins ago', read: false },
-    { id: 2, type: 'success', title: 'Issue Resolved', message: 'Complaint CMP-102 has been marked as resolved by Facilities.', time: '1 hour ago', read: false },
-    { id: 3, type: 'warning', title: 'Action Required', message: 'Please provide more details for CMP-103 regarding software error codes.', time: '1 day ago', read: true },
-    { id: 4, type: 'info', title: 'System Maintenance', message: 'Scheduled maintenance will occur this weekend.', time: '2 days ago', read: true },
-  ]);
-
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const { notifications, unreadCount, markAsRead, markAllRead, deleteNotification } = useNotifications();
 
   const filteredNotifs = notifications.filter(n => {
+
     if (activeTab === 'unread') return !n.read;
     if (activeTab === 'read') return n.read;
     return true;
@@ -36,18 +28,11 @@ export default function Notifications() {
     return 'bg-[var(--info-soft)] border border-[var(--info)]/30';
   };
 
-  const markAllRead = () => {
-    setNotifications(notifications.map(n => ({ ...n, read: true })));
-  };
-
-  const markRead = (id) => {
-    setNotifications(notifications.map(n => n.id === id ? { ...n, read: true } : n));
-  };
-
   const deleteNotif = (id, e) => {
     e.stopPropagation();
-    setNotifications(notifications.filter(n => n.id !== id));
+    deleteNotification(id);
   };
+
 
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-6">
@@ -103,7 +88,8 @@ export default function Notifications() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0, transition: { delay: index * 0.05 } }}
                 exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
-                onClick={() => markRead(notif.id)}
+                onClick={() => markAsRead(notif.id)}
+
                 className={`p-5 rounded-xl flex gap-4 items-start cursor-pointer transition-all hover:-translate-y-0.5 ${getBgStyle(notif.type, notif.read)}`}
               >
                 <div>{getIcon(notif.type)}</div>

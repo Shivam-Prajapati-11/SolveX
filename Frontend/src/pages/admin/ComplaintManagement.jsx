@@ -6,16 +6,7 @@ import {
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 
-// Mock Service - replace with actual imports
-const complaintService = {
-  getAll: () => Promise.resolve([
-    { id: 'COMP-001', title: 'Network Issue', user: 'John Doe', category: 'IT', priority: 'High', status: 'Pending', department: 'IT Support', date: '2023-10-25' },
-    { id: 'COMP-002', title: 'Leaking Faucet', user: 'Jane Smith', category: 'Maintenance', priority: 'Medium', status: 'In Progress', department: 'Facilities', date: '2023-10-24' },
-    { id: 'COMP-003', title: 'Payroll Question', user: 'Bob Johnson', category: 'HR', priority: 'Low', status: 'Resolved', department: 'Human Resources', date: '2023-10-20' },
-  ]),
-  exportCSV: () => console.log('Exporting CSV'),
-  exportPDF: () => console.log('Exporting PDF'),
-};
+import { complaintService } from '../../services/api';
 
 const ComplaintManagement = () => {
   const [complaints, setComplaints] = useState([]);
@@ -28,11 +19,14 @@ const ComplaintManagement = () => {
   const [statusModal, setStatusModal] = useState({ open: false, complaintId: null });
 
   useEffect(() => {
-    complaintService.getAll().then(data => {
-      setComplaints(data);
-      setLoading(false);
-    });
+    complaintService.getAll()
+      .then(data => {
+        setComplaints(Array.isArray(data) ? data : []);
+      })
+      .catch(() => setComplaints([]))
+      .finally(() => setLoading(false));
   }, []);
+
 
   const handleSelectAll = (e) => {
     if (e.target.checked) setSelected(complaints.map(c => c.id));

@@ -103,7 +103,8 @@ export default function SubmitComplaint() {
         </section>
 
         <aside className="ai-panel">
-          <div className="ai-card"><div className="ai-title"><span><BrainCircuit size={20} /></span><div><p>SMARTRESOLVE AI</p><h2>Live routing preview</h2></div></div>
+          <div className="ai-card"><div className="ai-title"><span><BrainCircuit size={20} /></span><div><p>SOLVEX AI</p><h2>Live routing preview</h2></div></div>
+
             <AnimatePresence mode="wait">{analysis ? <motion.div key="analysis" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="analysis-result"><div className="confidence"><span>Predicted category</span><strong>{analysis.confidence}% confident</strong></div><h3>{analysis.name}</h3><div className="confidence-bar"><i style={{ width: `${analysis.confidence}%` }} /></div><div className="tag-row"><span className={`priority-tag ${analysis.priority.toLowerCase()}`}><AlertTriangle size={13} />{analysis.priority} priority</span><span><MapPin size={13} />{analysis.department}</span><span><Clock3 size={13} />{analysis.estimatedTime}</span></div><div className="suggestion"><Zap size={17} /><div><b>Recommended next step</b><p>{analysis.solution}</p></div></div></motion.div> : <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="ai-empty"><Sparkles size={28} /><h3>AI guidance will appear here</h3><p>Start with a clear description of at least 25 characters to see category, urgency, and routing guidance.</p></motion.div>}</AnimatePresence>
           </div>
           <div className="tips-card"><h3><CheckCircle2 size={18} /> Help us resolve it faster</h3><ul><li>Share a precise location or order reference.</li><li>Include dates, times, and what you have already tried.</li><li>Upload a clear photo if the issue is visible.</li></ul></div>
