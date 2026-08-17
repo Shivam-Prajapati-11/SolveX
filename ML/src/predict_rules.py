@@ -94,7 +94,7 @@ def predict_text(text: str) -> str:
 
 
 def find_input() -> Path:
-    candidates = [Path("ML/data/filtered_complaints.csv"), Path("ML/data/electronics_review_dataset.csv"), Path("ml/data/filtered_complaints.csv")]
+    candidates = [Path("ML/data/filtered_complaints.csv"), Path("ML/data/raw/electronics_review_dataset.csv"), Path("ml/data/filtered_complaints.csv")]
     for p in candidates:
         if p.exists():
             return p

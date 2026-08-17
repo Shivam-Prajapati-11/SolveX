@@ -1,0 +1,21 @@
+{
+  "data_path": "C:\\Users\\shiva\\OneDrive\\Documents\\CSPIT(1)\\SGP\\ML\\data\\labeled_data.csv",
+  "n_rows": 10483,
+  "n_train": 8386,
+  "n_test": 2097,
+  "test_size": 0.2,
+  "random_state": 42,
+  "categories": [
+    "Battery Issue",
+    "Defective Product",
+    "Delivery Issue",
+    "Irrelevant/Unclear",
+    "Missing Item",
+    "Packaging Issue",
+    "Physical Damage",
+    "Wrong Product"
+  ],
+  "model_type": "FeatureUnion(word+char TF-IDF) + LinearSVC",
+  "pipeline_path": "C:\\Users\\shiva\\OneDrive\\Documents\\CSPIT(1)\\SGP\\ML\\models\\complaint_pipeline.joblib",
+  "label_encoder_path": "C:\\Users\\shiva\\OneDrive\\Documents\\CSPIT(1)\\SGP\\ML\\models\\label_encoder.joblib"
+}
