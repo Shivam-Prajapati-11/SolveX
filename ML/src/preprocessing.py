@@ -178,3 +178,56 @@ class TextPreprocessor:
 
 def preprocess_dataframe(df, text_col: str = "text", out_col: str = "text_preprocessed", inplace: bool = False, **kwargs):
     return TextPreprocessor.preprocess_dataframe(df, text_col=text_col, out_col=out_col, inplace=inplace, **kwargs)
+
+
+class PreprocessTransformer:
+    """scikit-learn transformer that wraps :class:`TextPreprocessor`.
+
+    Putting preprocessing inside the pipeline means the saved
+    ``complaint_pipeline.joblib`` is fully self-contained
+    (preprocess -> vectorize -> classify), so the backend only has to
+    call ``pipeline.predict`` on raw complaint text.
+
+    ``preprocessing.py`` is intentionally kept dependency-light: the
+    ``sklearn`` imports are lazy so the file still works in plain
+    notebook scripts that only need ``preprocess_text`` / ``TextPreprocessor``.
+    """
+
+    def __init__(
+        self,
+        lowercase: bool = True,
+        remove_punct: bool = True,
+        remove_stopwords: bool = False,
+        lemmatize: bool = False,
+        extra_stopwords: Optional[Iterable[str]] = None,
+    ):
+        self.lowercase = lowercase
+        self.remove_punct = remove_punct
+        self.remove_stopwords = remove_stopwords
+        self.lemmatize = lemmatize
+        self.extra_stopwords = extra_stopwords
+        self._processor = None
+
+    def _get_processor(self):
+        if self._processor is None:
+            self._processor = TextPreprocessor(
+                lowercase=self.lowercase,
+                remove_punct=self.remove_punct,
+                remove_stopwords=self.remove_stopwords,
+                lemmatize=self.lemmatize,
+                extra_stopwords=self.extra_stopwords,
+            )
+        return self._processor
+
+    def fit(self, X, y=None):
+        # Nothing to fit at the preprocessing stage.
+        return self
+
+    def transform(self, X):
+        tp = self._get_processor()
+        if hasattr(X, "map"):  # pandas Series
+            return X.fillna("").map(tp.preprocess).astype(str)
+        return [tp.preprocess(x) for x in X]
+
+    def fit_transform(self, X, y=None):
+        return self.transform(X)

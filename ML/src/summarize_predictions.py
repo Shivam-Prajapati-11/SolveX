@@ -1,5 +1,5 @@
 """Summarize predicted categories from ML/data/predictions.csv.
-Prints counts and writes ML/outputs/prediction_category_counts.csv and .txt
+Prints counts and writes ML/data/prediction_category_counts.csv and .txt
 """
 import csv
 from collections import Counter
@@ -17,14 +17,12 @@ def main():
     p = find_predictions()
     with p.open(encoding="utf-8", errors="ignore") as f:
         reader = csv.DictReader(f)
-        # try common column names
         cols = reader.fieldnames or []
         for cand in ("predicted_category", "prelabel_suggestion", "category", "predicted"):
             if cand in cols:
                 cat_col = cand
                 break
         else:
-            # fallback to first non-id text-like column
             cat_col = cols[-1] if cols else None
         if not cat_col:
             raise ValueError("No usable category column found in CSV")
@@ -38,7 +36,7 @@ def main():
                 val = "(blank)"
             cnt[val] += 1
 
-    out_dir = Path("ML/outputs")
+    out_dir = Path("ML/data")
     out_dir.mkdir(parents=True, exist_ok=True)
     csv_out = out_dir / "prediction_category_counts.csv"
     txt_out = out_dir / "prediction_category_counts.txt"
@@ -61,5 +59,6 @@ def main():
     print(f"Saved TXT: {txt_out}")
 
 
-if __name__ == "__main__":
-    main()
+# NOTE: Already executed once. Uncomment below to re-run.
+# if __name__ == "__main__":
+#     main()
