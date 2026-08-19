@@ -26,29 +26,22 @@ E-commerce platforms receive thousands of customer reviews daily. Manually readi
 Amazon Reviews 2023 (Electronics)
         │
         ▼
-Filter (1★/2★, verified purchase, dedupe)
-        │
+ML layer ─ Filter (1★/2★, verified, dedupe) → manual label
+        │    → preprocessing → TF-IDF → train Linear-SVM → evaluate
         ▼
-Manual Labeling (5k–10k reviews)
-        │
+Backend (FastAPI + SQLite)
+        │   /api/auth  /api/complaints  /api/dashboard
         ▼
-Preprocessing + TF-IDF
-        │
-        ▼
-Model Training (Logistic Regression / Linear SVM)
-        │
-        ▼
-FastAPI Backend  ──────►  React Frontend + Dashboard
-   (/predict, /stats)         (submit + visualize)
+React Frontend (user complaint form + admin analytics dashboard)
 ```
 
 ## Tech Stack
 
 | Layer          | Tools |
 |----------------|-------|
-| Data & ML      | Python, pandas, scikit-learn, TF-IDF, NLTK/spaCy |
-| Backend        | FastAPI, Pydantic, SQLite/PostgreSQL, joblib |
-| Frontend       | React (Vite), Recharts/Chart.js, Axios |
+| Data & ML      | Python, pandas, scikit-learn (LinearSVC, TF-IDF, Pipeline), NLTK, matplotlib, seaborn, wordcloud, joblib |
+| Backend        | FastAPI, Pydantic, SQLite, uvicorn |
+| Frontend       | React (Vite), Tailwind CSS, Recharts, Axios, react-router-dom, framer-motion |
 | Dataset        | [Amazon Reviews 2023 — Electronics (McAuley Lab, Hugging Face)](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) |
 
 ---
@@ -56,32 +49,35 @@ FastAPI Backend  ──────►  React Frontend + Dashboard
 ## Project Structure
 
 ```
-complaint-categorizer/
+SGP/
 │
-├── ml/                     # Data pipeline, EDA, model training
-│   ├── data/               # raw + filtered + labeled datasets
-│   ├── notebooks/          # 01_data_filtering, 02_eda, 03_model_training
-│   ├── src/                # preprocessing.py, train.py, evaluate.py
-│   ├── models/              # saved model pipeline + label encoder
+├── ML/                        # Data pipeline, EDA, model training
+│   ├── data/                  # raw + filtered + labeled datasets, predictions
+│   ├── Notebooks/             # 00_download, 01_data_filtering, 02_eda, 03_model_training
+│   ├── src/                   # preprocessing, train, evaluate, predict_rules, summarize_predictions
+│   ├── models/                # saved pipeline + label encoder (.joblib)
+│   ├── outputs/               # model_evaluation.txt, model_metadata.json, word-clouds
 │   └── labeling_guidelines.md
 │
-├── backend/                # FastAPI service
-│   └── app/
-│       ├── routers/        # /predict, /stats
-│       ├── schemas/        # request/response validation
-│       ├── services/       # model loading, preprocessing (mirrors ml/src)
-│       └── db/
+├── BACKEND/                   # FastAPI service (single-file app)
+│   └── main.py                # auth, complaints, dashboard routes + SQLite schema
 │
-├── frontend/                # React dashboard
-│   └── src/
-│       ├── components/      # ComplaintForm, ResultCard, DashboardChart
-│       ├── pages/            # SubmitPage, DashboardPage
-│       └── api/
+├── Frontend/                  # React dashboard
+│   ├── src/pages/             # Landing, auth, user pages, admin pages, error pages
+│   ├── src/components/        # Navbar, Sidebar, AIAssistantButton
+│   ├── src/context/           # Auth, Theme, Notification contexts
+│   ├── src/layouts/           # Public / User / Admin layouts
+│   ├── src/services/api.js    # Axios client (all API calls)
+│   └── src/routes/index.jsx   # protected + role-based routing
 │
-└── docs/                    # Report, diagrams, presentation, viva prep
+└── README.md
 ```
 
-> ⚠️ **Note on `ml/src/preprocessing.py`**: this function is copied *exactly* into `backend/app/services/preprocessing.py`. Any change to one must be mirrored in the other, or model accuracy will silently degrade between training and serving.
+> ⚠️ **Note on `ML/src/preprocessing.py`**: it is kept dependency-light and
+> bundled into the training pipeline so the saved `complaint_pipeline.joblib`
+> is fully self-contained (preprocess → vectorize → classify). If you later wire
+> the model into the backend, this function must be copied there unchanged or
+> accuracy will silently degrade between training and serving.
 
 ---
 
@@ -100,70 +96,98 @@ cd complaint-categorizer
 
 ### 2. ML pipeline (data + model)
 ```bash
-cd ml
+cd ML
 pip install -r requirements.txt
-# Run notebooks in order:
-# 01_data_filtering.ipynb → 02_eda.ipynb → 03_model_training.ipynb
+# Train + evaluate the categorizer (inputs: ML/data/labeled_data.csv)
+python src/train.py
+python src/evaluate.py
+# Classic notebooks for the full workflow:
+# Notebooks/00_download_dataset → 01_data_filtering → 02_eda → 03_model_training
 ```
 
 ### 3. Backend (FastAPI)
 ```bash
-cd backend
+cd BACKEND
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+python -m uvicorn main:app --reload --port 5000
 ```
-API docs available at `http://localhost:8000/docs`
+API docs (Swagger UI) available at `http://localhost:5000/docs`
 
 ### 4. Frontend (React)
 ```bash
-cd frontend
+cd Frontend
 npm install
 npm run dev
 ```
-App available at `http://localhost:5173`
+App available at `http://localhost:5173` (from root: `npm run dev:all` runs both)
 
 ---
 
 ## API Reference
 
-### `POST /predict`
-Classify a single complaint.
+All routes are under the `/api` prefix; backend runs on port 5000 by default.
 
-**Request**
+### Auth — `/api/auth/*`
+| Method | Route | Description |
+|--------|-------|-------------|
+| POST | `/api/auth/register` | Create account (password stored as SHA-256 hash) |
+| POST | `/api/auth/login` | Login, returns token + user |
+| GET  | `/api/auth/me` | Current user |
+| POST | `/api/auth/forgot-password` / `verify-otp` / `reset-password` | Password reset flow (demo stubs) |
+
+### Complaints — `/api/complaints/*`
+| Method | Route | Description |
+|--------|-------|-------------|
+| POST | `/api/complaints/predict` | Classify one complaint → category / confidence / priority / department |
+| POST | `/api/complaints` | Submit + auto-classify + store a complaint |
+| GET  | `/api/complaints` | List all complaints |
+| PUT  | `/api/complaints/{id}/status` | Update complaint status |
+
+Example `POST /api/complaints/predict`:
 ```json
-{ "review_text": "Battery drains within 2 hours of full charge" }
+Request:  { "text": "Battery drains within 2 hours of full charge" }
+Response: { "category": "Battery Issue", "confidence": 0.91,
+            "priority": "Medium", "department": "QA Team" }
 ```
 
-**Response**
-```json
-{
-  "category": "Battery Issue",
-  "confidence": 0.91,
-  "priority": "High",
-  "department": "QA Team"
-}
-```
+### Dashboard — `/api/dashboard/*`
+| Route | Description |
+|-------|-------------|
+| GET `/api/dashboard/stats` | Total / pending / resolved complaints |
+| GET `/api/dashboard/monthly` | Monthly complaint trend for the chart |
 
-### `POST /predict/batch`
-Same as above, accepts a list of review texts.
-
-### `GET /stats`
-Returns aggregate complaint counts by category, priority, and department for the dashboard.
+> ⚠️ **Transparency note:** the FastAPI backend classifies complaints with a
+> keyword/rule-based `mock_predict()` so it runs with zero heavy ML dependencies
+> on any machine. The fully-trained ML model (TF-IDF + LinearSVC, 78% acc.) is
+> trained and evaluated separately in `ML/` and saved as
+> `ML/models/complaint_pipeline.joblib` — wiring it into `/predict` in place of
+> the rule classifier is the next integration step.
 
 ---
 
 ## Model Performance
 
-| Model                | Accuracy | Macro-F1 |
-|-----------------------|----------|----------|
-| Multinomial Naive Bayes | —      | —        |
-| Logistic Regression     | —      | —        |
-| Linear SVM               | —      | —        |
-| Random Forest             | —      | —        |
+*Measured on a stratified 80/20 hold-out split of the labeled dataset (2,097 test rows).*
 
-*(Filled in after Week 3 evaluation — see `ml/models/model_comparison.md`)*
+| Metric          | Value  |
+|-----------------|--------|
+| **Accuracy**    | **78.35%** |
+| **Macro-F1**    | **0.7416** |
+| Model           | TF-IDF (word 1–2 grams ∪ char 3–5 grams) + LinearSVC |
+| Labeled data    | 10,483 reviews (8,386 train / 2,097 test) |
 
-**Primary metric:** Macro-F1, chosen over accuracy due to class imbalance in the labeled dataset.
+Best classes: Battery Issue (F1 ≈ 0.93), Irrelevant/Unclear (0.82), Packaging (0.79).
+Weakest: Wrong Product (0.56), Delivery Issue (0.66) — small sample sizes.
+
+> **Primary metric = Macro-F1**, chosen over accuracy because the labeled set is
+> class-imbalanced. Full per-class report + confusion matrix:
+> `ML/outputs/model_evaluation.txt`. Reproduce with `python ML/src/evaluate.py`.
+
+**Known accuracy bottlenecks (from the confusion matrix):**
+- the *Irrelevant/Unclear* class is the biggest group (~40% of test set) and swallows
+  genuine complaints (Defective → Irrelevant: 122 errors) — a labeling + confidence
+  threshold fix
+- minority classes (Missing Item, Wrong Product, Delivery) lack samples
 
 ---
 
@@ -172,7 +196,7 @@ Returns aggregate complaint counts by category, priority, and department for the
 - **Source:** [Amazon Reviews 2023](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) (McAuley Lab)
 - **Category used:** Electronics
 - **Filtering:** 1★–2★ ratings, verified purchases only, deduplicated
-- **Labeled subset:** 5,000–10,000 manually labeled reviews across 8 categories
+- **Labeled subset:** 10,483 manually labeled reviews across 8 categories (see `ML/data/labeled_data.csv`)
 
 ---
 
