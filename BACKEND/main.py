@@ -370,5 +370,9 @@ def dashboard_monthly():
 def read_root():
     return {"message": "Smart Resolve Backend API is running!"}
 
+@app.get("/api/health")
+def health_check():
+    return {"status": "ok"}
+
 # Register `/api` router
 app.include_router(api_router)
