@@ -79,6 +79,16 @@ export const AuthProvider = ({ children }) => {
       setUser(authData)
       localStorage.setItem('authUser', JSON.stringify(authData))
       return authData
+    } catch (error) {
+      // FastAPI returns client-error explanations in `detail`, not `message`.
+      const errorMsg = error.response?.data?.detail
+        || error.response?.data?.message
+        || error.message
+        || 'Registration failed. Please try again.'
+      const err = new Error(errorMsg)
+      err.code = error.code
+      err.status = error.response?.status
+      throw err
     } finally {
       setLoading(false)
     }
