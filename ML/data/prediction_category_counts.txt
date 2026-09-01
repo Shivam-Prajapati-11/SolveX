@@ -1,9 +1,0 @@
-Total rows: 10483
-Irrelevant/Unclear: 4567
-Defective Product: 4015
-Battery Issue: 762
-Wrong Product: 420
-Physical Damage: 258
-Packaging Issue: 200
-Delivery Issue: 172
-Missing Item: 89
