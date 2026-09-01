@@ -30,14 +30,24 @@ env/
 # Data (large / sensitive)
 ml/data/raw/
 ml/data/*.csv
+ML/data/raw/
+ML/data/*.csv
+ML/data/auto_labeled/
+ML/data/incoming/
 !ml/data/.gitkeep
+!ML/data/.gitkeep
 *.jsonl
 *.parquet
 
-# Trained models
+# Trained models & checkpoints
 ml/models/*.joblib
 ml/models/*.pkl
 ml/models/*.h5
+ML/models/*.joblib
+ML/models/*.pkl
+ML/models/*.h5
+ML/deep_learning/models/
+ML/deep_learning/outputs/
 
 # ---------- Backend ----------
 backend/complaints.db

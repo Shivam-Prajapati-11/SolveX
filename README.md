@@ -101,6 +101,10 @@ pip install -r requirements.txt
 # Train + evaluate the categorizer (inputs: ML/data/labeled_data.csv)
 python src/train.py
 python src/evaluate.py
+# Auto-label every new CSV dropped into ML/data/incoming/
+python src/auto_label_pipeline.py
+# Or keep checking that folder every 30 seconds
+python src/auto_label_pipeline.py --watch
 # Classic notebooks for the full workflow:
 # Notebooks/00_download_dataset → 01_data_filtering → 02_eda → 03_model_training
 ```
