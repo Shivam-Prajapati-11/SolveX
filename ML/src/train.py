@@ -5,7 +5,7 @@ The structure file (complaint-categorizer.txt) expects:
     ml/models/label_encoder.joblib        # maps category name <-> integer id
 
 This script:
-  1. Loads the human-reviewed labeled dataset (ML/data/labeled_data.csv).
+  1. Loads the human-reviewed labeled dataset (ML/data/labeled_data_extended.csv).
   2. Uses the shared preprocessing (preprocessing.py) *inside* the pipeline so
      the saved model is fully self-contained for the backend.
   3. Trains a TfidfVectorizer + LinearSVC pipeline on the `category` label.
@@ -13,7 +13,7 @@ This script:
 
 Usage:
     python ML/src/train.py
-    python ML/src/train.py --data ML/data/labeled_data.csv --out-dir ML/models
+    python ML/src/train.py --data ML/data/labeled_data_extended.csv --out-dir ML/models
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from preprocessing import PreprocessTransformer
 #  Project-root-relative path helpers (so the script works from anywhere)
 # --------------------------------------------------------------------------- #
 PROJECT_ROOT = Path(__file__).resolve().parents[2]  # .../SGP
-DEFAULT_DATA = PROJECT_ROOT / "ML" / "data" / "labeled_data.csv"
+DEFAULT_DATA = PROJECT_ROOT / "ML" / "data" / "labeled_data_extended.csv"
 DEFAULT_OUT = PROJECT_ROOT / "ML" / "models"
 DEFAULT_METADATA = PROJECT_ROOT / "ML" / "outputs" / "model_metadata.json"
 

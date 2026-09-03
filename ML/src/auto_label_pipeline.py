@@ -10,7 +10,7 @@ category-count summary.  Use ``--watch`` to keep polling the input directory.
 
 The output category is a model prediction, not a verified ground-truth label.
 Rows below the confidence threshold are marked ``Needs Manual Review`` and
-should be reviewed before adding them to labeled_data.csv for retraining.
+should be reviewed before adding them to labeled_data_extended.csv for retraining.
 """
 
 from __future__ import annotations

@@ -15,7 +15,7 @@ import warnings
 warnings.filterwarnings("ignore")
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_DATA = PROJECT_ROOT / "ML" / "data" / "labeled_data.csv"
+DEFAULT_DATA = PROJECT_ROOT / "ML" / "data" / "labeled_data_extended.csv"
 DEEP_LEARNING_DIR = PROJECT_ROOT / "ML" / "deep_learning"
 DEFAULT_MODEL = DEEP_LEARNING_DIR / "models" / "bert_complaint_model"
 DEFAULT_ENCODER = DEEP_LEARNING_DIR / "models" / "bert_label_encoder.joblib"

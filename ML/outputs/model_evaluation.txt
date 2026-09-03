@@ -1,0 +1,37 @@
+======================================================================
+COMPLAINT CATEGORIZER - MODEL EVALUATION
+======================================================================
+Data           : C:\Users\shiva\OneDrive\Documents\CSPIT(1)\SGP\ML\data\labeled_data_extended.csv
+Model          : C:\Users\shiva\OneDrive\Documents\CSPIT(1)\SGP\ML\models\complaint_pipeline.joblib
+Test rows      : 2171
+Accuracy       : 0.7886
+
+Classification report (hold-out set):
+                    precision    recall  f1-score   support
+
+     Battery Issue     0.9340    0.9364    0.9352       393
+ Defective Product     0.7073    0.6946    0.7009       501
+    Delivery Issue     0.6552    0.6264    0.6404        91
+Irrelevant/Unclear     0.8094    0.8400    0.8244       844
+      Missing Item     0.6316    0.6486    0.6400        37
+   Packaging Issue     0.8108    0.7200    0.7627       125
+   Physical Damage     0.8250    0.7952    0.8098        83
+     Wrong Product     0.5376    0.5155    0.5263        97
+
+          accuracy                         0.7886      2171
+         macro avg     0.7389    0.7221    0.7300      2171
+      weighted avg     0.7874    0.7886    0.7877      2171
+
+
+Confusion matrix (rows = true, cols = predicted):
+                    Battery Issu  Defective Pr  Delivery Iss  Irrelevant/U  Missing Item  Packaging Is  Physical Dam  Wrong Produc
+   Battery Issue            368             9             4             3             2             3             1             3
+Defective Produc             10           348            11           106             2             5             3            16
+  Delivery Issue              0             9            57             8             3             8             3             3
+Irrelevant/Uncle              9            89             9           709             5             2             4            17
+    Missing Item              0             7             1             4            24             1             0             0
+ Packaging Issue              2            15             0            12             2            90             1             3
+ Physical Damage              3             7             3             3             0             0            66             1
+   Wrong Product              2             8             2            31             0             2             2            50
+
+======================================================================

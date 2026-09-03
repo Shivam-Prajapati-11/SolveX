@@ -98,7 +98,7 @@ cd complaint-categorizer
 ```bash
 cd ML
 pip install -r requirements.txt
-# Train + evaluate the categorizer (inputs: ML/data/labeled_data.csv)
+# Train + evaluate the categorizer (inputs: ML/data/labeled_data_extended.csv)
 python src/train.py
 python src/evaluate.py
 # Auto-label every new CSV dropped into ML/data/incoming/
@@ -171,14 +171,14 @@ Response: { "category": "Battery Issue", "confidence": 0.91,
 
 ## Model Performance
 
-*Measured on a stratified 80/20 hold-out split of the labeled dataset (2,097 test rows).*
+*Measured on a stratified 80/20 hold-out split of the labeled dataset (2,171 test rows).*
 
 | Metric          | Value  |
 |-----------------|--------|
-| **Accuracy**    | **78.35%** |
-| **Macro-F1**    | **0.7416** |
+| **Accuracy**    | **78.86%** |
+| **Macro-F1**    | **0.7300** |
 | Model           | TF-IDF (word 1–2 grams ∪ char 3–5 grams) + LinearSVC |
-| Labeled data    | 10,483 reviews (8,386 train / 2,097 test) |
+| Labeled data    | 10,852 reviews (8,681 train / 2,171 test) |
 
 Best classes: Battery Issue (F1 ≈ 0.93), Irrelevant/Unclear (0.82), Packaging (0.79).
 Weakest: Wrong Product (0.56), Delivery Issue (0.66) — small sample sizes.
@@ -200,7 +200,7 @@ Weakest: Wrong Product (0.56), Delivery Issue (0.66) — small sample sizes.
 - **Source:** [Amazon Reviews 2023](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) (McAuley Lab)
 - **Category used:** Electronics
 - **Filtering:** 1★–2★ ratings, verified purchases only, deduplicated
-- **Labeled subset:** 10,483 manually labeled reviews across 8 categories (see `ML/data/labeled_data.csv`)
+- **Labeled subset:** 10,852 manually labeled reviews across 8 categories (see `ML/data/labeled_data_extended.csv`)
 
 ---
 
