@@ -52,11 +52,12 @@ React Frontend (user complaint form + admin analytics dashboard)
 SGP/
 │
 ├── ML/                        # Data pipeline, EDA, model training
-│   ├── data/                  # raw + filtered + labeled datasets, predictions
+│   ├── data/                  # raw/ + incoming/ + auto_labeled/ + labeled_data_extended.csv
 │   ├── Notebooks/             # 00_download, 01_data_filtering, 02_eda, 03_model_training
-│   ├── src/                   # preprocessing, train, evaluate, predict_rules, summarize_predictions
-│   ├── models/                # saved pipeline + label encoder (.joblib)
+│   ├── src/                   # train, evaluate, auto_label_pipeline, preprocessing, audit_merge
+│   ├── models/                # classic LinearSVC pipeline + label encoder (.joblib)
 │   ├── outputs/               # model_evaluation.txt, model_metadata.json, word-clouds
+│   ├── deep_learning/         # DistilBERT fine-tune (train/eval scripts, saved model, eval output)
 │   └── labeling_guidelines.md
 │
 ├── BACKEND/                   # FastAPI service (single-file app)
