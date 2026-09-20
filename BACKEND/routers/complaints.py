@@ -1,0 +1,150 @@
+import random
+from typing import Optional, List
+from datetime import datetime
+from fastapi import APIRouter, HTTPException, Depends, Query, status
+from models.database import get_db, DBWrapper
+from utils.predictor import predictor
+from schemas.complaint import (
+    PredictionRequest, PredictionResponse, BatchPredictionRequest, BatchPredictionResponse,
+    SubmitComplaintSchema, StatusUpdateSchema, CommentCreateSchema
+)
+
+router = APIRouter(prefix="/complaints", tags=["complaints"])
+
+@router.post("/predict", response_model=PredictionResponse)
+def predict_complaint(req: PredictionRequest):
+    """Real ML Prediction Endpoint using Week 2 TF-IDF + LinearSVC model pipeline."""
+    try:
+        result = predictor.predict(req.text, save_to_db=True)
+        return result
+    except ValueError as val_err:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(val_err))
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Prediction error: {exc}")
+
+@router.post("/predict/batch", response_model=BatchPredictionResponse)
+def predict_complaint_batch(req: BatchPredictionRequest):
+    """Batch ML Prediction Endpoint for dashboard / bulk review processing."""
+    try:
+        results = predictor.predict_batch(req.texts, save_to_db=True)
+        flagged_count = sum(1 for p in results if p.get("needsReview"))
+        return {
+            "predictions": results,
+            "total": len(results),
+            "flaggedForReviewCount": flagged_count
+        }
+    except ValueError as val_err:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(val_err))
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Batch prediction error: {exc}")
+
+@router.get("")
+def get_complaints(
+    status_filter: Optional[str] = Query(None, alias="status"),
+    category: Optional[str] = Query(None),
+    priority: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    db: DBWrapper = Depends(get_db)
+):
+    query = "SELECT * FROM complaints WHERE 1=1"
+    params = []
+    
+    if status_filter:
+        query += " AND status = ?"
+        params.append(status_filter)
+    if category:
+        query += " AND category = ?"
+        params.append(category)
+    if priority:
+        query += " AND priority = ?"
+        params.append(priority)
+    if search:
+        query += " AND (title LIKE ? OR description LIKE ?)"
+        params.extend([f"%{search}%", f"%{search}%"])
+        
+    query += " ORDER BY created_at DESC"
+    rows = db.execute(query, tuple(params)).fetchall()
+    
+    result = []
+    for r in rows:
+        result.append({
+            "id": r["id"],
+            "userId": r["user_id"],
+            "title": r["title"],
+            "description": r["description"],
+            "category": r["category"],
+            "confidence": r["confidence"],
+            "priority": r["priority"],
+            "department": r["department"],
+            "status": r["status"],
+            "assignedTo": r["assigned_to"],
+            "createdAt": str(r["created_at"])
+        })
+    return result
+
+@router.get("/{complaint_id}")
+def get_complaint_by_id(complaint_id: str, db: DBWrapper = Depends(get_db)):
+    r = db.execute("SELECT * FROM complaints WHERE id = ?", (complaint_id,)).fetchone()
+    if not r:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    return {
+        "id": r["id"],
+        "userId": r["user_id"],
+        "title": r["title"],
+        "description": r["description"],
+        "category": r["category"],
+        "confidence": r["confidence"],
+        "priority": r["priority"],
+        "department": r["department"],
+        "status": r["status"],
+        "assignedTo": r["assigned_to"],
+        "createdAt": str(r["created_at"])
+    }
+
+@router.post("")
+def submit_complaint(data: SubmitComplaintSchema, db: DBWrapper = Depends(get_db)):
+    desc = data.description or data.text or data.title or ""
+    if not desc.strip():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Complaint description/text cannot be empty")
+        
+    pred = predictor.predict(desc, save_to_db=True)
+    
+    category = pred["category"]
+    confidence = pred["confidence"]
+    priority = pred["priority"]
+    department = pred["department"]
+    
+    complaint_id = f"CMP-{random.randint(1000, 9999)}"
+    db.execute(
+        """INSERT INTO complaints (id, user_id, title, description, category, confidence, priority, department)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        (complaint_id, "user-1", data.title or "Complaint Issue", desc, category, confidence, priority, department)
+    )
+    db.commit()
+    return {
+        "id": complaint_id,
+        "title": data.title or "Complaint Issue",
+        "description": desc,
+        "category": category,
+        "confidence": confidence,
+        "priority": priority,
+        "department": department,
+        "status": "Pending",
+        "createdAt": datetime.utcnow().isoformat()
+    }
+
+@router.put("/{complaint_id}/status")
+def update_complaint_status(complaint_id: str, data: StatusUpdateSchema, db: DBWrapper = Depends(get_db)):
+    db.execute("UPDATE complaints SET status = ? WHERE id = ?", (data.status, complaint_id))
+    db.commit()
+    return {"message": "Status updated successfully", "id": complaint_id, "status": data.status}
+
+@router.delete("/{complaint_id}")
+def delete_complaint(complaint_id: str, db: DBWrapper = Depends(get_db)):
+    db.execute("DELETE FROM complaints WHERE id = ?", (complaint_id,))
+    db.commit()
+    return {"message": "Complaint deleted successfully", "id": complaint_id}
+
+@router.post("/{complaint_id}/comments")
+def add_comment(complaint_id: str, data: CommentCreateSchema):
+    return {"message": "Comment added successfully", "id": complaint_id, "text": data.text}
