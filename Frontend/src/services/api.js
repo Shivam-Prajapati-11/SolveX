@@ -53,32 +53,118 @@ const getErrorMessage = (error) => {
   return 'Something went wrong'
 }
 
+import { supabase, isSupabaseConfigured } from './supabaseClient'
+
 // ─── Auth Services ───────────────────────────────────────
 export const authService = {
   register: async (name, email, password) => {
+    // 1. Direct Supabase Database Auth (if configured)
+    if (isSupabaseConfigured()) {
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { name } },
+      })
+      if (authError) throw new Error(authError.message)
+
+      const userObj = {
+        id: authData.user?.id || `user_${Date.now()}`,
+        name: name.trim(),
+        email: email.toLowerCase().trim(),
+        role: 'user',
+      }
+
+      try {
+        await supabase.from('users').upsert(userObj)
+      } catch (err) {
+        console.warn('Could not insert to public.users table:', err)
+      }
+
+      return {
+        token: authData.session?.access_token || `token_${userObj.id}`,
+        user: userObj,
+      }
+    }
+
+    // 2. Local Backend API Auth
     const { data } = await apiClient.post('/auth/register', { name, email, password })
     return data
   },
+
   login: async (email, password) => {
+    // 1. Direct Supabase Database Auth (if configured)
+    if (isSupabaseConfigured()) {
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+      if (authError) throw new Error(authError.message)
+
+      let role = 'user'
+      try {
+        const { data: userRow } = await supabase
+          .from('users')
+          .select('*')
+          .eq('email', email.toLowerCase().trim())
+          .single()
+        if (userRow?.role) role = userRow.role
+      } catch (err) {
+        console.warn('Could not read user role from public.users:', err)
+      }
+
+      const userObj = {
+        id: authData.user?.id || 'user-1',
+        name: authData.user?.user_metadata?.name || email.split('@')[0],
+        email: email.toLowerCase().trim(),
+        role,
+      }
+
+      return {
+        token: authData.session?.access_token || `token_${userObj.id}`,
+        user: userObj,
+      }
+    }
+
+    // 2. Local Backend API Auth
     const { data } = await apiClient.post('/auth/login', { email, password })
     return data
   },
+
   me: async () => {
+    if (isSupabaseConfigured()) {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) throw new Error('Not authenticated')
+      return {
+        id: user.id,
+        name: user.user_metadata?.name || user.email?.split('@')[0],
+        email: user.email,
+        role: 'user',
+      }
+    }
     const { data } = await apiClient.get('/auth/me')
     return data.user
   },
+
   forgotPassword: async (email) => {
+    if (isSupabaseConfigured()) {
+      const { error } = await supabase.auth.resetPasswordForEmail(email)
+      if (error) throw new Error(error.message)
+      return { message: 'Password reset email sent' }
+    }
     const { data } = await apiClient.post('/auth/forgot-password', { email })
     return data
   },
+
   verifyOtp: async (email, code) => {
     const { data } = await apiClient.post('/auth/verify-otp', { email, code })
     return data
   },
+
   resetPassword: async (email, code, password) => {
     const { data } = await apiClient.post('/auth/reset-password', { email, code, password })
     return data
   },
+
   updateProfile: async (profileData) => {
     const { data } = await apiClient.put('/users/profile', profileData)
     return data
@@ -126,6 +212,11 @@ export const complaintService = {
     return data
   },
 
+  predictBatch: async (texts) => {
+    const { data } = await apiClient.post('/complaints/predict/batch', { texts })
+    return data
+  },
+
   addComment: async (id, text) => {
     const { data } = await apiClient.post(`/complaints/${id}/comments`, { text })
     return data
@@ -150,6 +241,10 @@ export const complaintService = {
 export const dashboardService = {
   getStats: async () => {
     const { data } = await apiClient.get('/dashboard/stats')
+    return data
+  },
+  getAnalytics: async () => {
+    const { data } = await apiClient.get('/analytics')
     return data
   },
   getMonthlyData: async () => {

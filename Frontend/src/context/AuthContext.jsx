@@ -80,11 +80,15 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('authUser', JSON.stringify(authData))
       return authData
     } catch (error) {
-      // FastAPI returns client-error explanations in `detail`, not `message`.
-      const errorMsg = error.response?.data?.detail
+      let errorMsg = error.response?.data?.detail
         || error.response?.data?.message
         || error.message
         || 'Registration failed. Please try again.'
+
+      if (!error.response && (error.code === 'ERR_NETWORK' || error.message?.includes('Network Error'))) {
+        errorMsg = 'Cannot connect to backend server at http://localhost:5000.\n\nTo fix this:\n1) Start backend with: "npm run dev:backend" or "npm run dev:all"\nOR\n2) Add your Supabase Anon Key in Frontend/.env for direct Supabase database auth.'
+      }
+
       const err = new Error(errorMsg)
       err.code = error.code
       err.status = error.response?.status
