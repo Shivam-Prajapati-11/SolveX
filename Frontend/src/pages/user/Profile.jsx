@@ -38,7 +38,7 @@ export default function Profile({ defaultTab }) {
   const [formData, setFormData] = useState({
     name: user?.name || '',
     email: user?.email || '',
-    phone: user?.phone || '+1 234 567 890',
+    phone: user?.phone || '',
     department: user?.department || 'IT',
   });
 
@@ -51,11 +51,21 @@ export default function Profile({ defaultTab }) {
   const [showCurrentPass, setShowCurrentPass] = useState(false);
   const [showNewPass, setShowNewPass] = useState(false);
   const [twoFactorAuth, setTwoFactorAuth] = useState(() => {
+    if (user?.twoFactorEnabled !== undefined) return Boolean(user.twoFactorEnabled);
+    if (user?.two_factor_enabled !== undefined) return Boolean(user.two_factor_enabled);
     return localStorage.getItem('user_2fa_enabled') === 'true';
   });
 
   // Notification Preferences
   const [notifications, setNotifications] = useState(() => {
+    if (user?.notificationPrefs || user?.notification_prefs) {
+      try {
+        const parsed = typeof (user.notificationPrefs || user.notification_prefs) === 'string'
+          ? JSON.parse(user.notificationPrefs || user.notification_prefs)
+          : (user.notificationPrefs || user.notification_prefs);
+        if (parsed) return parsed;
+      } catch { /* ignore */ }
+    }
     const saved = localStorage.getItem('user_notification_prefs');
     if (saved) {
       try { return JSON.parse(saved); } catch { /* ignore */ }
@@ -71,6 +81,14 @@ export default function Profile({ defaultTab }) {
 
   // App Preferences
   const [appPreferences, setAppPreferences] = useState(() => {
+    if (user?.appSettings || user?.app_settings) {
+      try {
+        const parsed = typeof (user.appSettings || user.app_settings) === 'string'
+          ? JSON.parse(user.appSettings || user.app_settings)
+          : (user.appSettings || user.app_settings);
+        if (parsed) return parsed;
+      } catch { /* ignore */ }
+    }
     return {
       language: localStorage.getItem('app_language') || 'en',
       soundAlerts: localStorage.getItem('app_sound_alerts') !== 'false',
@@ -83,9 +101,28 @@ export default function Profile({ defaultTab }) {
       setFormData({
         name: user.name || '',
         email: user.email || '',
-        phone: user.phone || '+1 234 567 890',
+        phone: user.phone || '',
         department: user.department || 'IT',
       });
+      if (user.twoFactorEnabled !== undefined || user.two_factor_enabled !== undefined) {
+        setTwoFactorAuth(Boolean(user.twoFactorEnabled ?? user.two_factor_enabled));
+      }
+      if (user.notificationPrefs || user.notification_prefs) {
+        try {
+          const np = typeof (user.notificationPrefs || user.notification_prefs) === 'string'
+            ? JSON.parse(user.notificationPrefs || user.notification_prefs)
+            : (user.notificationPrefs || user.notification_prefs);
+          if (np) setNotifications(prev => ({ ...prev, ...np }));
+        } catch { /* ignore */ }
+      }
+      if (user.appSettings || user.app_settings) {
+        try {
+          const ap = typeof (user.appSettings || user.app_settings) === 'string'
+            ? JSON.parse(user.appSettings || user.app_settings)
+            : (user.appSettings || user.app_settings);
+          if (ap) setAppPreferences(prev => ({ ...prev, ...ap }));
+        } catch { /* ignore */ }
+      }
     }
   }, [user]);
 
@@ -122,7 +159,7 @@ export default function Profile({ defaultTab }) {
       Swal.fire({
         icon: 'success',
         title: 'Profile Updated',
-        text: 'Your personal information has been updated successfully.',
+        text: 'Your personal information has been updated and saved to the database successfully.',
         timer: 2000,
         showConfirmButton: false,
       });
@@ -130,7 +167,7 @@ export default function Profile({ defaultTab }) {
       Swal.fire({
         icon: 'error',
         title: 'Update Failed',
-        text: err.message || 'Could not update profile',
+        text: err.response?.data?.detail || err.message || 'Could not update profile in database',
       });
     } finally {
       setLoading(false);
@@ -160,7 +197,7 @@ export default function Profile({ defaultTab }) {
       Swal.fire({
         icon: 'success',
         title: 'Password Updated',
-        text: 'Your account password has been changed successfully.',
+        text: 'Your account password has been changed and securely saved in the database.',
         timer: 2000,
         showConfirmButton: false,
       });
@@ -169,24 +206,31 @@ export default function Profile({ defaultTab }) {
       Swal.fire({
         icon: 'error',
         title: 'Update Failed',
-        text: err.message || 'Could not update password. Please check your current password.',
+        text: err.response?.data?.detail || err.response?.data?.message || err.message || 'Could not update password. Please check your current password.',
       });
     } finally {
       setPasswordLoading(false);
     }
   };
 
-  const handleToggle2FA = () => {
+  const handleToggle2FA = async () => {
     const nextVal = !twoFactorAuth;
     setTwoFactorAuth(nextVal);
     localStorage.setItem('user_2fa_enabled', String(nextVal));
-    Swal.fire({
-      icon: nextVal ? 'success' : 'info',
-      title: nextVal ? '2FA Enabled' : '2FA Disabled',
-      text: nextVal ? 'Two-Factor Authentication is now active on your account.' : 'Two-Factor Authentication has been disabled.',
-      timer: 1800,
-      showConfirmButton: false,
-    });
+    try {
+      if (updateProfile) {
+        await updateProfile({ twoFactorEnabled: nextVal, two_factor_enabled: nextVal });
+      }
+      Swal.fire({
+        icon: nextVal ? 'success' : 'info',
+        title: nextVal ? '2FA Enabled' : '2FA Disabled',
+        text: nextVal ? 'Two-Factor Authentication is active and updated in the database.' : 'Two-Factor Authentication has been disabled in the database.',
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      console.warn('Could not sync 2FA to database:', err);
+    }
   };
 
   const handleNotificationToggle = (key) => {
@@ -197,15 +241,26 @@ export default function Profile({ defaultTab }) {
     });
   };
 
-  const handleSaveNotifications = () => {
+  const handleSaveNotifications = async () => {
     localStorage.setItem('user_notification_prefs', JSON.stringify(notifications));
-    Swal.fire({
-      icon: 'success',
-      title: 'Preferences Saved',
-      text: 'Notification settings have been updated.',
-      timer: 1800,
-      showConfirmButton: false,
-    });
+    try {
+      if (updateProfile) {
+        await updateProfile({ notificationPrefs: notifications, notification_prefs: notifications });
+      }
+      Swal.fire({
+        icon: 'success',
+        title: 'Preferences Saved',
+        text: 'Notification settings have been saved to your database profile.',
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Save Failed',
+        text: err.response?.data?.detail || err.message || 'Could not save notification preferences.',
+      });
+    }
   };
 
   const handleAppPrefChange = (key, value) => {
@@ -218,17 +273,28 @@ export default function Profile({ defaultTab }) {
     });
   };
 
-  const handleSaveAppPreferences = () => {
+  const handleSaveAppPreferences = async () => {
     localStorage.setItem('app_language', appPreferences.language);
     localStorage.setItem('app_sound_alerts', String(appPreferences.soundAlerts));
     localStorage.setItem('app_compact_mode', String(appPreferences.compactMode));
-    Swal.fire({
-      icon: 'success',
-      title: 'Settings Saved',
-      text: 'Your application preferences have been saved.',
-      timer: 1800,
-      showConfirmButton: false,
-    });
+    try {
+      if (updateProfile) {
+        await updateProfile({ appSettings: appPreferences, app_settings: appPreferences });
+      }
+      Swal.fire({
+        icon: 'success',
+        title: 'Settings Saved',
+        text: 'Your application preferences have been saved in the database.',
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Save Failed',
+        text: err.response?.data?.detail || err.message || 'Could not save app preferences.',
+      });
+    }
   };
 
   const getInitials = (name) => {

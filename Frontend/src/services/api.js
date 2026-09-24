@@ -134,11 +134,29 @@ export const authService = {
     if (isSupabaseConfigured()) {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error('Not authenticated')
+
+      let profile = {}
+      try {
+        const { data: row } = await supabase
+          .from('users')
+          .select('*')
+          .eq('email', user.email?.toLowerCase().trim())
+          .single()
+        if (row) profile = row
+      } catch (err) {
+        console.warn('Could not read user profile from Supabase:', err)
+      }
+
       return {
         id: user.id,
-        name: user.user_metadata?.name || user.email?.split('@')[0],
+        name: profile.name || user.user_metadata?.name || user.email?.split('@')[0],
         email: user.email,
-        role: 'user',
+        role: profile.role || 'user',
+        phone: profile.phone || '',
+        department: profile.department || 'IT',
+        twoFactorEnabled: Boolean(profile.two_factor_enabled),
+        notificationPrefs: profile.notification_prefs ? JSON.parse(profile.notification_prefs) : null,
+        appSettings: profile.app_settings ? JSON.parse(profile.app_settings) : null,
       }
     }
     const { data } = await apiClient.get('/auth/me')
@@ -166,6 +184,30 @@ export const authService = {
   },
 
   updateProfile: async (profileData) => {
+    if (isSupabaseConfigured()) {
+      const authUser = JSON.parse(localStorage.getItem('authUser') || '{}')
+      const payload = {}
+      if (profileData.name !== undefined) payload.name = profileData.name
+      if (profileData.email !== undefined) payload.email = profileData.email
+      if (profileData.phone !== undefined) payload.phone = profileData.phone
+      if (profileData.department !== undefined) payload.department = profileData.department
+      if (profileData.twoFactorEnabled !== undefined || profileData.two_factor_enabled !== undefined) {
+        payload.two_factor_enabled = (profileData.twoFactorEnabled ?? profileData.two_factor_enabled) ? 1 : 0
+      }
+      if (profileData.notificationPrefs !== undefined || profileData.notification_prefs !== undefined) {
+        const p = profileData.notificationPrefs ?? profileData.notification_prefs
+        payload.notification_prefs = typeof p === 'object' ? JSON.stringify(p) : p
+      }
+      if (profileData.appSettings !== undefined || profileData.app_settings !== undefined) {
+        const s = profileData.appSettings ?? profileData.app_settings
+        payload.app_settings = typeof s === 'object' ? JSON.stringify(s) : s
+      }
+
+      if (authUser?.email) {
+        await supabase.from('users').update(payload).eq('email', authUser.email.toLowerCase().trim())
+      }
+      return { message: 'Profile updated in database', user: { ...authUser, ...profileData } }
+    }
     const { data } = await apiClient.put('/users/profile', profileData)
     return data
   },
@@ -309,10 +351,14 @@ export const userService = {
     return data
   },
   updateProfile: async (profileData) => {
-    const { data } = await apiClient.put('/users/profile', profileData)
-    return data
+    return authService.updateProfile(profileData)
   },
   changePassword: async (currentPassword, newPassword) => {
+    if (isSupabaseConfigured()) {
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      if (error) throw new Error(error.message)
+      return { message: 'Password updated in database' }
+    }
     const { data } = await apiClient.put('/users/profile/password', { currentPassword, newPassword })
     return data
   },

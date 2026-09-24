@@ -18,6 +18,51 @@ _RESET_CODE_TTL = timedelta(minutes=10)
 def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
+def user_row_to_dict(row: dict) -> dict:
+    if not row:
+        return {}
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "email": row["email"],
+        "role": row["role"],
+        "status": row.get("status", "active"),
+        "phone": row.get("phone") or "",
+        "department": row.get("department") or "IT",
+        "twoFactorEnabled": bool(row.get("two_factor_enabled")),
+        "notificationPrefs": row.get("notification_prefs"),
+        "appSettings": row.get("app_settings"),
+    }
+
+def get_current_user_from_token(authorization: Optional[str] = Header(None), db: DBWrapper = Depends(get_db)):
+    if not authorization:
+        row = db.execute("SELECT * FROM users LIMIT 1").fetchone()
+        if not row:
+            raise HTTPException(status_code=401, detail="Not authenticated")
+        return row
+
+    token = authorization.replace("Bearer ", "").strip()
+    user_id = None
+    if token.startswith("token_"):
+        core = token[6:]
+        last_underscore = core.rfind("_")
+        if last_underscore != -1:
+            user_id = core[:last_underscore]
+        else:
+            user_id = core
+    else:
+        user_id = token
+
+    if user_id:
+        row = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row:
+            return row
+
+    row = db.execute("SELECT * FROM users LIMIT 1").fetchone()
+    if not row:
+        raise HTTPException(status_code=401, detail="User not found")
+    return row
+
 @router.post("/register", response_model=AuthTokenResponse)
 def register(data: RegisterSchema, db: DBWrapper = Depends(get_db)):
     row = db.execute("SELECT * FROM users WHERE email = ?", (data.email.lower().strip(),)).fetchone()
@@ -33,15 +78,11 @@ def register(data: RegisterSchema, db: DBWrapper = Depends(get_db)):
     )
     db.commit()
 
+    user_row = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     token = f"token_{user_id}_{uuid.uuid4().hex[:8]}"
     return {
         "token": token,
-        "user": {
-            "id": user_id,
-            "name": data.name.strip(),
-            "email": data.email.lower().strip(),
-            "role": "user"
-        }
+        "user": user_row_to_dict(user_row)
     }
 
 @router.post("/login", response_model=AuthTokenResponse)
@@ -57,26 +98,13 @@ def login(data: LoginSchema, db: DBWrapper = Depends(get_db)):
     token = f"token_{row['id']}_{uuid.uuid4().hex[:8]}"
     return {
         "token": token,
-        "user": {
-            "id": row["id"],
-            "name": row["name"],
-            "email": row["email"],
-            "role": row["role"]
-        }
+        "user": user_row_to_dict(row)
     }
 
 @router.get("/me")
-def get_current_user(authorization: Optional[str] = Header(None), db: DBWrapper = Depends(get_db)):
-    row = db.execute("SELECT * FROM users LIMIT 1").fetchone()
-    if not row:
-        raise HTTPException(status_code=401, detail="User not found")
+def get_current_user(user: dict = Depends(get_current_user_from_token)):
     return {
-        "user": {
-            "id": row["id"],
-            "name": row["name"],
-            "email": row["email"],
-            "role": row["role"]
-        }
+        "user": user_row_to_dict(user)
     }
 
 @router.post("/forgot-password")

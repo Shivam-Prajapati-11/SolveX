@@ -144,9 +144,34 @@ def init_db():
                 password_hash {text_type} NOT NULL,
                 role {text_type} DEFAULT 'user',
                 status {text_type} DEFAULT 'active',
+                phone {text_type},
+                department {text_type} DEFAULT 'IT',
+                two_factor_enabled INTEGER DEFAULT 0,
+                notification_prefs {text_type},
+                app_settings {text_type},
                 created_at {timestamp_type}
             )
         """)
+
+        # Add missing columns to users table if already created earlier
+        user_columns = [
+            ("phone", "TEXT", "VARCHAR(50)"),
+            ("department", "TEXT DEFAULT 'IT'", "VARCHAR(100) DEFAULT 'IT'"),
+            ("two_factor_enabled", "INTEGER DEFAULT 0", "INTEGER DEFAULT 0"),
+            ("notification_prefs", "TEXT", "TEXT"),
+            ("app_settings", "TEXT", "TEXT"),
+        ]
+        for col_name, sqlite_def, pg_def in user_columns:
+            try:
+                if is_pg:
+                    cursor.execute(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {col_name} {pg_def}")
+                else:
+                    cursor.execute("PRAGMA table_info(users)")
+                    existing = [r[1] for r in cursor.fetchall()]
+                    if col_name not in existing:
+                        cursor.execute(f"ALTER TABLE users ADD COLUMN {col_name} {sqlite_def}")
+            except Exception:
+                pass
         
         # Complaints table
         cursor.execute(f"""
