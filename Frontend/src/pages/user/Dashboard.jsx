@@ -122,11 +122,28 @@ export default function Dashboard() {
   }, [])
 
   const categoryData = stats?.categoryData || [
-    { name:'Technical', value:35 },
-    { name:'Billing',   value:25 },
-    { name:'Product',   value:20 },
-    { name:'Service',   value:12 },
-    { name:'Other',     value:8  },
+    { name:'Battery Issue', value:0 },
+    { name:'Charging Issue', value:0 },
+    { name:'Power Issue', value:0 },
+    { name:'Performance Issue', value:0 },
+    { name:'Connectivity Issue', value:0 },
+    { name:'Software Issue', value:0 },
+    { name:'Display Issue', value:0 },
+    { name:'Audio Issue', value:0 },
+    { name:'Physical Damage', value:0 },
+    { name:'Defective Product', value:0 },
+    { name:'Build Quality Issue', value:0 },
+    { name:'Product Quality Issue', value:0 },
+    { name:'Packaging Issue', value:0 },
+    { name:'Delivery Issue', value:0 },
+    { name:'Wrong Product', value:0 },
+    { name:'Missing Item', value:0 },
+    { name:'Compatibility Issue', value:0 },
+    { name:'Feature Issue', value:0 },
+    { name:'Product Information Issue', value:0 },
+    { name:'Return/Refund Issue', value:0 },
+    { name:'Warranty/Service Issue', value:0 },
+    { name:'Irrelevant or Unclear', value:0 },
   ]
 
   const STATS = [

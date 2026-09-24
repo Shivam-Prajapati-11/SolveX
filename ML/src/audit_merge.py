@@ -13,9 +13,9 @@ agree on the same category AND the BERT softmax probability >= --bert-threshold.
 
 Usage:
     python ML/src/audit_merge.py
-    python ML/src/audit_merge.py --bert-threshold 0.7 --out data/labeled_data_extended.csv
+    python ML/src/audit_merge.py --bert-threshold 0.7 --out data/labeled_complaints_phase1.csv
 
-The canonical training file is ML/data/labeled_data_extended.csv. It is read,
+The canonical training file is ML/data/labeled_complaints_phase1.csv. It is read,
 new verified rows are merged in, and the same file is written back in place.
 """
 
@@ -37,8 +37,8 @@ from preprocessing import preprocess_text  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_AUTO_LABELED = PROJECT_ROOT / "ML" / "data" / "auto_labeled" / "electronics_review_dataset_labeled.csv"
-DEFAULT_TRAIN = PROJECT_ROOT / "ML" / "data" / "labeled_data_extended.csv"
-DEFAULT_OUT = PROJECT_ROOT / "ML" / "data" / "labeled_data_extended.csv"
+DEFAULT_TRAIN = PROJECT_ROOT / "ML" / "data" / "labeled_complaints_phase1.csv"
+DEFAULT_OUT = PROJECT_ROOT / "ML" / "data" / "labeled_complaints_phase1.csv"
 DEFAULT_BERT_MODEL = PROJECT_ROOT / "ML" / "deep_learning" / "models" / "bert_complaint_model"
 DEFAULT_BERT_ENCODER = PROJECT_ROOT / "ML" / "deep_learning" / "models" / "bert_label_encoder.joblib"
 DEFAULT_REPORT = PROJECT_ROOT / "ML" / "outputs" / "audit_report.json"
@@ -51,24 +51,52 @@ RENAME_MAP = {"predicted_category": "category"}
 
 PRIORITY_MAP = {
     "Battery Issue": "High",
+    "Charging Issue": "Medium",
+    "Power Issue": "Medium",
+    "Performance Issue": "Medium",
+    "Connectivity Issue": "Medium",
+    "Software Issue": "Medium",
+    "Display Issue": "Medium",
+    "Audio Issue": "Medium",
     "Defective Product": "High",
     "Physical Damage": "High",
+    "Build Quality Issue": "Medium",
+    "Product Quality Issue": "Medium",
     "Missing Item": "High",
     "Delivery Issue": "Medium",
     "Wrong Product": "Medium",
     "Packaging Issue": "Medium",
-    "Irrelevant/Unclear": "Low",
+    "Compatibility Issue": "Medium",
+    "Feature Issue": "Medium",
+    "Product Information Issue": "Medium",
+    "Return/Refund Issue": "Medium",
+    "Warranty/Service Issue": "Medium",
+    "Irrelevant or Unclear": "Low",
 }
 
 DEPARTMENT_MAP = {
     "Battery Issue": "QA / Product Support",
+    "Charging Issue": "QA / Product Support",
+    "Power Issue": "QA / Product Support",
+    "Performance Issue": "QA / Product Support",
+    "Connectivity Issue": "QA / Product Support",
+    "Software Issue": "QA / Product Support",
+    "Display Issue": "QA / Product Support",
+    "Audio Issue": "QA / Product Support",
     "Defective Product": "QA / Product Support",
     "Physical Damage": "Returns / QA",
+    "Build Quality Issue": "QA / Product Support",
+    "Product Quality Issue": "QA / Product Support",
     "Missing Item": "Operations / Fulfillment",
     "Wrong Product": "Operations / Fulfillment",
     "Delivery Issue": "Logistics / Shipping",
     "Packaging Issue": "Logistics / Packaging",
-    "Irrelevant/Unclear": "Manual Review / Ignore for modeling",
+    "Compatibility Issue": "QA / Product Support",
+    "Feature Issue": "QA / Product Support",
+    "Product Information Issue": "QA / Product Support",
+    "Return/Refund Issue": "Returns / Support",
+    "Warranty/Service Issue": "Warranty / Service",
+    "Irrelevant or Unclear": "Manual Review / Ignore for modeling",
 }
 
 def find_column(columns, candidates) -> str | None:

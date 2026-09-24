@@ -8,7 +8,7 @@ matrix on a stratified hold-out split of the labeled data.
 
 Usage:
     python ML/src/evaluate.py
-    python ML/src/evaluate.py --data ML/data/labeled_data_extended.csv --model-dir ML/models
+    python ML/src/evaluate.py --data ML/data/labeled_complaints_phase1.csv --model-dir ML/models
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import joblib
 import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]  # .../SGP
-DEFAULT_DATA = PROJECT_ROOT / "ML" / "data" / "labeled_data_extended.csv"
+DEFAULT_DATA = PROJECT_ROOT / "ML" / "data" / "labeled_complaints_phase1.csv"
 DEFAULT_MODEL_DIR = PROJECT_ROOT / "ML" / "models"
 DEFAULT_OUT = PROJECT_ROOT / "ML" / "outputs" / "model_evaluation.txt"
 

@@ -29,27 +29,62 @@ from utils.preprocessing import PreprocessTransformer  # noqa: F401, E402
 
 from models.database import DB_PATH
 
+PHASE1_CATEGORIES = {
+    "Battery Issue", "Charging Issue", "Power Issue", "Performance Issue",
+    "Connectivity Issue", "Software Issue", "Display Issue", "Audio Issue",
+    "Physical Damage", "Defective Product", "Build Quality Issue",
+    "Product Quality Issue", "Packaging Issue", "Delivery Issue", "Wrong Product",
+    "Missing Item", "Compatibility Issue", "Feature Issue", "Product Information Issue",
+    "Return/Refund Issue", "Warranty/Service Issue", "Irrelevant or Unclear",
+}
+
 PRIORITY_MAP: Dict[str, str] = {
     "Battery Issue": "High",
+    "Charging Issue": "Medium",
+    "Power Issue": "Medium",
+    "Performance Issue": "Medium",
+    "Connectivity Issue": "Medium",
+    "Software Issue": "Medium",
+    "Display Issue": "Medium",
+    "Audio Issue": "Medium",
     "Defective Product": "High",
     "Physical Damage": "High",
+    "Build Quality Issue": "Medium",
+    "Product Quality Issue": "Medium",
     "Missing Item": "High",
     "Delivery Issue": "Medium",
     "Wrong Product": "Medium",
     "Packaging Issue": "Medium",
-    "Irrelevant/Unclear": "Low",
+    "Compatibility Issue": "Medium",
+    "Feature Issue": "Medium",
+    "Product Information Issue": "Medium",
+    "Return/Refund Issue": "Medium",
+    "Warranty/Service Issue": "Medium",
     "Irrelevant or Unclear": "Low",
 }
 
 DEPARTMENT_MAP: Dict[str, str] = {
     "Battery Issue": "QA Team",
+    "Charging Issue": "QA Team",
+    "Power Issue": "QA Team",
+    "Performance Issue": "QA Team",
+    "Connectivity Issue": "QA Team",
+    "Software Issue": "QA Team",
+    "Display Issue": "QA Team",
+    "Audio Issue": "QA Team",
     "Defective Product": "QA Team",
     "Physical Damage": "QA Team",
+    "Build Quality Issue": "QA Team",
+    "Product Quality Issue": "QA Team",
     "Delivery Issue": "Logistics",
     "Packaging Issue": "Logistics",
     "Missing Item": "Logistics",
     "Wrong Product": "Fulfillment",
-    "Irrelevant/Unclear": "General",
+    "Compatibility Issue": "QA Team",
+    "Feature Issue": "QA Team",
+    "Product Information Issue": "General",
+    "Return/Refund Issue": "Returns",
+    "Warranty/Service Issue": "Service",
     "Irrelevant or Unclear": "General",
 }
 
@@ -106,8 +141,20 @@ class ModelPredictor:
 
         try:
             print(f"[ModelPredictor] Loading ML pipeline from {pipeline_path}...")
-            self.pipeline = joblib.load(pipeline_path)
-            self.label_encoder = joblib.load(encoder_path)
+            pipeline = joblib.load(pipeline_path)
+            label_encoder = joblib.load(encoder_path)
+            model_categories = set(str(category) for category in label_encoder.classes_)
+            if model_categories != PHASE1_CATEGORIES:
+                print(
+                    "[ModelPredictor] WARNING: Saved model does not contain the "
+                    "complete Phase 1 22-category taxonomy; using fallback rules."
+                )
+                self.pipeline = None
+                self.label_encoder = None
+                self.is_loaded = False
+                return False
+            self.pipeline = pipeline
+            self.label_encoder = label_encoder
             self.is_loaded = True
             print(f"[ModelPredictor] Successfully loaded model with categories: {list(self.label_encoder.classes_)}")
             return True
@@ -121,7 +168,7 @@ class ModelPredictor:
         if not text or not text.strip():
             return {
                 "id": None,
-                "category": "Irrelevant/Unclear",
+                "category": "Irrelevant or Unclear",
                 "confidence": 0.0,
                 "priority": "Low",
                 "department": "General",
@@ -151,7 +198,7 @@ class ModelPredictor:
 
             priority = PRIORITY_MAP.get(category, "Medium")
             department = DEPARTMENT_MAP.get(category, "General")
-            needs_review = (confidence < CONFIDENCE_REVIEW_THRESHOLD) or (category == "Irrelevant/Unclear")
+            needs_review = (confidence < CONFIDENCE_REVIEW_THRESHOLD) or (category == "Irrelevant or Unclear")
 
             pred_id = None
             if save_to_db:
@@ -201,7 +248,7 @@ class ModelPredictor:
                 category = str(cat)
                 priority = PRIORITY_MAP.get(category, "Medium")
                 department = DEPARTMENT_MAP.get(category, "General")
-                needs_review = (conf < CONFIDENCE_REVIEW_THRESHOLD) or (category == "Irrelevant/Unclear")
+                needs_review = (conf < CONFIDENCE_REVIEW_THRESHOLD) or (category == "Irrelevant or Unclear")
 
                 pred_id = None
                 if save_to_db:
@@ -224,21 +271,53 @@ class ModelPredictor:
         val = text.lower()
         if any(k in val for k in ["damage", "broken", "crack", "scratch", "shattered"]):
             cat = "Physical Damage"
+        elif any(k in val for k in ["refund", "return", "money back"]):
+            cat = "Return/Refund Issue"
+        elif any(k in val for k in ["warranty", "repair", "service center", "service centre"]):
+            cat = "Warranty/Service Issue"
+        elif any(k in val for k in ["wrong model", "wrong color", "wrong colour", "wrong product", "different product"]):
+            cat = "Wrong Product"
+        elif any(k in val for k in ["missing", "not included", "not include"]):
+            cat = "Missing Item"
+        elif any(k in val for k in ["delivery", "delivered", "courier", "shipping", "never arrived"]):
+            cat = "Delivery Issue"
+        elif any(k in val for k in ["packaging", "package", "box", "wrapper"]):
+            cat = "Packaging Issue"
+        elif any(k in val for k in ["compatible", "compatibility", "does not work with", "doesn't work with"]):
+            cat = "Compatibility Issue"
+        elif any(k in val for k in ["charger", "charging port", "charging", "slow charge"]):
+            cat = "Charging Issue"
+        elif any(k in val for k in ["battery", "battery life", "drain"]):
+            cat = "Battery Issue"
+        elif any(k in val for k in ["won't turn on", "doesn't turn on", "shut down", "losing power"]):
+            cat = "Power Issue"
+        elif any(k in val for k in ["screen", "display", "pixel", "flicker"]):
+            cat = "Display Issue"
+        elif any(k in val for k in ["speaker", "microphone", "sound", "audio"]):
+            cat = "Audio Issue"
+        elif any(k in val for k in ["bluetooth", "wifi", "wi-fi", "connection", "pair"]):
+            cat = "Connectivity Issue"
+        elif any(k in val for k in ["software", "firmware", "app", "application", "update"]):
+            cat = "Software Issue"
+        elif any(k in val for k in ["feature", "sensor", "noise cancellation"]):
+            cat = "Feature Issue"
+        elif any(k in val for k in ["slow", "lag", "freeze", "performance"]):
+            cat = "Performance Issue"
+        elif any(k in val for k in ["loose parts", "cheaply built", "poor material", "build quality"]):
+            cat = "Build Quality Issue"
+        elif any(k in val for k in ["product quality", "poor quality", "overall quality"]):
+            cat = "Product Quality Issue"
+        elif any(k in val for k in ["specification", "specs", "description", "advertised", "listing"]):
+            cat = "Product Information Issue"
+        elif any(k in val for k in ["defective", "not working", "faulty", "malfunction"]):
+            cat = "Defective Product"
         elif any(k in val for k in ["battery", "charge", "power", "drain"]):
             cat = "Battery Issue"
-        elif any(k in val for k in ["delivery", "late", "courier", "shipping"]):
-            cat = "Delivery Issue"
-        elif any(k in val for k in ["missing", "lost"]):
-            cat = "Missing Item"
-        elif any(k in val for k in ["defective", "not working", "faulty"]):
-            cat = "Defective Product"
-        elif any(k in val for k in ["package", "box", "wrapper"]):
-            cat = "Packaging Issue"
         else:
-            cat = "Irrelevant/Unclear"
+            cat = "Irrelevant or Unclear"
 
         conf = 0.80
-        needs_review = (conf < CONFIDENCE_REVIEW_THRESHOLD) or (cat == "Irrelevant/Unclear")
+        needs_review = (conf < CONFIDENCE_REVIEW_THRESHOLD) or (cat == "Irrelevant or Unclear")
         return {
             "id": None,
             "category": cat,

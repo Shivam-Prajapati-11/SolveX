@@ -43,11 +43,28 @@ const AdminDashboard = () => {
   const categoryData = analytics?.byCategory 
     ? Object.entries(analytics.byCategory).map(([name, value]) => ({ name, value }))
     : [
-        { name: 'Battery Issue', value: 12 },
-        { name: 'Physical Damage', value: 9 },
-        { name: 'Defective Product', value: 8 },
-        { name: 'Delivery Issue', value: 6 },
-        { name: 'Packaging Issue', value: 5 },
+        { name: 'Battery Issue', value: 0 },
+        { name: 'Charging Issue', value: 0 },
+        { name: 'Power Issue', value: 0 },
+        { name: 'Performance Issue', value: 0 },
+        { name: 'Connectivity Issue', value: 0 },
+        { name: 'Software Issue', value: 0 },
+        { name: 'Display Issue', value: 0 },
+        { name: 'Audio Issue', value: 0 },
+        { name: 'Physical Damage', value: 0 },
+        { name: 'Defective Product', value: 0 },
+        { name: 'Build Quality Issue', value: 0 },
+        { name: 'Product Quality Issue', value: 0 },
+        { name: 'Packaging Issue', value: 0 },
+        { name: 'Delivery Issue', value: 0 },
+        { name: 'Wrong Product', value: 0 },
+        { name: 'Missing Item', value: 0 },
+        { name: 'Compatibility Issue', value: 0 },
+        { name: 'Feature Issue', value: 0 },
+        { name: 'Product Information Issue', value: 0 },
+        { name: 'Return/Refund Issue', value: 0 },
+        { name: 'Warranty/Service Issue', value: 0 },
+        { name: 'Irrelevant or Unclear', value: 0 },
       ];
 
   // Convert byPriority object to Recharts array
@@ -70,7 +87,7 @@ const AdminDashboard = () => {
   const stats = [
     { label: 'Total ML Predictions', value: analytics?.totalPredictions ?? '32', trend: '+18%', trendUp: true, icon: MessageSquareWarning, color: 'from-blue-500 to-blue-600' },
     { label: 'Avg Confidence', value: analytics?.averageConfidence ? `${(analytics.averageConfidence * 100).toFixed(0)}%` : '85%', trend: '+4%', trendUp: true, icon: Brain, color: 'from-purple-500 to-purple-600' },
-    { label: 'Categories Active', value: categoryData.length, trend: '8 total', trendUp: true, icon: Activity, color: 'from-pink-500 to-pink-600' },
+    { label: 'Categories Active', value: categoryData.length, trend: '22 total', trendUp: true, icon: Activity, color: 'from-pink-500 to-pink-600' },
     { label: 'High Priority', value: analytics?.byPriority?.['High'] ?? 18, trend: 'Urgent', trendUp: false, icon: AlertTriangle, color: 'from-amber-500 to-amber-600' },
     { label: 'Resolution Rate', value: '88.5%', trend: '+6%', trendUp: true, icon: TrendingUp, color: 'from-emerald-500 to-emerald-600' },
     { label: 'Active Users', value: '1,247', trend: '+8%', trendUp: true, icon: Users, color: 'from-indigo-500 to-indigo-600' }

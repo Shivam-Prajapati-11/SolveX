@@ -22,7 +22,7 @@ import json
 import joblib
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_DATA = PROJECT_ROOT / "ML" / "data" / "labeled_data_extended.csv"
+DEFAULT_DATA = PROJECT_ROOT / "ML" / "data" / "labeled_complaints_phase1.csv"
 DEEP_LEARNING_DIR = PROJECT_ROOT / "ML" / "deep_learning"
 DEFAULT_OUT = DEEP_LEARNING_DIR / "models" / "bert_complaint_model"
 DEFAULT_ENCODER = DEEP_LEARNING_DIR / "models" / "bert_label_encoder.joblib"

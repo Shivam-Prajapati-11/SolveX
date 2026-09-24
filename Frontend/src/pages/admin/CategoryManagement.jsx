@@ -3,22 +3,48 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Edit2, Trash2, X } from 'lucide-react';
 import Swal from 'sweetalert2';
 
-// Mock service
-const categoryService = {
-  getAll: () => Promise.resolve([
-    { id: 1, name: 'IT Support', icon: '💻', color: '#3b82f6', department: 'IT', total: 45, resolved: 40, priority: 'High', desc: 'Hardware, software, and network issues.' },
-    { id: 2, name: 'Maintenance', icon: '🔧', color: '#f59e0b', department: 'Facilities', total: 28, resolved: 15, priority: 'Medium', desc: 'Building and equipment maintenance.' },
-    { id: 3, name: 'HR', icon: '👥', color: '#10b981', department: 'Human Resources', total: 12, resolved: 10, priority: 'Low', desc: 'Payroll, benefits, and employee relations.' },
-  ])
-};
+const PHASE1_CATEGORIES = [
+  ['Battery Issue', 'Battery life or condition problems'],
+  ['Charging Issue', 'Charging or charger problems'],
+  ['Power Issue', 'Powering on, off, or staying powered'],
+  ['Performance Issue', 'Slow, lagging, or freezing performance'],
+  ['Connectivity Issue', 'Network or device connection problems'],
+  ['Software Issue', 'Software, firmware, or application problems'],
+  ['Display Issue', 'Screen or display problems'],
+  ['Audio Issue', 'Speaker, microphone, or sound problems'],
+  ['Physical Damage', 'Physical damage to the product'],
+  ['Defective Product', 'Unspecified product failure'],
+  ['Build Quality Issue', 'Construction or durability problems'],
+  ['Product Quality Issue', 'General product quality complaints'],
+  ['Packaging Issue', 'Packaging or protection problems'],
+  ['Delivery Issue', 'Shipping or delivery problems'],
+  ['Wrong Product', 'Received a different product or variant'],
+  ['Missing Item', 'Expected item or accessory is missing'],
+  ['Compatibility Issue', 'Product does not work with another system'],
+  ['Feature Issue', 'Specific advertised feature does not work'],
+  ['Product Information Issue', 'Listing or specification information is incorrect'],
+  ['Return/Refund Issue', 'Return or refund problems'],
+  ['Warranty/Service Issue', 'Warranty, repair, or service problems'],
+  ['Irrelevant or Unclear', 'Positive, unclear, or unclassifiable review'],
+];
+
+const categoryFixtures = PHASE1_CATEGORIES.map(([name, desc], index) => ({
+  id: index + 1,
+  name,
+  icon: '•',
+  color: '#2563eb',
+  department: 'General',
+  total: 0,
+  resolved: 0,
+  priority: name === 'Irrelevant or Unclear' ? 'Low' : 'Medium',
+  desc,
+}));
 
 const presetColors = ['#ef4444', '#f97316', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'];
 
 const CategoryManagement = () => {
   const [categories, setCategories] = useState([
-    { id: 1, name: 'IT Support', icon: '💻', color: '#3b82f6', department: 'IT', total: 45, resolved: 40, priority: 'High', desc: 'Hardware, software, and network issues.' },
-    { id: 2, name: 'Maintenance', icon: '🔧', color: '#f59e0b', department: 'Facilities', total: 28, resolved: 15, priority: 'Medium', desc: 'Building and equipment maintenance.' },
-    { id: 3, name: 'HR', icon: '👥', color: '#10b981', department: 'Human Resources', total: 12, resolved: 10, priority: 'Low', desc: 'Payroll, benefits, and employee relations.' },
+    ...categoryFixtures,
   ]);
   
   const [modalOpen, setModalOpen] = useState(false);

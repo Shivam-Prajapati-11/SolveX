@@ -10,7 +10,7 @@ category-count summary.  Use ``--watch`` to keep polling the input directory.
 
 The output category is a model prediction, not a verified ground-truth label.
 Rows below the confidence threshold are marked ``Needs Manual Review`` and
-should be reviewed before adding them to labeled_data_extended.csv for retraining.
+should be reviewed before adding them to the Phase 1 labeled dataset for retraining.
 """
 
 from __future__ import annotations
@@ -36,24 +36,52 @@ TITLE_COLUMNS = ("title", "review_title", "summary", "headline")
 
 PRIORITY_MAP = {
     "Battery Issue": "High",
+    "Charging Issue": "Medium",
+    "Power Issue": "Medium",
+    "Performance Issue": "Medium",
+    "Connectivity Issue": "Medium",
+    "Software Issue": "Medium",
+    "Display Issue": "Medium",
+    "Audio Issue": "Medium",
     "Defective Product": "High",
     "Physical Damage": "High",
+    "Build Quality Issue": "Medium",
+    "Product Quality Issue": "Medium",
     "Missing Item": "High",
     "Delivery Issue": "Medium",
     "Wrong Product": "Medium",
     "Packaging Issue": "Medium",
-    "Irrelevant/Unclear": "Low",
+    "Compatibility Issue": "Medium",
+    "Feature Issue": "Medium",
+    "Product Information Issue": "Medium",
+    "Return/Refund Issue": "Medium",
+    "Warranty/Service Issue": "Medium",
+    "Irrelevant or Unclear": "Low",
 }
 
 DEPARTMENT_MAP = {
     "Battery Issue": "QA / Product Support",
+    "Charging Issue": "QA / Product Support",
+    "Power Issue": "QA / Product Support",
+    "Performance Issue": "QA / Product Support",
+    "Connectivity Issue": "QA / Product Support",
+    "Software Issue": "QA / Product Support",
+    "Display Issue": "QA / Product Support",
+    "Audio Issue": "QA / Product Support",
     "Defective Product": "QA / Product Support",
     "Physical Damage": "Returns / QA",
+    "Build Quality Issue": "QA / Product Support",
+    "Product Quality Issue": "QA / Product Support",
     "Missing Item": "Operations / Fulfillment",
     "Wrong Product": "Operations / Fulfillment",
     "Delivery Issue": "Logistics / Shipping",
     "Packaging Issue": "Logistics / Packaging",
-    "Irrelevant/Unclear": "Manual Review / Ignore for modeling",
+    "Compatibility Issue": "QA / Product Support",
+    "Feature Issue": "QA / Product Support",
+    "Product Information Issue": "QA / Product Support",
+    "Return/Refund Issue": "Returns / Support",
+    "Warranty/Service Issue": "Warranty / Service",
+    "Irrelevant or Unclear": "Manual Review / Ignore for modeling",
 }
 
 
@@ -122,8 +150,8 @@ def relative_confidence(scores: np.ndarray) -> np.ndarray:
     """
     scores = np.asarray(scores, dtype=float)
     if scores.ndim == 1:
-        # Binary LinearSVC exposes one signed score. This project has eight
-        # categories, but this keeps the helper correct if reused elsewhere.
+        # Binary LinearSVC exposes one signed score. This helper also remains
+        # correct if reused with a different number of categories.
         scores = np.column_stack((-scores, scores))
     shifted = scores - scores.max(axis=1, keepdims=True)
     probabilities = np.exp(shifted)
