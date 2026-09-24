@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
-import { Eye, EyeOff, Mail, Lock, User, Loader2, MessageSquareWarning, CheckCircle } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, Loader2, MessageSquareWarning, CheckCircle, ArrowLeft, Star } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useAuth } from '../../context/AuthContext';
 
@@ -72,19 +72,19 @@ const Register = () => {
         <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full" style={{ background: '#D1FAE5', filter: 'blur(50px)', opacity: 0.7 }} />
 
         {/* Logo */}
-        <div className="relative z-10 flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: '#4F46E5' }}>
-            <MessageSquareWarning size={14} className="text-white" />
+        <Link to="/" className="relative z-10 flex items-center gap-2.5 group w-fit no-underline">
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm" style={{ background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)' }}>
+            <Star size={15} className="text-white fill-white" />
           </div>
-          <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif', letterSpacing: '-0.01em' }}>
+          <span className="font-bold text-base" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif', letterSpacing: '-0.01em' }}>
             SolveX
           </span>
-        </div>
+        </Link>
 
         {/* Text content */}
         <div className="relative z-10">
           <h2 className="text-3xl font-bold mb-2 leading-tight" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif', letterSpacing: '-0.03em' }}>
-            Join 10,000+ Teams
+            Join Growing Teams
           </h2>
           <p className="text-sm mb-8" style={{ color: 'var(--text-secondary)' }}>
             Start optimizing your support operations today with AI-driven intelligence.
@@ -101,8 +101,8 @@ const Register = () => {
 
         {/* Stats */}
         <div className="relative z-10 rounded-xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-          <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>10,000+</p>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Organizations trust SolveX daily</p>
+          <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>18+</p>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Active teams trust SolveX daily</p>
         </div>
       </div>
 
@@ -114,14 +114,24 @@ const Register = () => {
           transition={{ duration: 0.4 }}
           className="w-full max-w-sm"
         >
+          {/* Back to Home Button */}
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mb-6 group py-1.5 px-3 rounded-lg hover:bg-[var(--bg-card)] border border-transparent hover:border-[var(--border)] w-fit"
+          >
+            <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+            <span>Back to Home</span>
+          </Link>
+
           {/* Mobile logo */}
           <div className="lg:hidden flex items-center gap-2 mb-6">
-            <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: '#4F46E5' }}>
-              <MessageSquareWarning size={14} className="text-white" />
-            </div>
-            <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>SolveX</span>
+            <Link to="/" className="flex items-center gap-2 no-underline">
+              <div className="w-7 h-7 rounded-lg flex items-center justify-center shadow-sm" style={{ background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)' }}>
+                <Star size={14} className="text-white fill-white" />
+              </div>
+              <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>SolveX</span>
+            </Link>
           </div>
-
 
           <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--text-primary)', letterSpacing: '-0.025em' }}>
             Create an account
@@ -239,10 +249,20 @@ const Register = () => {
                 type="checkbox"
                 id="terms"
                 {...register("terms", { required: "You must accept the terms" })}
-                className="mt-0.5 w-3.5 h-3.5 rounded accent-indigo-600"
+                className="mt-0.5 w-3.5 h-3.5 rounded accent-indigo-600 cursor-pointer"
               />
-              <label htmlFor="terms" className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                I agree to the <a href="#" className="font-medium" style={{ color: 'var(--accent)' }}>Terms & Conditions</a>
+              <label htmlFor="terms" className="text-xs cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
+                I agree to the{' '}
+                <Link
+                  to="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium underline underline-offset-2"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  Terms & Conditions
+                </Link>{' '}
+                
               </label>
             </div>
             {errors.terms && <p className="text-xs mt-1" style={{ color: '#EF4444' }}>{errors.terms.message}</p>}

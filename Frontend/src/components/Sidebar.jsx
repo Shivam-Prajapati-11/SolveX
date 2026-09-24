@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import {
   LayoutDashboard, Plus, History, Bell, User, X,
   BarChart3, Users, FolderKanban, FileText, Settings,
-  MessageSquareWarning, Shield
+  MessageSquareWarning, Shield, Star
 } from 'lucide-react'
 
 const USER_NAV = [
@@ -12,6 +12,7 @@ const USER_NAV = [
   { icon: History, label: 'My Complaints', to: '/complaint-history' },
   { icon: Bell, label: 'Notifications', to: '/notifications' },
   { icon: User, label: 'Profile', to: '/profile' },
+  { icon: Settings, label: 'Settings', to: '/settings' },
 ]
 
 const ADMIN_NAV = [
@@ -46,10 +47,10 @@ const Sidebar = ({ isOpen, role, onClose }) => {
         style={{ borderColor: 'var(--border-color)' }}
       >
         <div
-          className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-          style={{ background: '#4F46E5' }}
+          className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm"
+          style={{ background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)' }}
         >
-          <MessageSquareWarning size={14} className="text-white" />
+          <Star size={14} className="text-white fill-white" />
         </div>
         {isOpen && (
           <motion.div
@@ -176,7 +177,7 @@ const Sidebar = ({ isOpen, role, onClose }) => {
               AI-Powered
             </p>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              v2.1.0 · 97.3% resolution rate
+              v2.1.0 · 78.9% AI accuracy
             </p>
           </div>
         </div>

@@ -177,7 +177,14 @@ body {
 .complaint-form input, .complaint-form textarea, .complaint-form select { width: 100%; background: var(--bg-input); color: var(--text-1); border: 1px solid var(--border); border-radius: 10px; font: inherit; font-size: .9rem; font-weight: 400; padding: 11px 12px; outline: none; transition: .16s; }
 .complaint-form input:focus, .complaint-form textarea:focus, .complaint-form select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .complaint-form textarea { min-height: 154px; resize: vertical; line-height: 1.55; padding-bottom: 37px; }
-.description-label { position: relative; }.textarea-footer { position: absolute; display: flex; right: 10px; bottom: 9px; gap: 10px; align-items: center; color: var(--text-3); font-size: .7rem; font-weight: 500; }.textarea-footer button { border: 0; background: transparent; color: var(--accent); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font: inherit; }.textarea-footer button.recording { color: var(--danger); }
+.description-label { position: relative; }
+.textarea-footer { position: absolute; display: flex; right: 10px; bottom: 9px; gap: 12px; align-items: center; color: var(--text-3); font-size: .7rem; font-weight: 500; }
+.textarea-footer button.voice-btn { border: 1px solid rgba(37, 99, 235, 0.2); background: rgba(37, 99, 235, 0.08); color: var(--accent); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font: inherit; padding: 4px 10px; border-radius: 99px; transition: all 0.2s ease; font-weight: 600; font-size: 0.72rem; }
+.textarea-footer button.voice-btn:hover { background: rgba(37, 99, 235, 0.16); border-color: var(--accent); }
+.textarea-footer button.voice-btn.recording { color: #ef4444; background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); }
+.textarea-footer button.voice-btn.recording:hover { background: rgba(239, 68, 68, 0.2); }
+.live-mic-pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 rgba(239, 68, 68, 0.6); animation: micPulse 1.2s infinite; }
+@keyframes micPulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
 .select-wrap { position: relative; }.select-wrap select { appearance: none; cursor: pointer; }.select-wrap svg { position: absolute; right: 12px; top: 12px; pointer-events: none; color: var(--text-3); }
 .field-error { color: var(--danger); font-size: .72rem; font-weight: 600; }
 .upload-label { display: flex; justify-content: space-between; align-items: center; }.upload-label em { color: var(--text-3); font-style: normal; font-size: .7rem; font-weight: 500; }

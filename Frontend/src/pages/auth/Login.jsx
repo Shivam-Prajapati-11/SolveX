@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../../context/AuthContext';
-import { Eye, EyeOff, Mail, Lock, Loader2, Info, MessageSquareWarning, CheckCircle } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, Loader2, Info, MessageSquareWarning, CheckCircle, ArrowLeft, Star } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 const Login = () => {
@@ -44,7 +44,7 @@ const Login = () => {
   };
 
   const PERKS = [
-    'AI categorization with 90%+ accuracy',
+    'AI categorization with 78.9% accuracy',
     'Auto-routing to the right agent',
     'Real-time tracking & notifications',
     'Analytics & performance insights',
@@ -63,15 +63,14 @@ const Login = () => {
         <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full" style={{ background: '#D1FAE5', filter: 'blur(50px)', opacity: 0.6 }} />
 
         {/* Logo */}
-        <div className="relative z-10 flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: '#4F46E5' }}>
-            <MessageSquareWarning size={14} className="text-white" />
+        <Link to="/" className="relative z-10 flex items-center gap-2.5 group w-fit no-underline">
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm" style={{ background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)' }}>
+            <Star size={15} className="text-white fill-white" />
           </div>
-          <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif', letterSpacing: '-0.01em' }}>
+          <span className="font-bold text-base" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif', letterSpacing: '-0.01em' }}>
             SolveX
-
           </span>
-        </div>
+        </Link>
 
         {/* Main content */}
         <div className="relative z-10">
@@ -79,7 +78,7 @@ const Login = () => {
             The smarter way to handle complaints
           </h2>
           <p className="text-sm mb-8" style={{ color: 'var(--text-secondary)' }}>
-            Join 1,200+ teams resolving customer issues 10× faster.
+            Join growing teams resolving customer issues 10× faster.
           </p>
           <ul className="space-y-3">
             {PERKS.map((p, i) => (
@@ -94,10 +93,10 @@ const Login = () => {
         {/* Stats */}
         <div className="relative z-10 grid grid-cols-2 gap-3">
           {[
-            { val: '97.3%', label: 'AI Accuracy' },
+            { val: '78.9%', label: 'AI Accuracy' },
             { val: '10×', label: 'Faster Resolution' },
-            { val: '1,200+', label: 'Active Teams' },
-            { val: '536k+', label: 'Issues Resolved' },
+            { val: '18+', label: 'Active Teams' },
+            { val: '536+', label: 'Issues Resolved' },
           ].map((s, i) => (
             <div
               key={i}
@@ -119,13 +118,23 @@ const Login = () => {
           transition={{ duration: 0.4 }}
           className="w-full max-w-sm"
         >
-          {/* Mobile logo */}
-          <div className="lg:hidden flex items-center gap-2 mb-8">
-            <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: '#4F46E5' }}>
-              <MessageSquareWarning size={14} className="text-white" />
-            </div>
-            <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>SolveX</span>
+          {/* Back to Home Button */}
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mb-6 group py-1.5 px-3 rounded-lg hover:bg-[var(--bg-card)] border border-transparent hover:border-[var(--border)] w-fit"
+          >
+            <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+            <span>Back to Home</span>
+          </Link>
 
+          {/* Mobile logo */}
+          <div className="lg:hidden flex items-center gap-2 mb-6">
+            <Link to="/" className="flex items-center gap-2 no-underline">
+              <div className="w-7 h-7 rounded-lg flex items-center justify-center shadow-sm" style={{ background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)' }}>
+                <Star size={14} className="text-white fill-white" />
+              </div>
+              <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>SolveX</span>
+            </Link>
           </div>
 
           <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--text-primary)', letterSpacing: '-0.025em' }}>

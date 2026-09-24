@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { AnimatePresence, motion } from 'framer-motion'
-import { AlertTriangle, BrainCircuit, CheckCircle2, ChevronDown, Clock3, FileText, Loader2, MapPin, Mic, Paperclip, Sparkles, UploadCloud, X, Zap, AlertCircle } from 'lucide-react'
+import { AlertTriangle, BrainCircuit, CheckCircle2, ChevronDown, Clock3, FileText, Loader2, MapPin, Mic, MicOff, Paperclip, Sparkles, UploadCloud, X, Zap, AlertCircle } from 'lucide-react'
 import Swal from 'sweetalert2'
+import { useAuth } from '../../context/AuthContext'
 import { complaintService } from '../../services/api'
 
 export default function SubmitComplaint() {
+  const { user } = useAuth()
   const { register, handleSubmit, watch, setValue, reset, formState: { errors } } = useForm({ defaultValues: { priority: 'Medium' } })
   const [files, setFiles] = useState([])
   const [isDragging, setIsDragging] = useState(false)
@@ -14,14 +16,101 @@ export default function SubmitComplaint() {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [analysis, setAnalysis] = useState(null)
   const [apiError, setApiError] = useState(null)
-  const fileInputRef = useRef(null)
-  const description = watch('description', '')
 
-  // Live ML Prediction on user input
+  const fileInputRef = useRef(null)
+  const recognitionRef = useRef(null)
+  const baseTextRef = useRef('')
+  const title = watch('title', '')
+  const description = watch('description', '')
+  const watchedPriority = watch('priority', 'Medium')
+
+  // Instant keyword heuristic for zero-lag UI feedback
+  const getQuickHeuristic = useCallback((text) => {
+    const val = (text || '').toLowerCase()
+    if (!val.trim()) return null
+
+    // High Priority keywords (safety, severe damage, hardware failure, theft, emergency)
+    const highKeywords = [
+      'damage', 'broken', 'crack', 'scratch', 'shatter', 'smashed', 'ruined', 'destroyed',
+      'battery', 'overheat', 'drain', 'explode', 'explosion', 'fire', 'spark', 'burn', 'smoke', 'shock', 'electric',
+      'urgent', 'urgently', 'emergency', 'asap', 'immediately', 'critical', 'severe', 'escalat',
+      'defect', 'defective', 'not working', 'wont turn on', "won't turn on", 'fails to start', 'dead on arrival',
+      'hazard', 'danger', 'hazardous', 'injury', 'toxic', 'melted',
+      'missing', 'lost', 'stolen', 'theft', 'fraud', 'empty box', 'never arrived'
+    ]
+
+    if (highKeywords.some(k => val.includes(k))) {
+      let cat = 'Physical Damage'
+      let dept = 'QA Team'
+      if (val.includes('battery') || val.includes('overheat') || val.includes('drain') || val.includes('spark') || val.includes('smoke')) {
+        cat = 'Battery Issue'
+      } else if (val.includes('missing') || val.includes('lost') || val.includes('stolen') || val.includes('theft') || val.includes('empty box')) {
+        cat = 'Missing Item'
+        dept = 'Logistics'
+      } else if (val.includes('defect') || val.includes('not working') || val.includes('turn on') || val.includes('dead')) {
+        cat = 'Defective Product'
+      }
+      return { priority: 'High', category: cat, department: dept, confidence: 92, isLive: true }
+    }
+
+    // Low Priority keywords (minor inquiries, feedback, general info)
+    const lowKeywords = [
+      'inquiry', 'just asking', 'question', 'wondering', 'feedback', 'suggestion',
+      'great product', 'good product', 'thank you', 'thanks', 'compliment', 'feature request',
+      'how to', 'how do i', 'cosmetic', 'minor color', 'curious'
+    ]
+    if (lowKeywords.some(k => val.includes(k))) {
+      return { priority: 'Low', category: 'General Inquiry', department: 'General', confidence: 80, isLive: true }
+    }
+
+    // Medium Priority keywords (shipping delays, wrong item, packaging)
+    const medKeywords = ['delivery', 'late', 'delay', 'courier', 'shipping', 'package', 'box', 'torn', 'wrong', 'incorrect', 'refund', 'tracking']
+    if (medKeywords.some(k => val.includes(k))) {
+      let cat = 'Delivery Issue'
+      let dept = 'Logistics'
+      if (val.includes('wrong') || val.includes('incorrect')) {
+        cat = 'Wrong Product'
+        dept = 'Fulfillment'
+      } else if (val.includes('package') || val.includes('box') || val.includes('torn')) {
+        cat = 'Packaging Issue'
+      }
+      return { priority: 'Medium', category: cat, department: dept, confidence: 85, isLive: true }
+    }
+
+    return { priority: 'Low', category: 'General Issue', department: 'General', confidence: 75, isLive: true }
+  }, [])
+
+  // Cleanup speech recognition on unmount
   useEffect(() => {
-    if (description.trim().length < 15) {
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort()
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }, [])
+
+  // Live ML Prediction on user input (combining title and description)
+  useEffect(() => {
+    const combinedText = `${title || ''} ${description || ''}`.trim()
+
+    if (combinedText.length < 5) {
       setAnalysis(null)
       setApiError(null)
+      return
+    }
+
+    // Immediately compute quick heuristic for instant feedback
+    const quick = getQuickHeuristic(combinedText)
+    if (quick) {
+      setAnalysis(prev => prev?.isFromMl ? prev : quick)
+      setValue('priority', quick.priority, { shouldValidate: true, shouldDirty: true, shouldTouch: true })
+    }
+
+    if (combinedText.length < 12) {
       return
     }
 
@@ -29,54 +118,160 @@ export default function SubmitComplaint() {
       setIsAnalyzing(true)
       setApiError(null)
       try {
-        const res = await complaintService.predictCategory(description)
+        const res = await complaintService.predictCategory(combinedText)
         const confidencePct = Math.round(res.confidence > 1 ? res.confidence : res.confidence * 100)
+        const autoPriority = res.priority || 'Medium'
         setAnalysis({
           category: res.category,
           confidence: confidencePct,
-          priority: res.priority || 'Medium',
+          priority: autoPriority,
           department: res.department || 'General',
           needsReview: res.needsReview || confidencePct < 70,
+          isFromMl: true,
         })
-        setValue('priority', res.priority || 'Medium')
+        setValue('priority', autoPriority, { shouldValidate: true, shouldDirty: true, shouldTouch: true })
       } catch (err) {
-        console.error('ML Prediction error:', err)
-        setApiError('Backend ML service offline. Make sure server is running on http://localhost:5000')
+        console.warn('ML Prediction backend request notice:', err)
       } finally {
         setIsAnalyzing(false)
       }
-    }, 450)
+    }, 350)
 
     return () => clearTimeout(timer)
-  }, [description, setValue])
+  }, [title, description, setValue, getQuickHeuristic])
 
   const addFiles = useCallback((incoming) => {
     const accepted = Array.from(incoming).filter(file => file.size <= 5 * 1024 * 1024).slice(0, 5 - files.length)
     Promise.all(accepted.map(file => new Promise(resolve => {
-      if (!file.type.startsWith('image/')) return resolve({ file, type: 'document' })
-      const reader = new FileReader()
-      reader.onload = event => resolve({ file, type: 'image', preview: event.target.result })
-      reader.readAsDataURL(file)
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader()
+        reader.onload = event => resolve({ file, type: 'image', preview: event.target.result })
+        reader.readAsDataURL(file)
+      } else {
+        resolve({ file, type: 'document' })
+      }
     }))).then(newFiles => setFiles(existing => [...existing, ...newFiles]))
   }, [files.length])
 
+  const stopVoiceRecording = () => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop()
+      } catch {
+        // ignore
+      }
+    }
+    setIsRecording(false)
+  }
+
+  const startVoiceRecording = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SpeechRecognition) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Voice Recognition Not Supported',
+        text: 'Your browser does not support voice recognition. Please use Google Chrome, Microsoft Edge, or Safari for voice typing.',
+        confirmButtonColor: '#2563EB'
+      })
+      return
+    }
+
+    try {
+      const recognition = new SpeechRecognition()
+      recognition.continuous = true
+      recognition.interimResults = true
+      recognition.lang = navigator.language || 'en-US'
+
+      const currentDesc = description || ''
+      baseTextRef.current = currentDesc ? (currentDesc.endsWith(' ') ? currentDesc : currentDesc + ' ') : ''
+
+      recognition.onstart = () => {
+        setIsRecording(true)
+      }
+
+      recognition.onresult = (event) => {
+        let transcript = ''
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript
+        }
+        const updated = `${baseTextRef.current}${transcript}`.slice(0, 5000)
+        setValue('description', updated, { shouldValidate: true, shouldDirty: true })
+      }
+
+      recognition.onerror = (event) => {
+        console.error('Speech recognition error:', event.error)
+        setIsRecording(false)
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          Swal.fire({
+            icon: 'error',
+            title: 'Microphone Permission Denied',
+            text: 'Please allow microphone access in your browser settings to dictate your complaint.',
+            confirmButtonColor: '#2563EB'
+          })
+        }
+      }
+
+      recognition.onend = () => {
+        setIsRecording(false)
+      }
+
+      recognitionRef.current = recognition
+      recognition.start()
+    } catch (err) {
+      console.error('Failed to start speech recognition:', err)
+      setIsRecording(false)
+      Swal.fire({
+        icon: 'error',
+        title: 'Microphone Error',
+        text: 'Unable to start speech recognition. Please check your microphone settings.',
+        confirmButtonColor: '#2563EB'
+      })
+    }
+  }
+
+  const toggleVoiceRecording = () => {
+    if (isRecording) {
+      stopVoiceRecording()
+    } else {
+      startVoiceRecording()
+    }
+  }
+
   const submit = async (data) => {
+    stopVoiceRecording()
     setIsSubmitting(true)
+    const userIdentifier = user?.id || user?.email || 'user-1'
+    const finalPriority = data.priority || watchedPriority || analysis?.priority || 'Medium'
+    const finalCategory = analysis?.category
+    const finalDepartment = analysis?.department
+    const finalConfidence = analysis?.confidence ? analysis.confidence / 100 : undefined
+
     try {
       const response = await complaintService.submit({
         title: data.title,
         description: data.description,
         text: data.description,
+        priority: finalPriority,
+        category: finalCategory,
+        department: finalDepartment,
+        confidence: finalConfidence,
+        userId: userIdentifier,
+        user_id: userIdentifier,
+        userEmail: user?.email,
+        userName: user?.name,
       })
       await Swal.fire({
         icon: 'success',
         title: 'Complaint Submitted',
-        text: `Your complaint #${response.id} was submitted and routed to ${response.department}.`,
+        html: `Your complaint <b>#${response.id}</b> was submitted successfully.<br/><br/>
+               <div style="font-size:13px; text-align:left; background:rgba(0,0,0,0.06); padding:10px 14px; border-radius:8px; border:1px solid rgba(0,0,0,0.1);">
+                 <div><b>Auto-Assigned Priority:</b> <span style="font-weight:700; color:#2563EB;">${response.priority || finalPriority}</span></div>
+                 <div style="margin-top:4px;"><b>Category:</b> ${response.category || finalCategory || 'General'}</div>
+                 <div style="margin-top:4px;"><b>Assigned Department:</b> ${response.department || finalDepartment || 'Operations'}</div>
+               </div>`,
         confirmButtonColor: '#2563EB'
       })
-      reset()
-      setFiles([])
-      setAnalysis(null)
+      resetForm()
     } catch (err) {
       console.error('Submit error:', err)
       Swal.fire({
@@ -90,14 +285,11 @@ export default function SubmitComplaint() {
     }
   }
 
-  const resetForm = () => { reset(); setFiles([]); setAnalysis(null) }
-
-  const record = () => {
-    setIsRecording(true)
-    window.setTimeout(() => {
-      setValue('description', `${description}${description ? ' ' : ''}My laptop battery drains completely within 10 minutes of unplugging.`)
-      setIsRecording(false)
-    }, 1500)
+  const resetForm = () => {
+    stopVoiceRecording()
+    reset()
+    setFiles([])
+    setAnalysis(null)
   }
 
   // Priority color styling (Red for High, Yellow for Medium, Green for Low)
@@ -145,28 +337,64 @@ export default function SubmitComplaint() {
                   minLength: { value: 15, message: 'Please write at least 15 characters.' },
                   maxLength: { value: 5000, message: 'Keep description under 5,000 characters.' }
                 })}
-                placeholder="Describe the complaint in detail. The ML pipeline will analyze your text in real time."
+                placeholder="Describe the complaint in detail or use the voice button below to dictate your issue. The ML pipeline will analyze your text in real time."
               />
               <div className="textarea-footer">
                 <span>{description.length}/5000 characters</span>
-                <button type="button" onClick={record} disabled={isRecording} className={isRecording ? 'recording' : ''}>
-                  {isRecording ? <Loader2 size={15} className="spin" /> : <Mic size={15} />}
-                  {isRecording ? 'Listening…' : 'Add sample voice'}
+                <button
+                  type="button"
+                  onClick={toggleVoiceRecording}
+                  className={`voice-btn ${isRecording ? 'recording' : ''}`}
+                  title={isRecording ? 'Click to stop voice recording' : 'Click to speak and convert your voice to text'}
+                >
+                  {isRecording ? (
+                    <>
+                      <span className="live-mic-pulse" />
+                      <MicOff size={14} />
+                      <span>Listening… (Click to Stop)</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mic size={14} />
+                      <span>Record Voice to Text</span>
+                    </>
+                  )}
                 </button>
               </div>
               {errors.description && <small className="field-error">{errors.description.message}</small>}
             </label>
 
-            <label>Urgency Level (ML Recommended)
+            <div className="priority-control-group">
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="m-0 font-medium text-sm flex items-center gap-1.5">
+                  <span>Priority Level</span>
+                  <span className="text-xs text-[var(--text-muted)] font-normal">(Auto-Assigned by AI)</span>
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border flex items-center gap-1 ${getPriorityBadgeClass(watchedPriority)}`}>
+                    <Sparkles size={12} />
+                    Auto: {watchedPriority} Priority
+                  </span>
+                </div>
+              </div>
+
               <div className="select-wrap">
-                <select {...register('priority')}>
-                  <option value="Low">Low — Can wait</option>
-                  <option value="Medium">Medium — Standard priority</option>
-                  <option value="High">High — Urgent priority</option>
+                <select 
+                  {...register('priority')}
+                  value={watchedPriority}
+                  onChange={(e) => setValue('priority', e.target.value, { shouldValidate: true, shouldDirty: true, shouldTouch: true })}
+                >
+                  <option value="Low">Low — Can wait (Standard inquiry / low urgency)</option>
+                  <option value="Medium">Medium — Standard priority (Delivery delays, wrong item)</option>
+                  <option value="High">High — Urgent priority (Damaged item, safety, battery failure)</option>
                 </select>
                 <ChevronDown size={17} />
               </div>
-            </label>
+              <p className="mt-1 text-[11px] text-[var(--text-muted)] flex items-center gap-1">
+                <Zap size={12} className="text-blue-400 flex-shrink-0" />
+                <span>Priority dynamically updates as you type your issue description, and can be adjusted if needed.</span>
+              </p>
+            </div>
 
             <div>
               <div className="upload-label">

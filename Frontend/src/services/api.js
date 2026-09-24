@@ -175,6 +175,8 @@ export const authService = {
 export const complaintService = {
   getAll: async (filters = {}) => {
     const params = new URLSearchParams()
+    if (filters.userId) params.set('userId', filters.userId)
+    if (filters.user_id) params.set('userId', filters.user_id)
     if (filters.status) params.set('status', filters.status)
     if (filters.category) params.set('category', filters.category)
     if (filters.priority) params.set('priority', filters.priority)
@@ -194,6 +196,11 @@ export const complaintService = {
 
   submit: async (complaintData) => {
     const { data } = await apiClient.post('/complaints', complaintData)
+    return data
+  },
+
+  update: async (id, complaintData) => {
+    const { data } = await apiClient.put(`/complaints/${id}`, complaintData)
     return data
   },
 
@@ -239,8 +246,9 @@ export const complaintService = {
 
 // ─── Dashboard Services ──────────────────────────────────
 export const dashboardService = {
-  getStats: async () => {
-    const { data } = await apiClient.get('/dashboard/stats')
+  getStats: async (userId) => {
+    const params = userId ? `?userId=${encodeURIComponent(userId)}` : ''
+    const { data } = await apiClient.get(`/dashboard/stats${params}`)
     return data
   },
   getAnalytics: async () => {

@@ -213,6 +213,34 @@ def init_db():
                 "INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)"
             )
             cursor.execute(insert_sql, (str(uuid.uuid4()), "Admin User", "admin@example.com", pwd_hash, "admin"))
+
+        # Recalibrate any existing complaints with incorrect or default priorities
+        try:
+            select_sql = "SELECT id, title, description, category, priority FROM complaints"
+            cursor.execute(select_sql)
+            rows = cursor.fetchall()
+            high_cats = ("Battery Issue", "Physical Damage", "Defective Product", "Missing Item")
+            low_cats = ("Irrelevant/Unclear", "Irrelevant or Unclear")
+            for r in rows:
+                if is_pg:
+                    c_id, c_title, c_desc, c_cat, c_prio = r["id"], r.get("title", ""), r.get("description", ""), r.get("category", ""), r.get("priority", "")
+                else:
+                    c_id, c_title, c_desc, c_cat, c_prio = r[0], r[2], r[3], r[4], r[6]
+                
+                combined = f"{c_title or ''} {c_desc or ''}".lower()
+                new_prio = "Medium"
+                if c_cat in high_cats or any(k in combined for k in ["battery", "overheat", "fire", "spark", "burn", "smoke", "shock", "shatter", "crack", "broken", "dead", "defective", "stolen", "missing", "hazard", "urgent", "emergency"]):
+                    new_prio = "High"
+                elif c_cat in low_cats or (any(k in combined for k in ["inquiry", "question", "feedback", "suggestion", "just asking"]) and c_cat not in high_cats):
+                    new_prio = "Low"
+                else:
+                    new_prio = "Medium"
+
+                if new_prio != c_prio:
+                    update_sql = "UPDATE complaints SET priority = %s WHERE id = %s" if is_pg else "UPDATE complaints SET priority = ? WHERE id = ?"
+                    cursor.execute(update_sql, (new_prio, c_id))
+        except Exception:
+            pass
             
         conn.commit()
         db_type_str = "Supabase PostgreSQL" if is_pg else "SQLite"
