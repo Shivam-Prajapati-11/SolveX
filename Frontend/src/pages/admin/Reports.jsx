@@ -18,10 +18,28 @@ const monthlyData = [
 ];
 
 const categoryData = [
-  { name: 'IT Support', count: 120 },
-  { name: 'Maintenance', count: 85 },
-  { name: 'HR', count: 40 },
-  { name: 'Admin', count: 25 },
+  { name: 'Battery Issue', count: 0 },
+  { name: 'Charging Issue', count: 0 },
+  { name: 'Power Issue', count: 0 },
+  { name: 'Performance Issue', count: 0 },
+  { name: 'Connectivity Issue', count: 0 },
+  { name: 'Software Issue', count: 0 },
+  { name: 'Display Issue', count: 0 },
+  { name: 'Audio Issue', count: 0 },
+  { name: 'Physical Damage', count: 0 },
+  { name: 'Defective Product', count: 0 },
+  { name: 'Build Quality Issue', count: 0 },
+  { name: 'Product Quality Issue', count: 0 },
+  { name: 'Packaging Issue', count: 0 },
+  { name: 'Delivery Issue', count: 0 },
+  { name: 'Wrong Product', count: 0 },
+  { name: 'Missing Item', count: 0 },
+  { name: 'Compatibility Issue', count: 0 },
+  { name: 'Feature Issue', count: 0 },
+  { name: 'Product Information Issue', count: 0 },
+  { name: 'Return/Refund Issue', count: 0 },
+  { name: 'Warranty/Service Issue', count: 0 },
+  { name: 'Irrelevant or Unclear', count: 0 },
 ];
 
 const priorityData = [

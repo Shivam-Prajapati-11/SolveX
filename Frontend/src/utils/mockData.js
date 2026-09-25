@@ -3,12 +3,28 @@ export const COMPLAINTS = []
 
 
 export const CATEGORIES = [
-  { id: 1, name: 'Technical Support', department: 'IT Support', color: '#2563EB', icon: '💻', totalComplaints: 145, resolved: 128, priority: 'High', description: 'Hardware, software, network and system issues' },
-  { id: 2, name: 'Billing', department: 'Finance', color: '#10B981', icon: '💰', totalComplaints: 89, resolved: 85, priority: 'High', description: 'Invoice, payment, refund and billing disputes' },
-  { id: 3, name: 'Product Quality', department: 'Quality Assurance', color: '#F59E0B', icon: '📦', totalComplaints: 67, resolved: 58, priority: 'Medium', description: 'Defective products, quality complaints' },
-  { id: 4, name: 'Customer Service', department: 'Customer Relations', color: '#7C3AED', icon: '🎧', totalComplaints: 112, resolved: 98, priority: 'Medium', description: 'Service experience and support quality' },
-  { id: 5, name: 'Delivery & Logistics', department: 'Logistics', color: '#EF4444', icon: '🚚', totalComplaints: 78, resolved: 71, priority: 'High', description: 'Shipping delays, lost packages, delivery issues' },
-  { id: 6, name: 'Account & Access', department: 'IT Support', color: '#06B6D4', icon: '🔐', totalComplaints: 45, resolved: 44, priority: 'Critical', description: 'Login issues, account security, access rights' },
+  { id: 1, name: 'Battery Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Battery life or condition problems' },
+  { id: 2, name: 'Charging Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Charging or charger problems' },
+  { id: 3, name: 'Power Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Powering on, off, or staying powered' },
+  { id: 4, name: 'Performance Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Slow, lagging, or freezing performance' },
+  { id: 5, name: 'Connectivity Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Network or device connection problems' },
+  { id: 6, name: 'Software Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Software, firmware, or application problems' },
+  { id: 7, name: 'Display Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Screen or display problems' },
+  { id: 8, name: 'Audio Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Speaker, microphone, or sound problems' },
+  { id: 9, name: 'Physical Damage', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Physical damage to the product' },
+  { id: 10, name: 'Defective Product', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Unspecified product failure' },
+  { id: 11, name: 'Build Quality Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Construction or durability problems' },
+  { id: 12, name: 'Product Quality Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'General product quality complaints' },
+  { id: 13, name: 'Packaging Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Packaging or protection problems' },
+  { id: 14, name: 'Delivery Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Shipping or delivery problems' },
+  { id: 15, name: 'Wrong Product', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Received a different product or variant' },
+  { id: 16, name: 'Missing Item', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Expected item or accessory is missing' },
+  { id: 17, name: 'Compatibility Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Product does not work with another system' },
+  { id: 18, name: 'Feature Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Specific advertised feature does not work' },
+  { id: 19, name: 'Product Information Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Listing or specification information is incorrect' },
+  { id: 20, name: 'Return/Refund Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Return or refund problems' },
+  { id: 21, name: 'Warranty/Service Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Warranty, repair, or service problems' },
+  { id: 22, name: 'Irrelevant or Unclear', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Low', description: 'Positive, unclear, or unclassifiable review' },
 ]
 
 export const USERS = [

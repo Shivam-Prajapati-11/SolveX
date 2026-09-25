@@ -11,7 +11,7 @@ deep-learning model.
 3. Put a new raw CSV in `data/incoming/` and run
    `python src/auto_label_pipeline.py`.
 4. Review rows marked `Needs Manual Review` in `data/auto_labeled/`.
-5. Add only verified labels to `data/labeled_data_extended.csv`.
+5. Keep the verified Phase 1 labels in `data/labeled_complaints_phase1.csv`.
 6. Run `python src/train.py`, then `python src/evaluate.py`.
 
 ## What each folder contains
@@ -21,7 +21,7 @@ deep-learning model.
 | `data/raw/` | Original downloaded source dataset. |
 | `data/incoming/` | New raw CSV files awaiting the automated pipeline. |
 | `data/auto_labeled/` | Generated predictions and review summaries. |
-| `data/labeled_data_extended.csv` | Human-verified labels used to train the model. |
+| `data/labeled_complaints_phase1.csv` | Phase 1 labels used to train the 22-category model. |
 | `models/` | Active classic-model pipeline and label encoder. |
 | `outputs/` | Evaluation reports and EDA visualisations. |
 | `Notebooks/` | Downloading, filtering, EDA, and training walkthroughs. |

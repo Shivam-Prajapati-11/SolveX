@@ -20,14 +20,14 @@ def get_analytics(db: DBWrapper = Depends(get_db)):
     if not by_category:
         c_rows = db.execute("SELECT category, COUNT(*) as count FROM complaints GROUP BY category").fetchall()
         by_category = {r["category"]: r["count"] for r in c_rows} or {
-            "Battery Issue": 12,
-            "Defective Product": 8,
-            "Delivery Issue": 6,
-            "Packaging Issue": 5,
-            "Physical Damage": 9,
-            "Missing Item": 4,
-            "Wrong Product": 3,
-            "Irrelevant/Unclear": 2,
+            category: 0 for category in (
+                "Battery Issue", "Charging Issue", "Power Issue", "Performance Issue",
+                "Connectivity Issue", "Software Issue", "Display Issue", "Audio Issue",
+                "Physical Damage", "Defective Product", "Build Quality Issue",
+                "Product Quality Issue", "Packaging Issue", "Delivery Issue", "Wrong Product",
+                "Missing Item", "Compatibility Issue", "Feature Issue", "Product Information Issue",
+                "Return/Refund Issue", "Warranty/Service Issue", "Irrelevant or Unclear",
+            )
         }
 
     # Priority counts

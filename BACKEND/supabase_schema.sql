@@ -84,14 +84,28 @@ ON CONFLICT (email) DO NOTHING;
 -- Seed Default Categories
 INSERT INTO public.categories (id, name, description, priority, department)
 VALUES
-    ('cat-1', 'Battery Issue', 'Power, drain, and battery degradation problems', 'High', 'QA Team'),
-    ('cat-2', 'Defective Product', 'Hardware defects and component failures', 'High', 'QA Team'),
-    ('cat-3', 'Physical Damage', 'Broken, cracked, shattered screens or casings', 'High', 'QA Team'),
-    ('cat-4', 'Missing Item', 'Items or accessories missing from delivery', 'High', 'Logistics'),
-    ('cat-5', 'Delivery Issue', 'Delayed shipments, lost packages, courier issues', 'Medium', 'Logistics'),
-    ('cat-6', 'Packaging Issue', 'Damaged, torn, or unsealed packaging boxes', 'Medium', 'Logistics'),
-    ('cat-7', 'Wrong Product', 'Item shipped differs from ordered SKU', 'Medium', 'Fulfillment'),
-    ('cat-8', 'Irrelevant/Unclear', 'General queries or ambiguous reviews', 'Low', 'General')
+    ('cat-1', 'Battery Issue', 'Battery life or condition problems', 'Medium', 'General'),
+    ('cat-2', 'Charging Issue', 'Charging or charger problems', 'Medium', 'General'),
+    ('cat-3', 'Power Issue', 'Powering on, off, or staying powered', 'Medium', 'General'),
+    ('cat-4', 'Performance Issue', 'Slow, lagging, or freezing performance', 'Medium', 'General'),
+    ('cat-5', 'Connectivity Issue', 'Network or device connection problems', 'Medium', 'General'),
+    ('cat-6', 'Software Issue', 'Software, firmware, or application problems', 'Medium', 'General'),
+    ('cat-7', 'Display Issue', 'Screen or display problems', 'Medium', 'General'),
+    ('cat-8', 'Audio Issue', 'Speaker, microphone, or sound problems', 'Medium', 'General'),
+    ('cat-9', 'Physical Damage', 'Physical damage to the product', 'Medium', 'General'),
+    ('cat-10', 'Defective Product', 'Unspecified product failure', 'Medium', 'General'),
+    ('cat-11', 'Build Quality Issue', 'Construction or durability problems', 'Medium', 'General'),
+    ('cat-12', 'Product Quality Issue', 'General product quality complaints', 'Medium', 'General'),
+    ('cat-13', 'Packaging Issue', 'Packaging or protection problems', 'Medium', 'General'),
+    ('cat-14', 'Delivery Issue', 'Shipping or delivery problems', 'Medium', 'General'),
+    ('cat-15', 'Wrong Product', 'Received a different product or variant', 'Medium', 'General'),
+    ('cat-16', 'Missing Item', 'Expected item or accessory is missing', 'Medium', 'General'),
+    ('cat-17', 'Compatibility Issue', 'Product does not work with another system', 'Medium', 'General'),
+    ('cat-18', 'Feature Issue', 'Specific advertised feature does not work', 'Medium', 'General'),
+    ('cat-19', 'Product Information Issue', 'Listing or specification information is incorrect', 'Medium', 'General'),
+    ('cat-20', 'Return/Refund Issue', 'Return or refund problems', 'Medium', 'General'),
+    ('cat-21', 'Warranty/Service Issue', 'Warranty, repair, or service problems', 'Medium', 'General'),
+    ('cat-22', 'Irrelevant or Unclear', 'Positive, unclear, or unclassifiable review', 'Low', 'General')
 ON CONFLICT (name) DO NOTHING;
 
 -- Seed Initial Complaints
@@ -114,7 +128,7 @@ VALUES
     ('PRED-005', 'The box was unsealed and the charger was missing inside.', 'Missing Item', 0.93, 'High', 'Logistics', 0),
     ('PRED-006', 'The device makes a weird buzzing sound and turns off randomly.', 'Defective Product', 0.89, 'High', 'QA Team', 0),
     ('PRED-007', 'Outer carton was completely crushed and soaked in water.', 'Packaging Issue', 0.86, 'Medium', 'Logistics', 0),
-    ('PRED-008', 'I really like the color of the phone wallpaper.', 'Irrelevant/Unclear', 0.62, 'Low', 'General', 1)
+    ('PRED-008', 'I really like the color of the phone wallpaper.', 'Irrelevant or Unclear', 0.62, 'Low', 'General', 1)
 ON CONFLICT (id) DO NOTHING;
 
 -- Create Indexes for Fast Queries

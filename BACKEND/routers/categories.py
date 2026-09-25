@@ -17,10 +17,28 @@ def get_categories(db: DBWrapper = Depends(get_db)):
     rows = db.execute("SELECT * FROM categories").fetchall()
     if not rows:
         return [
-            {"id": "cat-1", "name": "Battery Issue", "description": "Power and battery problems", "priority": "High", "department": "QA Team"},
-            {"id": "cat-2", "name": "Delivery Issue", "description": "Shipping delays", "priority": "Medium", "department": "Logistics"},
-            {"id": "cat-3", "name": "Packaging Issue", "description": "Torn or damaged packaging", "priority": "Medium", "department": "Logistics"},
-            {"id": "cat-4", "name": "Physical Damage", "description": "Broken or cracked product", "priority": "High", "department": "QA Team"}
+            {"id": "cat-1", "name": "Battery Issue", "description": "Battery life or condition problems", "priority": "Medium", "department": "General"},
+            {"id": "cat-2", "name": "Charging Issue", "description": "Charging or charger problems", "priority": "Medium", "department": "General"},
+            {"id": "cat-3", "name": "Power Issue", "description": "Powering on, off, or staying powered", "priority": "Medium", "department": "General"},
+            {"id": "cat-4", "name": "Performance Issue", "description": "Slow, lagging, or freezing performance", "priority": "Medium", "department": "General"},
+            {"id": "cat-5", "name": "Connectivity Issue", "description": "Network or device connection problems", "priority": "Medium", "department": "General"},
+            {"id": "cat-6", "name": "Software Issue", "description": "Software, firmware, or application problems", "priority": "Medium", "department": "General"},
+            {"id": "cat-7", "name": "Display Issue", "description": "Screen or display problems", "priority": "Medium", "department": "General"},
+            {"id": "cat-8", "name": "Audio Issue", "description": "Speaker, microphone, or sound problems", "priority": "Medium", "department": "General"},
+            {"id": "cat-9", "name": "Physical Damage", "description": "Physical damage to the product", "priority": "Medium", "department": "General"},
+            {"id": "cat-10", "name": "Defective Product", "description": "Unspecified product failure", "priority": "Medium", "department": "General"},
+            {"id": "cat-11", "name": "Build Quality Issue", "description": "Construction or durability problems", "priority": "Medium", "department": "General"},
+            {"id": "cat-12", "name": "Product Quality Issue", "description": "General product quality complaints", "priority": "Medium", "department": "General"},
+            {"id": "cat-13", "name": "Packaging Issue", "description": "Packaging or protection problems", "priority": "Medium", "department": "General"},
+            {"id": "cat-14", "name": "Delivery Issue", "description": "Shipping or delivery problems", "priority": "Medium", "department": "General"},
+            {"id": "cat-15", "name": "Wrong Product", "description": "Received a different product or variant", "priority": "Medium", "department": "General"},
+            {"id": "cat-16", "name": "Missing Item", "description": "Expected item or accessory is missing", "priority": "Medium", "department": "General"},
+            {"id": "cat-17", "name": "Compatibility Issue", "description": "Product does not work with another system", "priority": "Medium", "department": "General"},
+            {"id": "cat-18", "name": "Feature Issue", "description": "Specific advertised feature does not work", "priority": "Medium", "department": "General"},
+            {"id": "cat-19", "name": "Product Information Issue", "description": "Listing or specification information is incorrect", "priority": "Medium", "department": "General"},
+            {"id": "cat-20", "name": "Return/Refund Issue", "description": "Return or refund problems", "priority": "Medium", "department": "General"},
+            {"id": "cat-21", "name": "Warranty/Service Issue", "description": "Warranty, repair, or service problems", "priority": "Medium", "department": "General"},
+            {"id": "cat-22", "name": "Irrelevant or Unclear", "description": "Positive, unclear, or unclassifiable review", "priority": "Low", "department": "General"},
         ]
     return [{"id": r["id"], "name": r["name"], "description": r["description"], "priority": r["priority"], "department": r["department"]} for r in rows]
 

@@ -13,7 +13,7 @@ E-commerce platforms receive thousands of customer reviews daily. Manually readi
 ## Features
 
 - **Complaint detection** — filters genuine complaints from low-rating noise and irrelevant/mismatched reviews
-- **Multi-class categorization** — classifies complaints into 8 categories (Battery Issue, Delivery Issue, Packaging Issue, Missing Item, Physical Damage, Wrong Product, Defective Product, Irrelevant/Unclear)
+- **Multi-class categorization** — classifies complaints into 22 specific Phase 1 categories, from Battery Issue and Charging Issue to Warranty/Service Issue and Irrelevant or Unclear
 - **Priority prediction** — flags High/Medium/Low urgency per complaint
 - **Department routing** — maps each complaint category to the responsible team
 - **Analytics dashboard** — visualizes complaint trends by category, priority, and time
@@ -27,7 +27,7 @@ Amazon Reviews 2023 (Electronics)
         │
         ▼
 ML layer ─ Filter (1★/2★, verified, dedupe) → manual label
-        │    → preprocessing → TF-IDF → train Linear-SVM → evaluate
+        │    → Phase 1 labeling → preprocessing → TF-IDF → train Linear-SVM → evaluate
         ▼
 Backend (FastAPI + SQLite)
         │   /api/auth  /api/complaints  /api/dashboard
@@ -52,11 +52,11 @@ React Frontend (user complaint form + admin analytics dashboard)
 SGP/
 │
 ├── ML/                        # Data pipeline, EDA, model training
-│   ├── data/                  # raw/ + incoming/ + auto_labeled/ + labeled_data_extended.csv
+│   ├── data/                  # raw/ + incoming/ + auto_labeled/ + labeled_complaints_phase1.csv
 │   ├── Notebooks/             # 00_download, 01_data_filtering, 02_eda, 03_model_training
 │   ├── src/                   # train, evaluate, auto_label_pipeline, preprocessing, audit_merge
 │   ├── models/                # classic LinearSVC pipeline + label encoder (.joblib)
-│   ├── outputs/               # model_evaluation.txt, model_metadata.json, word-clouds
+│   ├── outputs/               # evaluation reports and model metadata
 │   ├── deep_learning/         # DistilBERT fine-tune (train/eval scripts, saved model, eval output)
 │   └── labeling_guidelines.md
 │
@@ -99,13 +99,18 @@ cd complaint-categorizer
 ```bash
 cd ML
 pip install -r requirements.txt
-# Train + evaluate the categorizer (inputs: ML/data/labeled_data_extended.csv)
+# Create the Phase 1 labels and category distribution report
+python src/prepare_dataset.py
+# Train + evaluate the 22-category Phase 1 categorizer
 python src/train.py
 python src/evaluate.py
-# Auto-label every new CSV dropped into ML/data/incoming/
+# Optional: auto-label new CSV files dropped into ML/data/incoming/
 python src/auto_label_pipeline.py
 # Or keep checking that folder every 30 seconds
 python src/auto_label_pipeline.py --watch
+# Optional: verify auto-labels with the BERT model before merging them
+# python deep_learning/src/train_bert.py
+# python src/audit_merge.py
 # Classic notebooks for the full workflow:
 # Notebooks/00_download_dataset → 01_data_filtering → 02_eda → 03_model_training
 ```
@@ -162,37 +167,33 @@ Response: { "category": "Battery Issue", "confidence": 0.91,
 | GET `/api/dashboard/monthly` | Monthly complaint trend for the chart |
 
 > ⚠️ **Transparency note:** the FastAPI backend classifies complaints with a
-> keyword/rule-based `mock_predict()` so it runs with zero heavy ML dependencies
-> on any machine. The fully-trained ML model (TF-IDF + LinearSVC, 78% acc.) is
-> trained and evaluated separately in `ML/` and saved as
-> `ML/models/complaint_pipeline.joblib` — wiring it into `/predict` in place of
-> the rule classifier is the next integration step.
+> trained TF-IDF + LinearSVC model when compatible model artifacts are available.
+> The backend loads `ML/models/complaint_pipeline.joblib` and
+> `ML/models/label_encoder.joblib` at startup. If the artifacts are missing or
+> do not contain all 22 Phase 1 categories, it uses the 22-category rule-based
+> fallback classifier.
 
 ---
 
 ## Model Performance
 
-*Measured on a stratified 80/20 hold-out split of the labeled dataset (2,171 test rows).*
+The current 22-category model was evaluated on a stratified 80/20 hold-out split:
 
-| Metric          | Value  |
-|-----------------|--------|
-| **Accuracy**    | **78.86%** |
-| **Macro-F1**    | **0.7300** |
-| Model           | TF-IDF (word 1–2 grams ∪ char 3–5 grams) + LinearSVC |
-| Labeled data    | 10,852 reviews (8,681 train / 2,171 test) |
+| Metric | Value |
+|--------|-------|
+| Accuracy | 83.64% |
+| Macro-F1 | 0.6976 |
+| Test rows | 2,097 |
 
-Best classes: Battery Issue (F1 ≈ 0.93), Irrelevant/Unclear (0.82), Packaging (0.79).
-Weakest: Wrong Product (0.56), Delivery Issue (0.66) — small sample sizes.
+Reproduce the report with:
 
-> **Primary metric = Macro-F1**, chosen over accuracy because the labeled set is
-> class-imbalanced. Full per-class report + confusion matrix:
-> `ML/outputs/model_evaluation.txt`. Reproduce with `python ML/src/evaluate.py`.
+```bash
+python ML/src/evaluate.py
+```
 
-**Known accuracy bottlenecks (from the confusion matrix):**
-- the *Irrelevant/Unclear* class is the biggest group (~40% of test set) and swallows
-  genuine complaints (Defective → Irrelevant: 122 errors) — a labeling + confidence
-  threshold fix
-- minority classes (Missing Item, Wrong Product, Delivery) lack samples
+The `Power Issue` category has very few labeled examples, so its evaluation
+score is unstable. Additional reviewed examples should be added before relying
+on that category in production.
 
 ---
 
@@ -201,13 +202,13 @@ Weakest: Wrong Product (0.56), Delivery Issue (0.66) — small sample sizes.
 - **Source:** [Amazon Reviews 2023](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) (McAuley Lab)
 - **Category used:** Electronics
 - **Filtering:** 1★–2★ ratings, verified purchases only, deduplicated
-- **Labeled subset:** 10,852 manually labeled reviews across 8 categories (see `ML/data/labeled_data_extended.csv`)
+- **Labeled subset:** Phase 1 labels use the 22-category taxonomy in `ML/data/labeled_complaints_phase1.csv`
 
 ---
 
 ## Roadmap / Future Scope
 
-- [ ] Transformer-based classification (BERT fine-tuning)
+- [x] Transformer-based classification scripts (BERT fine-tuning and evaluation)
 - [ ] ML-based priority prediction (replacing current rule-based logic)
 - [ ] Active learning loop for continuous re-labeling
 - [ ] Fake/inconsistent review detection
