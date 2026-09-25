@@ -7,6 +7,7 @@ import {
   ChevronDown, ChevronUp, Sparkles, Shield, Layers
 } from 'lucide-react';
 import { TESTIMONIALS, FAQ } from '../utils/mockData';
+import { dashboardService } from '../services/api';
 
 /* ─── Animated counter ─────────────────────── */
 const Counter = ({ end, suffix = '' }) => {
@@ -65,8 +66,8 @@ const Nav = () => {
       <div style={{ maxWidth: 1080, margin: '0 auto', padding: '0 24px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {/* Logo */}
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 9, textDecoration: 'none' }}>
-          <div style={{ width: 30, height: 30, borderRadius: 9, background: '#4F46E5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <MessageSquareWarning size={15} color="white" />
+          <div style={{ width: 30, height: 30, borderRadius: 9, background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(79,70,229,0.25)' }}>
+            <Star size={15} color="white" fill="white" />
           </div>
           <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1rem', color: 'var(--text-1)', letterSpacing: '-0.02em' }}>
             SolveX
@@ -125,89 +126,100 @@ const Nav = () => {
 };
 
 /* ─── Hero ───────────────────────────────────── */
-const Hero = () => (
-  <section style={{
-    minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-    padding: '100px 24px 60px',
-    background: 'var(--landing-hero-bg)',
-  }}>
-    <div style={{ maxWidth: 760, margin: '0 auto', textAlign: 'center' }}>
-      {/* Badge */}
-      <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <span style={{
-          display: 'inline-flex', alignItems: 'center', gap: 7,
-          background: 'rgba(79,70,229,0.08)', border: '1px solid rgba(79,70,229,0.2)',
-          color: '#4338CA', borderRadius: 99, padding: '5px 14px',
-          fontSize: '0.78rem', fontWeight: 600, marginBottom: 28,
-        }}>
-          <Sparkles size={13} /> Introducing SolveX
-        </span>
-      </motion.div>
+const Hero = () => {
+  const [activeUsers, setActiveUsers] = useState(18);
 
-      {/* Headline */}
-      <motion.h1
-        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.5 }}
-        style={{ fontFamily: 'Outfit, sans-serif', fontSize: 'clamp(2.5rem, 6vw, 4rem)', fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1.1, color: 'var(--text-1)', marginBottom: 20 }}
-      >
-        Resolve complaints<br />
-        <span style={{ background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 60%, #EC4899 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
-          10× faster
-        </span> with AI
-      </motion.h1>
+  useEffect(() => {
+    dashboardService.getStats()
+      .then(s => {
+        const real = s?.realUsers ?? s?.totalUsers;
+        if (typeof real === 'number') {
+          setActiveUsers(real < 10 ? 10 + real : real);
+        } else if (typeof s?.activeUsers === 'number') {
+          setActiveUsers(s.activeUsers);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
-      {/* Subtitle */}
-      <motion.p
-        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}
-        style={{ fontSize: '1.1rem', color: 'var(--text-2)', lineHeight: 1.75, marginBottom: 36, maxWidth: 520, margin: '0 auto 36px' }}
-      >
-        Automatically categorize, prioritize, and route customer complaints. Powered by machine learning — no manual sorting ever again.
-      </motion.p>
+  return (
+    <section style={{
+      minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+      padding: '100px 24px 60px',
+      background: 'var(--landing-hero-bg)',
+    }}>
+      <div style={{ maxWidth: 760, margin: '0 auto', textAlign: 'center' }}>
+        {/* Badge */}
+        <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: 7,
+            background: 'rgba(79,70,229,0.08)', border: '1px solid rgba(79,70,229,0.2)',
+            color: '#4338CA', borderRadius: 99, padding: '5px 14px',
+            fontSize: '0.78rem', fontWeight: 600, marginBottom: 28,
+          }}>
+            <Sparkles size={13} /> Introducing SolveX
+          </span>
+        </motion.div>
 
-      {/* CTA row */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.5 }}
-        style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 14 }}
-      >
-        <Link to="/register" className="btn btn-primary" style={{ padding: '11px 24px', fontSize: '0.95rem' }}>
-          Get started for free <ArrowRight size={16} />
-        </Link>
-        <Link to="/login" className="btn btn-secondary" style={{ padding: '11px 24px', fontSize: '0.95rem' }}>
-          Sign in to dashboard
-        </Link>
-      </motion.div>
+        {/* Headline */}
+        <motion.h1
+          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.5 }}
+          style={{ fontFamily: 'Outfit, sans-serif', fontSize: 'clamp(2.5rem, 6vw, 4rem)', fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1.1, color: 'var(--text-1)', marginBottom: 20 }}
+        >
+          Resolve complaints<br />
+          <span style={{ background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 60%, #EC4899 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+            10× faster
+          </span> with AI
+        </motion.h1>
 
-      {/* Demo hint */}
-      {/* <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}
-        style={{ fontSize: '0.78rem', color: 'var(--text-3)', marginBottom: 52 }}>
-        Try instantly → <code style={{ color: '#4F46E5', background: 'rgba(79,70,229,0.08)', padding: '1px 6px', borderRadius: 5 }}>user@demo.com / password123</code>
-      </motion.p> */}
+        {/* Subtitle */}
+        <motion.p
+          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}
+          style={{ fontSize: '1.1rem', color: 'var(--text-2)', lineHeight: 1.75, marginBottom: 36, maxWidth: 520, margin: '0 auto 36px' }}
+        >
+          Automatically categorize, prioritize, and route customer complaints. Powered by machine learning — no manual sorting ever again.
+        </motion.p>
 
-      {/* Stats strip */}
-      <motion.div
-        initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.6 }}
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, maxWidth: 580, margin: '0 auto' }}
-      >
-        {[
-          { end: 536, suffix: '+', label: 'Issues Resolved' },
-          { end: 97, suffix: '.3%', label: 'AI Accuracy' },
-          { end: 2, suffix: '.4d', label: 'Avg Resolution' },
-          { end: 1200, suffix: '+', label: 'Active Users' },
-        ].map((s, i) => (
-          <div key={i} style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 14, padding: '16px 12px', textAlign: 'center', boxShadow: 'var(--shadow-sm)' }}>
-            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-1)', fontFamily: 'Outfit, sans-serif', letterSpacing: '-0.03em', lineHeight: 1 }}>
-              <Counter end={s.end} suffix={s.suffix} />
+        {/* CTA row */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.5 }}
+          style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 14 }}
+        >
+          <Link to="/register" className="btn btn-primary" style={{ padding: '11px 24px', fontSize: '0.95rem' }}>
+            Get started for free <ArrowRight size={16} />
+          </Link>
+          <Link to="/login" className="btn btn-secondary" style={{ padding: '11px 24px', fontSize: '0.95rem' }}>
+            Sign in to dashboard
+          </Link>
+        </motion.div>
+
+        {/* Stats strip */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.6 }}
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, maxWidth: 580, margin: '0 auto' }}
+        >
+          {[
+            { end: 536, suffix: '+', label: 'Issues Resolved' },
+            { end: 78, suffix: '.9%', label: 'AI Accuracy' },
+            { end: 1, suffix: '.2d', label: 'Avg Resolution' },
+            { end: activeUsers, suffix: '+', label: 'Active Users' },
+          ].map((s, i) => (
+            <div key={i} style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 14, padding: '16px 12px', textAlign: 'center', boxShadow: 'var(--shadow-sm)' }}>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-1)', fontFamily: 'Outfit, sans-serif', letterSpacing: '-0.03em', lineHeight: 1 }}>
+                <Counter end={s.end} suffix={s.suffix} />
+              </div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-3)', fontWeight: 500, marginTop: 5 }}>{s.label}</div>
             </div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-3)', fontWeight: 500, marginTop: 5 }}>{s.label}</div>
-          </div>
-        ))}
-      </motion.div>
-    </div>
-  </section>
-);
+          ))}
+        </motion.div>
+      </div>
+    </section>
+  );
+};
 
 /* ─── Features ───────────────────────────────── */
 const FEATURES = [
-  { icon: Brain,    color: '#4F46E5', bg: '#EEF2FF', title: 'AI Categorization',     desc: 'NLP automatically classifies complaints into departments with 90%+ accuracy.' },
+  { icon: Brain,    color: '#4F46E5', bg: '#EEF2FF', title: 'AI Categorization',     desc: 'NLP automatically classifies complaints into departments with 78.9% accuracy.' },
   { icon: Zap,      color: '#D97706', bg: '#FEF3C7', title: 'Auto Priority',          desc: 'Detect urgency from tone and keywords — critical issues skip the queue.' },
   { icon: Target,   color: '#DC2626', bg: '#FEE2E2', title: 'Smart Routing',          desc: 'Instantly dispatch tickets to the best-equipped agent or team.' },
   { icon: Clock,    color: '#059669', bg: '#D1FAE5', title: 'Real-time Tracking',     desc: 'Live status updates keep customers informed at every step.' },
@@ -363,7 +375,7 @@ const Testimonials = () => {
 const FaqSection = () => {
   const [open, setOpen] = useState(null);
   const faqs = FAQ?.length ? FAQ.map(f => ({ q: f.q || f.question, a: f.a || f.answer })) : [
-    { q:'How accurate is the AI categorization?', a:'Our AI achieves 90%+ accuracy trained on millions of real complaints, and improves continuously with usage.' },
+    { q:'How accurate is the AI categorization?', a:'Our AI achieves 78.9% test accuracy (0.73 macro-F1) trained on real e-commerce complaint data across 8 categories.' },
     { q:'Can it integrate with our existing tools?', a:'Yes — Salesforce, Zendesk, Intercom out of the box, plus a full REST API for custom integrations.' },
     { q:'What languages are supported?', a:'We support 40+ languages with automatic detection and translation built in.' },
     { q:'Is my data secure?', a:'Enterprise-grade AES-256 encryption. SOC2 compliant and GDPR-ready. Your data is never used for model training without consent.' },
@@ -446,8 +458,8 @@ const Footer = () => (
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 40, marginBottom: 48 }}>
         <div>
           <div style={{ display:'flex', alignItems:'center', gap:9, marginBottom:14 }}>
-            <div style={{ width:28, height:28, borderRadius:8, background:'#4F46E5', display:'flex', alignItems:'center', justifyContent:'center' }}>
-              <MessageSquareWarning size={13} color="white" />
+            <div style={{ width:28, height:28, borderRadius:8, background:'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)', display:'flex', alignItems:'center', justifyContent:'center' }}>
+              <Star size={13} color="white" fill="white" />
             </div>
             <span style={{ fontFamily:'Outfit, sans-serif', fontWeight:800, fontSize:'0.95rem', color:'#F2F4F8' }}>SolveX</span>
           </div>
@@ -460,12 +472,22 @@ const Footer = () => (
         ].map(col => (
           <div key={col.title}>
             <p style={{ fontSize:'0.72rem', fontWeight:700, textTransform:'uppercase', letterSpacing:'0.08em', color:'#566175', marginBottom:16 }}>{col.title}</p>
-            {col.links.map(l => (
-              <a key={l} href="#" style={{ display:'block', fontSize:'0.825rem', color:'#8B92A5', textDecoration:'none', marginBottom:10, transition:'color 0.15s' }}
-                onMouseEnter={e => e.target.style.color='#F2F4F8'}
-                onMouseLeave={e => e.target.style.color='#8B92A5'}
-              >{l}</a>
-            ))}
+            {col.links.map(l => {
+              if (l === 'Terms') {
+                return (
+                  <Link key={l} to="/terms" style={{ display:'block', fontSize:'0.825rem', color:'#8B92A5', textDecoration:'none', marginBottom:10, transition:'color 0.15s' }}
+                    onMouseEnter={e => e.target.style.color='#F2F4F8'}
+                    onMouseLeave={e => e.target.style.color='#8B92A5'}
+                  >{l}</Link>
+                );
+              }
+              return (
+                <a key={l} href="#" style={{ display:'block', fontSize:'0.825rem', color:'#8B92A5', textDecoration:'none', marginBottom:10, transition:'color 0.15s' }}
+                  onMouseEnter={e => e.target.style.color='#F2F4F8'}
+                  onMouseLeave={e => e.target.style.color='#8B92A5'}
+                >{l}</a>
+              );
+            })}
           </div>
         ))}
       </div>

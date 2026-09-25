@@ -88,6 +88,55 @@ DEPARTMENT_MAP: Dict[str, str] = {
     "Irrelevant or Unclear": "General",
 }
 
+# High-priority keyword triggers for urgency & critical safety issues
+HIGH_PRIORITY_KEYWORDS = [
+    # Safety & Hazards
+    "battery", "overheat", "overheating", "fire", "spark", "sparking", "burn", "burning", 
+    "smoke", "smoking", "shock", "electric", "explosion", "explode", "exploding",
+    "hazard", "danger", "hazardous", "injury", "hurt", "safety", "emergency", "urgent", "urgently",
+    "asap", "immediately", "critical", "severe", "escalate", "escalation", "fatal", "toxic", "melted",
+    
+    # Severe Defect & Physical Damage
+    "shattered", "shatter", "crack", "cracked", "broken", "smashed", "dead", "defective", "not working",
+    "won't turn on", "wont turn on", "fails to start", "blank screen", "black screen", "ruined",
+    "destroyed", "unusable", "faulty hardware", "stopped working", "flashing", "burned out",
+    
+    # Missing / Stolen / Critical Loss
+    "stolen", "theft", "lost package", "never arrived", "empty box", "missing item", "missing pieces",
+    "fraud", "unauthorized", "stole", "package stolen", "lost in transit"
+]
+
+LOW_PRIORITY_KEYWORDS = [
+    "inquiry", "just asking", "question", "wondering", "feedback", "suggestion",
+    "great product", "good product", "thank you", "thanks", "compliment", "feature request",
+    "how to", "how do i", "cosmetic", "minor color", "information", "curious"
+]
+
+def determine_priority(text: str, category: str) -> str:
+    """Intelligently determine the priority (High, Medium, Low) based on category and textual urgency signals."""
+    val = (text or "").lower().strip()
+    if not val:
+        return "Low"
+
+    # 1. Immediate High Priority triggers from critical keywords
+    if any(k in val for k in HIGH_PRIORITY_KEYWORDS):
+        return "High"
+
+    # 2. Immediate Low Priority triggers from text (if non-critical inquiry)
+    if any(k in val for k in LOW_PRIORITY_KEYWORDS) and category in ("Irrelevant/Unclear", "Irrelevant or Unclear", "General Inquiry", "Packaging Issue"):
+        return "Low"
+
+    # 3. Base category mapping
+    cat_priority = PRIORITY_MAP.get(category)
+    if cat_priority:
+        return cat_priority
+
+    # 4. Fallback based on operational keywords
+    if any(k in val for k in ["delay", "late", "wrong", "courier", "package", "torn", "refund"]):
+        return "Medium"
+
+    return "Low" if category in ("Irrelevant/Unclear", "Irrelevant or Unclear") else "Medium"
+
 # Confidence threshold below which prediction is flagged for human review
 CONFIDENCE_REVIEW_THRESHOLD = 0.70
 
@@ -185,7 +234,7 @@ class ModelPredictor:
             pred_encoded = self.pipeline.predict([text])[0]
             category = str(self.label_encoder.inverse_transform([pred_encoded])[0])
 
-            confidence = 0.85
+            confidence = 0.79
             if hasattr(self.pipeline, "decision_function"):
                 scores = self.pipeline.decision_function([text])[0]
                 if isinstance(scores, np.ndarray) and len(scores) > 1:
@@ -196,7 +245,7 @@ class ModelPredictor:
                 probs = self.pipeline.predict_proba([text])[0]
                 confidence = round(float(np.max(probs)), 2)
 
-            priority = PRIORITY_MAP.get(category, "Medium")
+            priority = determine_priority(text, category)
             department = DEPARTMENT_MAP.get(category, "General")
             needs_review = (confidence < CONFIDENCE_REVIEW_THRESHOLD) or (category == "Irrelevant or Unclear")
 
@@ -233,7 +282,7 @@ class ModelPredictor:
             categories = self.label_encoder.inverse_transform(preds_encoded)
 
             # Compute decision function scores matrix for confidence
-            confidences = [0.85] * len(texts)
+            confidences = [0.79] * len(texts)
             if hasattr(self.pipeline, "decision_function"):
                 scores_matrix = self.pipeline.decision_function(texts)
                 if isinstance(scores_matrix, np.ndarray) and scores_matrix.ndim == 2:
@@ -246,7 +295,7 @@ class ModelPredictor:
             results = []
             for text, cat, conf in zip(texts, categories, confidences):
                 category = str(cat)
-                priority = PRIORITY_MAP.get(category, "Medium")
+                priority = determine_priority(text, category)
                 department = DEPARTMENT_MAP.get(category, "General")
                 needs_review = (conf < CONFIDENCE_REVIEW_THRESHOLD) or (category == "Irrelevant or Unclear")
 
@@ -269,8 +318,20 @@ class ModelPredictor:
 
     def _fallback_predict(self, text: str) -> Dict[str, Any]:
         val = text.lower()
-        if any(k in val for k in ["damage", "broken", "crack", "scratch", "shattered"]):
+        if any(k in val for k in ["battery", "charge", "power", "drain", "overheat"]):
+            cat = "Battery Issue"
+        elif any(k in val for k in ["missing", "lost", "stolen"]):
+            cat = "Missing Item"
+        elif any(k in val for k in ["damage", "broken", "crack", "scratch", "shattered"]):
             cat = "Physical Damage"
+        elif any(k in val for k in ["defective", "not working", "faulty", "dead"]):
+            cat = "Defective Product"
+        elif any(k in val for k in ["delivery", "late", "courier", "shipping"]):
+            cat = "Delivery Issue"
+        elif any(k in val for k in ["wrong product", "wrong color", "wrong item"]):
+            cat = "Wrong Product"
+        elif any(k in val for k in ["package", "box", "wrapper"]):
+            cat = "Packaging Issue"
         elif any(k in val for k in ["refund", "return", "money back"]):
             cat = "Return/Refund Issue"
         elif any(k in val for k in ["warranty", "repair", "service center", "service centre"]):
@@ -316,13 +377,16 @@ class ModelPredictor:
         else:
             cat = "Irrelevant or Unclear"
 
+        conf = 0.85 if cat != "Irrelevant/Unclear" else 0.50
+        needs_review = (conf < CONFIDENCE_REVIEW_THRESHOLD) or (cat == "Irrelevant/Unclear")
+        priority = determine_priority(text, cat)
         conf = 0.80
         needs_review = (conf < CONFIDENCE_REVIEW_THRESHOLD) or (cat == "Irrelevant or Unclear")
         return {
             "id": None,
             "category": cat,
             "confidence": conf,
-            "priority": PRIORITY_MAP.get(cat, "Medium"),
+            "priority": priority,
             "department": DEPARTMENT_MAP.get(cat, "General"),
             "needsReview": needs_review,
         }

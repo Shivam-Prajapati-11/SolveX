@@ -261,7 +261,7 @@ const Navbar = ({ onMenuToggle, onMobileMenuToggle, role }) => {
                     { icon: User, label: 'Profile', to: '/profile' },
                     { icon: Bell, label: 'Notifications', to: '/notifications' },
                     ...(role === 'admin' ? [{ icon: Shield, label: 'Admin Panel', to: '/admin' }] : []),
-                    { icon: Settings, label: 'Settings', to: role === 'admin' ? '/admin/settings' : '/profile' },
+                    { icon: Settings, label: 'Settings', to: role === 'admin' ? '/admin/settings' : '/settings' },
                   ].map(item => (
                     <Link
                       key={item.label}

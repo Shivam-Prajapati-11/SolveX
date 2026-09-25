@@ -89,7 +89,7 @@ const Reports = () => {
         {[
           { label: 'Total Complaints', value: '260', trend: '+12%', color: 'blue' },
           { label: 'Resolution Rate', value: '85%', trend: '+5%', color: 'green' },
-          { label: 'Avg Resolution Time', value: '2.4 days', trend: '-1.2 days', color: 'yellow' },
+          { label: 'Avg Resolution Time', value: '1.2 days', trend: '-0.5 days', color: 'yellow' },
           { label: 'Pending Overdue', value: '14', trend: '-3', color: 'red' },
         ].map((stat, i) => (
           <motion.div 

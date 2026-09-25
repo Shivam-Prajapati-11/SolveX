@@ -102,16 +102,21 @@ export default function Dashboard() {
   const [loading, setLoading]     = useState(true)
 
   useEffect(() => {
+    const userIdentifier = user?.id || user?.email
     const load = async () => {
       try {
         const [s, m, c] = await Promise.all([
-          dashboardService.getStats(),
+          dashboardService.getStats(userIdentifier),
           dashboardService.getMonthlyData(),
-          complaintService.getAll({ limit: 5 }),
+          complaintService.getAll({ userId: userIdentifier, limit: 10 }),
         ])
         setStats(s)
         setMonthly(m)
-        setComplaints(c.data || c)
+        const rawList = Array.isArray(c?.data || c) ? (c?.data || c) : []
+        const userComplaints = userIdentifier
+          ? rawList.filter(item => item.userId === userIdentifier || item.userId === user?.id || item.userId === user?.email || (item.userId === 'user-1' && user?.email === 'user@demo.com'))
+          : rawList
+        setComplaints(userComplaints.slice(0, 5))
       } catch (e) {
         console.error(e)
       } finally {
@@ -119,7 +124,7 @@ export default function Dashboard() {
       }
     }
     load()
-  }, [])
+  }, [user])
 
   const categoryData = stats?.categoryData || [
     { name:'Battery Issue', value:0 },

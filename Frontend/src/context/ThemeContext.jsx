@@ -3,9 +3,16 @@ import { createContext, useContext, useState, useEffect } from 'react'
 const ThemeContext = createContext()
 
 export const ThemeProvider = ({ children }) => {
+  const [themeMode, setThemeMode] = useState(() => {
+    return localStorage.getItem('themeMode') || (localStorage.getItem('theme') === 'dark' ? 'dark' : 'light')
+  })
+
   const [isDark, setIsDark] = useState(() => {
+    const savedMode = localStorage.getItem('themeMode')
+    if (savedMode === 'system') {
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+    }
     const saved = localStorage.getItem('theme')
-    // Default to light mode — only use saved preference
     return saved === 'dark'
   })
 
@@ -20,10 +27,34 @@ export const ThemeProvider = ({ children }) => {
     }
   }, [isDark])
 
-  const toggleTheme = () => setIsDark(prev => !prev)
+  // Listen to system theme changes if in system mode
+  useEffect(() => {
+    if (themeMode !== 'system') return
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+    const handleChange = (e) => setIsDark(e.matches)
+    mediaQuery.addEventListener('change', handleChange)
+    return () => mediaQuery.removeEventListener('change', handleChange)
+  }, [themeMode])
+
+  const toggleTheme = () => {
+    setThemeMode(isDark ? 'light' : 'dark')
+    localStorage.setItem('themeMode', isDark ? 'light' : 'dark')
+    setIsDark(prev => !prev)
+  }
+
+  const setTheme = (mode) => {
+    setThemeMode(mode)
+    localStorage.setItem('themeMode', mode)
+    if (mode === 'system') {
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+      setIsDark(prefersDark)
+    } else {
+      setIsDark(mode === 'dark')
+    }
+  }
 
   return (
-    <ThemeContext.Provider value={{ isDark, toggleTheme }}>
+    <ThemeContext.Provider value={{ isDark, themeMode, toggleTheme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   )

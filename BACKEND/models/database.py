@@ -144,9 +144,34 @@ def init_db():
                 password_hash {text_type} NOT NULL,
                 role {text_type} DEFAULT 'user',
                 status {text_type} DEFAULT 'active',
+                phone {text_type},
+                department {text_type} DEFAULT 'IT',
+                two_factor_enabled INTEGER DEFAULT 0,
+                notification_prefs {text_type},
+                app_settings {text_type},
                 created_at {timestamp_type}
             )
         """)
+
+        # Add missing columns to users table if already created earlier
+        user_columns = [
+            ("phone", "TEXT", "VARCHAR(50)"),
+            ("department", "TEXT DEFAULT 'IT'", "VARCHAR(100) DEFAULT 'IT'"),
+            ("two_factor_enabled", "INTEGER DEFAULT 0", "INTEGER DEFAULT 0"),
+            ("notification_prefs", "TEXT", "TEXT"),
+            ("app_settings", "TEXT", "TEXT"),
+        ]
+        for col_name, sqlite_def, pg_def in user_columns:
+            try:
+                if is_pg:
+                    cursor.execute(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {col_name} {pg_def}")
+                else:
+                    cursor.execute("PRAGMA table_info(users)")
+                    existing = [r[1] for r in cursor.fetchall()]
+                    if col_name not in existing:
+                        cursor.execute(f"ALTER TABLE users ADD COLUMN {col_name} {sqlite_def}")
+            except Exception:
+                pass
         
         # Complaints table
         cursor.execute(f"""
@@ -213,6 +238,34 @@ def init_db():
                 "INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)"
             )
             cursor.execute(insert_sql, (str(uuid.uuid4()), "Admin User", "admin@example.com", pwd_hash, "admin"))
+
+        # Recalibrate any existing complaints with incorrect or default priorities
+        try:
+            select_sql = "SELECT id, title, description, category, priority FROM complaints"
+            cursor.execute(select_sql)
+            rows = cursor.fetchall()
+            high_cats = ("Battery Issue", "Physical Damage", "Defective Product", "Missing Item")
+            low_cats = ("Irrelevant/Unclear", "Irrelevant or Unclear")
+            for r in rows:
+                if is_pg:
+                    c_id, c_title, c_desc, c_cat, c_prio = r["id"], r.get("title", ""), r.get("description", ""), r.get("category", ""), r.get("priority", "")
+                else:
+                    c_id, c_title, c_desc, c_cat, c_prio = r[0], r[2], r[3], r[4], r[6]
+                
+                combined = f"{c_title or ''} {c_desc or ''}".lower()
+                new_prio = "Medium"
+                if c_cat in high_cats or any(k in combined for k in ["battery", "overheat", "fire", "spark", "burn", "smoke", "shock", "shatter", "crack", "broken", "dead", "defective", "stolen", "missing", "hazard", "urgent", "emergency"]):
+                    new_prio = "High"
+                elif c_cat in low_cats or (any(k in combined for k in ["inquiry", "question", "feedback", "suggestion", "just asking"]) and c_cat not in high_cats):
+                    new_prio = "Low"
+                else:
+                    new_prio = "Medium"
+
+                if new_prio != c_prio:
+                    update_sql = "UPDATE complaints SET priority = %s WHERE id = %s" if is_pg else "UPDATE complaints SET priority = ? WHERE id = ?"
+                    cursor.execute(update_sql, (new_prio, c_id))
+        except Exception:
+            pass
             
         conn.commit()
         db_type_str = "Supabase PostgreSQL" if is_pg else "SQLite"

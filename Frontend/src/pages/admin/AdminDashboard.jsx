@@ -90,7 +90,7 @@ const AdminDashboard = () => {
     { label: 'Categories Active', value: categoryData.length, trend: '22 total', trendUp: true, icon: Activity, color: 'from-pink-500 to-pink-600' },
     { label: 'High Priority', value: analytics?.byPriority?.['High'] ?? 18, trend: 'Urgent', trendUp: false, icon: AlertTriangle, color: 'from-amber-500 to-amber-600' },
     { label: 'Resolution Rate', value: '88.5%', trend: '+6%', trendUp: true, icon: TrendingUp, color: 'from-emerald-500 to-emerald-600' },
-    { label: 'Active Users', value: '1,247', trend: '+8%', trendUp: true, icon: Users, color: 'from-indigo-500 to-indigo-600' }
+    { label: 'Active Users', value: String(analytics?.activeUsers ?? (typeof analytics?.realUsers === 'number' ? (analytics.realUsers < 10 ? 10 + analytics.realUsers : analytics.realUsers) : 18)), trend: '+8%', trendUp: true, icon: Users, color: 'from-indigo-500 to-indigo-600' }
   ];
 
   const CustomTooltip = ({ active, payload, label }) => {

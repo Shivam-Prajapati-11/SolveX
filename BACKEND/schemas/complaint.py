@@ -55,6 +55,14 @@ class SubmitComplaintSchema(BaseModel):
     title: Optional[str] = "Complaint Issue"
     description: Optional[str] = ""
     text: Optional[str] = None
+    userId: Optional[str] = None
+    user_id: Optional[str] = None
+    userEmail: Optional[str] = None
+    userName: Optional[str] = None
+    priority: Optional[str] = None
+    category: Optional[str] = None
+    department: Optional[str] = None
+    confidence: Optional[float] = None
 
 class ComplaintResponse(BaseModel):
     id: str
@@ -76,3 +84,11 @@ class StatusUpdateSchema(BaseModel):
 
 class CommentCreateSchema(BaseModel):
     text: str
+
+class ComplaintUpdateSchema(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    priority: Optional[str] = None
+    category: Optional[str] = None
+    department: Optional[str] = None
+    status: Optional[str] = None

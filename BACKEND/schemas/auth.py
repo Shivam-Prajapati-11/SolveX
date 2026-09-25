@@ -27,6 +27,11 @@ class UserResponse(BaseModel):
     name: str
     email: str
     role: str
+    phone: Optional[str] = None
+    department: Optional[str] = None
+    twoFactorEnabled: Optional[bool] = None
+    notificationPrefs: Optional[str] = None
+    appSettings: Optional[str] = None
 
 class AuthTokenResponse(BaseModel):
     token: str

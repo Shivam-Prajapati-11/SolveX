@@ -11,7 +11,7 @@ def get_analytics(db: DBWrapper = Depends(get_db)):
     pred_row = db.execute("SELECT COUNT(*) as count, AVG(confidence) as avg_conf FROM predictions").fetchone()
     total_preds = (pred_row["count"] if pred_row else 0) or 0
     raw_conf = pred_row["avg_conf"] if pred_row else None
-    avg_conf = round(float(raw_conf), 2) if raw_conf is not None else 0.85
+    avg_conf = round(float(raw_conf), 2) if raw_conf is not None else 0.79
 
     # Category counts from stored predictions + complaints
     cat_rows = db.execute("SELECT category, COUNT(*) as count FROM predictions GROUP BY category").fetchall()
@@ -61,9 +61,17 @@ def get_analytics(db: DBWrapper = Depends(get_db)):
         "createdAt": str(r["created_at"])
     } for r in recent_rows]
 
+    # Query real users and apply rule: if < 10 then 10 + real users, else real users
+    u_row = db.execute("SELECT COUNT(*) as u_count FROM users").fetchone()
+    real_users = (u_row["u_count"] if u_row else 0) or 0
+    display_users = 10 + real_users if real_users < 10 else real_users
+
     return {
         "totalPredictions": total_preds,
         "averageConfidence": avg_conf,
+        "realUsers": real_users,
+        "activeUsers": display_users,
+        "totalUsers": display_users,
         "byCategory": by_category,
         "byPriority": by_priority,
         "byDepartment": by_department,

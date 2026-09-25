@@ -13,6 +13,7 @@ import Register from '../pages/auth/Register'
 import ForgotPassword from '../pages/auth/ForgotPassword'
 import OTPVerification from '../pages/auth/OTPVerification'
 import ResetPassword from '../pages/auth/ResetPassword'
+import Terms from '../pages/Terms'
 
 // User Pages
 import Dashboard from '../pages/user/Dashboard'
@@ -61,6 +62,7 @@ const AppRoutes = () => {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/otp-verification" element={<OTPVerification />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/terms" element={<Terms />} />
         </Route>
 
         {/* User Routes */}
@@ -69,7 +71,10 @@ const AppRoutes = () => {
           <Route path="/submit-complaint" element={<SubmitComplaint />} />
           <Route path="/complaint-history" element={<ComplaintHistory />} />
           <Route path="/complaint/:id" element={<ComplaintDetails />} />
+          <Route path="/complaints/:id" element={<ComplaintDetails />} />
+          <Route path="/complaint-history/:id" element={<ComplaintDetails />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Profile defaultTab="preferences" />} />
           <Route path="/notifications" element={<Notifications />} />
         </Route>
 

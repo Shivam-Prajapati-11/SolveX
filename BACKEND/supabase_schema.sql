@@ -11,6 +11,11 @@ CREATE TABLE IF NOT EXISTS public.users (
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(50) DEFAULT 'user',
     status VARCHAR(50) DEFAULT 'active',
+    phone VARCHAR(50),
+    department VARCHAR(100) DEFAULT 'IT',
+    two_factor_enabled INTEGER DEFAULT 0,
+    notification_prefs TEXT,
+    app_settings TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 

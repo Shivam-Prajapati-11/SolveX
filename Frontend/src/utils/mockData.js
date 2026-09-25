@@ -64,9 +64,9 @@ export const STATS = {
   pending: 38,
   inProgress: 14,
   resolutionRate: 90.3,
-  avgResolutionTime: '2.4 days',
+  avgResolutionTime: '1.2 days',
   userSatisfaction: 4.7,
-  activeUsers: 1247,
+  activeUsers: 18,
 }
 
 export const EMPLOYEE_PERFORMANCE = [

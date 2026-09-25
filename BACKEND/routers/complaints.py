@@ -6,7 +6,7 @@ from models.database import get_db, DBWrapper
 from utils.predictor import predictor
 from schemas.complaint import (
     PredictionRequest, PredictionResponse, BatchPredictionRequest, BatchPredictionResponse,
-    SubmitComplaintSchema, StatusUpdateSchema, CommentCreateSchema
+    SubmitComplaintSchema, StatusUpdateSchema, CommentCreateSchema, ComplaintUpdateSchema
 )
 
 router = APIRouter(prefix="/complaints", tags=["complaints"])
@@ -44,11 +44,18 @@ def get_complaints(
     category: Optional[str] = Query(None),
     priority: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
+    user_id: Optional[str] = Query(None, alias="userId"),
+    user_id_alt: Optional[str] = Query(None, alias="user_id"),
     db: DBWrapper = Depends(get_db)
 ):
     query = "SELECT * FROM complaints WHERE 1=1"
     params = []
     
+    target_user_id = user_id or user_id_alt
+    if target_user_id:
+        query += " AND user_id = ?"
+        params.append(target_user_id)
+
     if status_filter:
         query += " AND status = ?"
         params.append(status_filter)
@@ -109,20 +116,23 @@ def submit_complaint(data: SubmitComplaintSchema, db: DBWrapper = Depends(get_db
         
     pred = predictor.predict(desc, save_to_db=True)
     
-    category = pred["category"]
-    confidence = pred["confidence"]
-    priority = pred["priority"]
-    department = pred["department"]
+    category = data.category or pred["category"]
+    confidence = data.confidence if data.confidence is not None else pred["confidence"]
+    priority = data.priority or pred["priority"]
+    department = data.department or pred["department"]
+    
+    user_id = data.user_id or data.userId or "user-1"
     
     complaint_id = f"CMP-{random.randint(1000, 9999)}"
     db.execute(
         """INSERT INTO complaints (id, user_id, title, description, category, confidence, priority, department)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-        (complaint_id, "user-1", data.title or "Complaint Issue", desc, category, confidence, priority, department)
+        (complaint_id, user_id, data.title or "Complaint Issue", desc, category, confidence, priority, department)
     )
     db.commit()
     return {
         "id": complaint_id,
+        "userId": user_id,
         "title": data.title or "Complaint Issue",
         "description": desc,
         "category": category,
@@ -132,6 +142,28 @@ def submit_complaint(data: SubmitComplaintSchema, db: DBWrapper = Depends(get_db
         "status": "Pending",
         "createdAt": datetime.utcnow().isoformat()
     }
+
+@router.put("/{complaint_id}")
+def update_complaint(complaint_id: str, data: ComplaintUpdateSchema, db: DBWrapper = Depends(get_db)):
+    r = db.execute("SELECT * FROM complaints WHERE id = ?", (complaint_id,)).fetchone()
+    if not r:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    
+    title = data.title if data.title is not None else r["title"]
+    desc = data.description if data.description is not None else r["description"]
+    priority = data.priority if data.priority is not None else r["priority"]
+    category = data.category if data.category is not None else r["category"]
+    department = data.department if data.department is not None else r["department"]
+    status_val = data.status if data.status is not None else r["status"]
+
+    db.execute(
+        """UPDATE complaints 
+           SET title = ?, description = ?, priority = ?, category = ?, department = ?, status = ?
+           WHERE id = ?""",
+        (title, desc, priority, category, department, status_val, complaint_id)
+    )
+    db.commit()
+    return {"message": "Complaint updated successfully", "id": complaint_id}
 
 @router.put("/{complaint_id}/status")
 def update_complaint_status(complaint_id: str, data: StatusUpdateSchema, db: DBWrapper = Depends(get_db)):

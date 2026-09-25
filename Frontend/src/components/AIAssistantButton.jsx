@@ -6,7 +6,7 @@ const QUICK_RESPONSES = [
   { q: 'How to submit a complaint?', a: 'Click "Submit Complaint" in the sidebar, describe your issue in detail, and our AI will automatically categorize it and route it to the right department.' },
   { q: 'Check complaint status?', a: 'Go to "My Complaints" in the sidebar to see the real-time status, timeline, and any updates on all your complaints.' },
   { q: 'What is AI categorization?', a: 'Our AI analyzes your complaint text using NLP and automatically assigns it the most accurate category with a confidence score, ensuring faster resolution.' },
-  { q: 'How long for resolution?', a: 'Average resolution time is 2.4 days. Technical issues: 1-3 days. Billing: 3-5 days. You\'ll get notified at every step.' },
+  { q: 'How long for resolution?', a: 'Average resolution time is 1.2 days. Technical issues: 1-2 days. Billing: 2-3 days. You\'ll get notified at every step.' },
 ]
 
 const AIAssistantButton = () => {

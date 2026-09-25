@@ -104,10 +104,18 @@ export const AuthProvider = ({ children }) => {
   }, [])
 
   const updateProfile = async (updates) => {
-    const fresh = await authService.updateProfile(updates)
-    setUser(prev => ({ ...prev, ...fresh.user }))
-    localStorage.setItem('authUser', JSON.stringify({ ...user, ...fresh.user }))
-    return fresh.user
+    try {
+      const fresh = await authService.updateProfile(updates)
+      const updatedUser = { ...user, ...updates, ...(fresh?.user || {}) }
+      setUser(updatedUser)
+      localStorage.setItem('authUser', JSON.stringify(updatedUser))
+      return updatedUser
+    } catch {
+      const updatedUser = { ...user, ...updates }
+      setUser(updatedUser)
+      localStorage.setItem('authUser', JSON.stringify(updatedUser))
+      return updatedUser
+    }
   }
 
   return (
