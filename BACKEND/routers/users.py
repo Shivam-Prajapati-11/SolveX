@@ -28,15 +28,36 @@ class PasswordChangeSchema(BaseModel):
 
 @router.get("")
 def get_users(db: DBWrapper = Depends(get_db)):
-    rows = db.execute("SELECT id, name, email, role, status, phone, department, created_at FROM users").fetchall()
+    # Calculate filed and resolved complaints per user dynamically
+    user_stats = {}
+    try:
+        stat_rows = db.execute(
+            "SELECT user_id, "
+            "COUNT(*) as filed, "
+            "SUM(CASE WHEN LOWER(status) = 'resolved' THEN 1 ELSE 0 END) as resolved "
+            "FROM complaints GROUP BY user_id"
+        ).fetchall()
+        for s in stat_rows:
+            uid = str(s["user_id"]) if s["user_id"] else ""
+            if uid:
+                user_stats[uid] = {
+                    "filed": s["filed"] or 0,
+                    "resolved": s["resolved"] or 0
+                }
+    except Exception:
+        pass
+
+    rows = db.execute("SELECT id, name, email, role, status, phone, department, created_at FROM users ORDER BY created_at DESC").fetchall()
     return [{
         "id": r["id"],
-        "name": r["name"],
-        "email": r["email"],
-        "role": r["role"],
-        "status": r["status"],
-        "phone": r.get("phone") or "",
-        "department": r.get("department") or "IT",
+        "name": r["name"] or "User",
+        "email": r["email"] or "",
+        "role": (r["role"] or "user").capitalize(),
+        "status": (r["status"] or "active").capitalize(),
+        "phone": r.get("phone") or "N/A",
+        "department": r.get("department") or "General",
+        "filed": user_stats.get(str(r["id"]), {}).get("filed", 0),
+        "resolved": user_stats.get(str(r["id"]), {}).get("resolved", 0),
         "createdAt": str(r["created_at"])
     } for r in rows]
 

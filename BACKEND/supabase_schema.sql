@@ -81,32 +81,35 @@ VALUES (
 )
 ON CONFLICT (email) DO NOTHING;
 
--- Seed Default Categories
+-- Seed Default Categories (Synchronized with 22 ML Categories)
 INSERT INTO public.categories (id, name, description, priority, department)
 VALUES
-    ('cat-1', 'Battery Issue', 'Battery life or condition problems', 'Medium', 'General'),
-    ('cat-2', 'Charging Issue', 'Charging or charger problems', 'Medium', 'General'),
-    ('cat-3', 'Power Issue', 'Powering on, off, or staying powered', 'Medium', 'General'),
-    ('cat-4', 'Performance Issue', 'Slow, lagging, or freezing performance', 'Medium', 'General'),
-    ('cat-5', 'Connectivity Issue', 'Network or device connection problems', 'Medium', 'General'),
-    ('cat-6', 'Software Issue', 'Software, firmware, or application problems', 'Medium', 'General'),
-    ('cat-7', 'Display Issue', 'Screen or display problems', 'Medium', 'General'),
-    ('cat-8', 'Audio Issue', 'Speaker, microphone, or sound problems', 'Medium', 'General'),
-    ('cat-9', 'Physical Damage', 'Physical damage to the product', 'Medium', 'General'),
-    ('cat-10', 'Defective Product', 'Unspecified product failure', 'Medium', 'General'),
-    ('cat-11', 'Build Quality Issue', 'Construction or durability problems', 'Medium', 'General'),
-    ('cat-12', 'Product Quality Issue', 'General product quality complaints', 'Medium', 'General'),
-    ('cat-13', 'Packaging Issue', 'Packaging or protection problems', 'Medium', 'General'),
-    ('cat-14', 'Delivery Issue', 'Shipping or delivery problems', 'Medium', 'General'),
-    ('cat-15', 'Wrong Product', 'Received a different product or variant', 'Medium', 'General'),
-    ('cat-16', 'Missing Item', 'Expected item or accessory is missing', 'Medium', 'General'),
-    ('cat-17', 'Compatibility Issue', 'Product does not work with another system', 'Medium', 'General'),
-    ('cat-18', 'Feature Issue', 'Specific advertised feature does not work', 'Medium', 'General'),
+    ('cat-1', 'Battery Issue', 'Battery life or condition problems', 'High', 'QA Team'),
+    ('cat-2', 'Charging Issue', 'Charging or charger problems', 'Medium', 'QA Team'),
+    ('cat-3', 'Power Issue', 'Powering on, off, or staying powered', 'Medium', 'QA Team'),
+    ('cat-4', 'Performance Issue', 'Slow, lagging, or freezing performance', 'Medium', 'QA Team'),
+    ('cat-5', 'Connectivity Issue', 'Network or device connection problems', 'Medium', 'QA Team'),
+    ('cat-6', 'Software Issue', 'Software, firmware, or application problems', 'Medium', 'QA Team'),
+    ('cat-7', 'Display Issue', 'Screen or display problems', 'Medium', 'QA Team'),
+    ('cat-8', 'Audio Issue', 'Speaker, microphone, or sound problems', 'Medium', 'QA Team'),
+    ('cat-9', 'Physical Damage', 'Physical damage to the product', 'High', 'QA Team'),
+    ('cat-10', 'Defective Product', 'Unspecified product failure', 'High', 'QA Team'),
+    ('cat-11', 'Build Quality Issue', 'Construction or durability problems', 'Medium', 'QA Team'),
+    ('cat-12', 'Product Quality Issue', 'General product quality complaints', 'Medium', 'QA Team'),
+    ('cat-13', 'Packaging Issue', 'Packaging or protection problems', 'Medium', 'Logistics'),
+    ('cat-14', 'Delivery Issue', 'Shipping or delivery problems', 'Medium', 'Logistics'),
+    ('cat-15', 'Wrong Product', 'Received a different product or variant', 'Medium', 'Fulfillment'),
+    ('cat-16', 'Missing Item', 'Expected item or accessory is missing', 'High', 'Logistics'),
+    ('cat-17', 'Compatibility Issue', 'Product does not work with another system', 'Medium', 'QA Team'),
+    ('cat-18', 'Feature Issue', 'Specific advertised feature does not work', 'Medium', 'QA Team'),
     ('cat-19', 'Product Information Issue', 'Listing or specification information is incorrect', 'Medium', 'General'),
-    ('cat-20', 'Return/Refund Issue', 'Return or refund problems', 'Medium', 'General'),
-    ('cat-21', 'Warranty/Service Issue', 'Warranty, repair, or service problems', 'Medium', 'General'),
+    ('cat-20', 'Return/Refund Issue', 'Return or refund problems', 'Medium', 'Returns'),
+    ('cat-21', 'Warranty/Service Issue', 'Warranty, repair, or service problems', 'Medium', 'Service'),
     ('cat-22', 'Irrelevant or Unclear', 'Positive, unclear, or unclassifiable review', 'Low', 'General')
-ON CONFLICT (name) DO NOTHING;
+ON CONFLICT (name) DO UPDATE SET
+    description = EXCLUDED.description,
+    priority = EXCLUDED.priority,
+    department = EXCLUDED.department;
 
 -- Seed Initial Complaints
 INSERT INTO public.complaints (id, user_id, title, description, category, confidence, priority, department, status, assigned_to)
