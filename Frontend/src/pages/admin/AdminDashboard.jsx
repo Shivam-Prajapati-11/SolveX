@@ -1,10 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { TrendingUp, Users, MessageSquareWarning, CheckCircle, Clock, AlertTriangle, Activity, Brain, Plus, Download, Settings, List, Loader2, AlertCircle } from 'lucide-react';
+import { TrendingUp, Users, MessageSquareWarning, CheckCircle, Clock, AlertTriangle, Activity, Brain, Plus, Download, Settings, List, Loader2, AlertCircle, FileText, Printer, ChevronDown } from 'lucide-react';
 import { dashboardService } from '../../services/api';
 
 const COLORS = ['#2563EB', '#7C3AED', '#EC4899', '#10B981', '#F59E0B', '#EF4444', '#6366F1', '#14B8A6'];
+
+const CATEGORY_COLORS = [
+  '#3B82F6', // Vibrant Blue
+  '#8B5CF6', // Purple
+  '#EC4899', // Pink
+  '#F59E0B', // Amber
+  '#10B981', // Emerald
+  '#EF4444', // Red
+  '#06B6D4', // Cyan
+  '#F97316', // Orange
+  '#6366F1', // Indigo
+  '#14B8A6', // Teal
+  '#A855F7', // Violet
+  '#E11D48', // Rose
+  '#84CC16', // Lime
+  '#0284C7', // Sky
+  '#D946EF', // Fuchsia
+  '#EAB308', // Yellow
+];
 
 const DEFAULT_EMPLOYEES = [
   { id: 1, name: 'Alice Smith', department: 'QA Team', resolved: 145, avgTime: '2.4h', rating: 4.8 },
@@ -17,6 +36,9 @@ const AdminDashboard = () => {
   const [analytics, setAnalytics] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const [categoryView, setCategoryView] = useState('donut');
+  const exportRef = useRef(null);
 
   useEffect(() => {
     const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
@@ -24,6 +46,26 @@ const AdminDashboard = () => {
     
     fetchAnalytics();
   }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (exportRef.current && !exportRef.current.contains(event.target)) {
+        setShowExportMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleExportCSV = () => {
+    setShowExportMenu(false);
+    dashboardService.exportReportCSV(analytics);
+  };
+
+  const handleExportPDF = () => {
+    setShowExportMenu(false);
+    dashboardService.exportReportPDF(analytics);
+  };
 
   const fetchAnalytics = async () => {
     setIsLoading(true);
@@ -81,28 +123,56 @@ const AdminDashboard = () => {
     { month: 'Jan', total: 12, resolved: 10 },
     { month: 'Feb', total: 19, resolved: 15 },
     { month: 'Mar', total: 24, resolved: 20 },
-    { month: 'Apr', total: analytics?.totalPredictions || 32, resolved: Math.round((analytics?.totalPredictions || 32) * 0.8) },
+    { month: 'Apr', total: analytics?.totalPredictions || 32, resolved: Math.round((analytics?.totalPredictions || 32) * ((analytics?.resolutionRate || 88.5) / 100)) },
   ];
 
+  const activeCategoriesCount = analytics?.activeCategoriesCount ?? (categoryData.filter(c => c.value > 0).length || categoryData.length);
+  const totalCategoriesCount = analytics?.totalCategories ?? 22;
+  const highPriorityCount = analytics?.highPriorityCount ?? analytics?.byPriority?.['High'] ?? 0;
+  const resolutionRateFormatted = analytics?.resolutionRate != null ? `${analytics.resolutionRate}%` : '88.5%';
+  const activeUsersCount = analytics?.realUsers ?? analytics?.activeUsers ?? 0;
+  const avgConfidenceFormatted = analytics?.averageConfidence ? `${(analytics.averageConfidence * 100).toFixed(0)}%` : (analytics?.modelAccuracy ? `${analytics.modelAccuracy}%` : '84%');
+
   const stats = [
-    { label: 'Total ML Predictions', value: analytics?.totalPredictions ?? '32', trend: '+18%', trendUp: true, icon: MessageSquareWarning, color: 'from-blue-500 to-blue-600' },
-    { label: 'Avg Confidence', value: analytics?.averageConfidence ? `${(analytics.averageConfidence * 100).toFixed(0)}%` : '85%', trend: '+4%', trendUp: true, icon: Brain, color: 'from-purple-500 to-purple-600' },
-    { label: 'Categories Active', value: categoryData.length, trend: '22 total', trendUp: true, icon: Activity, color: 'from-pink-500 to-pink-600' },
-    { label: 'High Priority', value: analytics?.byPriority?.['High'] ?? 18, trend: 'Urgent', trendUp: false, icon: AlertTriangle, color: 'from-amber-500 to-amber-600' },
-    { label: 'Resolution Rate', value: '88.5%', trend: '+6%', trendUp: true, icon: TrendingUp, color: 'from-emerald-500 to-emerald-600' },
-    { label: 'Active Users', value: String(analytics?.activeUsers ?? (typeof analytics?.realUsers === 'number' ? (analytics.realUsers < 10 ? 10 + analytics.realUsers : analytics.realUsers) : 18)), trend: '+8%', trendUp: true, icon: Users, color: 'from-indigo-500 to-indigo-600' }
+    { label: 'Total ML Predictions', value: analytics?.totalPredictions ?? '0', trend: 'Live Data', trendUp: true, icon: MessageSquareWarning, color: 'from-blue-500 to-blue-600' },
+    { label: 'Avg Confidence', value: avgConfidenceFormatted, trend: analytics?.modelAccuracy ? `${analytics.modelAccuracy}% model` : '+4%', trendUp: true, icon: Brain, color: 'from-purple-500 to-purple-600' },
+    { label: 'Categories Active', value: activeCategoriesCount, trend: `${totalCategoriesCount} total`, trendUp: true, icon: Activity, color: 'from-pink-500 to-pink-600' },
+    { label: 'High Priority', value: highPriorityCount, trend: 'Urgent', trendUp: false, icon: AlertTriangle, color: 'from-amber-500 to-amber-600' },
+    { label: 'Resolution Rate', value: resolutionRateFormatted, trend: 'Dynamic', trendUp: true, icon: TrendingUp, color: 'from-emerald-500 to-emerald-600' },
+    { label: 'Active Users', value: String(activeUsersCount), trend: 'Verified', trendUp: true, icon: Users, color: 'from-indigo-500 to-indigo-600' }
   ];
+
+  // Filter & sort active categories with distinct color palette
+  const activeCategoryList = analytics?.byCategory 
+    ? Object.entries(analytics.byCategory)
+        .filter(([_, value]) => value > 0)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, value], i) => ({
+          name,
+          value,
+          color: CATEGORY_COLORS[i % CATEGORY_COLORS.length]
+        }))
+    : categoryData.filter(c => c.value > 0).map((c, i) => ({ ...c, color: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }));
+
+  const totalCatPredictions = activeCategoryList.reduce((sum, item) => sum + item.value, 0) || (analytics?.totalPredictions || 1);
 
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="glass p-3 rounded-lg border border-[var(--border-color)]">
-          <p className="font-medium text-[var(--text-primary)] mb-2">{label}</p>
-          {payload.map((entry, index) => (
-            <p key={index} style={{ color: entry.color }} className="text-sm">
-              {entry.name}: {entry.value}
-            </p>
-          ))}
+        <div className="glass p-3 rounded-lg border border-[var(--border-color)] shadow-xl z-50">
+          <p className="font-medium text-[var(--text-primary)] mb-1 text-xs">{label || payload[0]?.name}</p>
+          {payload.map((entry, index) => {
+            const isCat = activeCategoryList.some(c => c.name === entry.name);
+            const pct = isCat && totalCatPredictions > 0 ? Math.round((entry.value / totalCatPredictions) * 100) : null;
+            return (
+              <p key={index} style={{ color: entry.color }} className="text-xs font-semibold flex items-center gap-2">
+                <span>{entry.name || 'Volume'}: {entry.value}</span>
+                {pct !== null && (
+                  <span className="text-[10px] opacity-80 font-mono">({pct}%)</span>
+                )}
+              </p>
+            );
+          })}
         </div>
       );
     }
@@ -119,13 +189,53 @@ const AdminDashboard = () => {
           </h1>
           <p className="text-[var(--text-muted)] mt-1">{currentDate}</p>
         </div>
-        <div className="flex items-center gap-3">
-          <button onClick={fetchAnalytics} className="btn btn-secondary flex items-center gap-2 px-3 py-2 text-xs rounded-lg">
+        <div className="flex items-center gap-3 relative">
+          <button onClick={fetchAnalytics} className="btn btn-secondary flex items-center gap-2 px-3 py-2 text-xs rounded-lg cursor-pointer">
             <Activity size={15} /> Refresh Analytics
           </button>
-          <button className="btn btn-primary flex items-center gap-2 px-4 py-2 rounded-lg transition-colors">
-            <Download size={18} /> Export Report
-          </button>
+          
+          <div className="relative" ref={exportRef}>
+            <button 
+              onClick={() => setShowExportMenu(prev => !prev)} 
+              className="btn btn-primary flex items-center gap-2 px-4 py-2 rounded-lg transition-colors cursor-pointer shadow-sm"
+              title="Export Analytics Report"
+            >
+              <Download size={18} /> Export Report
+              <ChevronDown size={14} className={`transition-transform duration-200 ${showExportMenu ? 'rotate-180' : ''}`} />
+            </button>
+
+            {showExportMenu && (
+              <div 
+                className="absolute right-0 mt-2 w-52 rounded-xl shadow-2xl z-50 p-1.5 border"
+                style={{ 
+                  backgroundColor: 'var(--bg-card, #1e293b)', 
+                  borderColor: 'var(--border-color, #334155)',
+                  boxShadow: '0 12px 30px -4px rgba(0, 0, 0, 0.45)'
+                }}
+              >
+                <button
+                  onClick={handleExportCSV}
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold rounded-lg transition-colors text-left hover:bg-[var(--bg-tertiary,rgba(255,255,255,0.08))] cursor-pointer text-[var(--text-primary)]"
+                >
+                  <FileText size={16} className="text-blue-400 flex-shrink-0" />
+                  <div>
+                    <div className="font-medium">Export CSV / Excel</div>
+                    <div className="text-[10px] text-[var(--text-muted)] font-normal">Metrics, distribution & logs</div>
+                  </div>
+                </button>
+                <button
+                  onClick={handleExportPDF}
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold rounded-lg transition-colors text-left hover:bg-[var(--bg-tertiary,rgba(255,255,255,0.08))] cursor-pointer text-[var(--text-primary)]"
+                >
+                  <Printer size={16} className="text-emerald-400 flex-shrink-0" />
+                  <div>
+                    <div className="font-medium">Print / Save as PDF</div>
+                    <div className="text-[10px] text-[var(--text-muted)] font-normal">Formatted executive report</div>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -210,34 +320,130 @@ const AdminDashboard = () => {
               </div>
             </motion.div>
 
-            {/* Category Distribution Pie Chart */}
+            {/* Category Distribution Card (Highly Readable & Interactive) */}
             <motion.div 
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="glass rounded-xl p-6 lg:col-span-1"
+              className="glass rounded-xl p-5 lg:col-span-1 flex flex-col justify-between"
             >
-              <h3 className="text-lg font-semibold mb-6">Category Distribution (Pie Chart)</h3>
-              <div className="h-[300px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={categoryData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={95}
-                      paddingAngle={4}
-                      dataKey="value"
-                    >
-                      {categoryData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend verticalAlign="bottom" height={36} />
-                  </PieChart>
-                </ResponsiveContainer>
+              <div className="flex justify-between items-center mb-3">
+                <div>
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">Category Distribution</h3>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    {activeCategoryList.length} active ({totalCatPredictions} total)
+                  </p>
+                </div>
+                <div className="flex bg-[var(--bg-tertiary,rgba(255,255,255,0.06))] p-0.5 rounded-lg border border-[var(--border-color)]">
+                  <button
+                    onClick={() => setCategoryView('donut')}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
+                      categoryView === 'donut'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Donut
+                  </button>
+                  <button
+                    onClick={() => setCategoryView('ranked')}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
+                      categoryView === 'ranked'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Ranked
+                  </button>
+                </div>
               </div>
+
+              {categoryView === 'donut' ? (
+                <div className="flex flex-col flex-1 justify-between">
+                  {/* Clean Donut Chart */}
+                  <div className="h-[160px] w-full relative flex items-center justify-center">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={activeCategoryList}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={46}
+                          outerRadius={72}
+                          paddingAngle={3}
+                          dataKey="value"
+                        >
+                          {activeCategoryList.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} stroke="var(--bg-primary)" strokeWidth={1.5} />
+                          ))}
+                        </Pie>
+                        <Tooltip content={<CustomTooltip />} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <span className="text-xl font-extrabold text-[var(--text-primary)] leading-tight">{totalCatPredictions}</span>
+                      <span className="text-[10px] text-[var(--text-muted)] font-semibold uppercase tracking-wider">Total</span>
+                    </div>
+                  </div>
+
+                  {/* Clean, Non-overflowing Custom Legend List with Percentages */}
+                  <div className="mt-2 max-h-[145px] overflow-y-auto pr-1 space-y-1 custom-scrollbar border-t border-[var(--border-color)] pt-2">
+                    {activeCategoryList.map((cat, idx) => {
+                      const pct = Math.round((cat.value / totalCatPredictions) * 100);
+                      return (
+                        <div 
+                          key={idx} 
+                          className="flex items-center justify-between text-xs px-2 py-1 rounded-md hover:bg-[var(--bg-tertiary,rgba(255,255,255,0.06))] transition-colors"
+                        >
+                          <div className="flex items-center gap-2 min-w-0 pr-2">
+                            <span 
+                              className="w-2.5 h-2.5 rounded-full flex-shrink-0" 
+                              style={{ backgroundColor: cat.color }} 
+                            />
+                            <span className="text-[var(--text-secondary)] truncate font-medium text-[11px]" title={cat.name}>
+                              {cat.name}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            <span className="font-bold text-[var(--text-primary)] text-xs">{cat.value}</span>
+                            <span className="text-[10px] text-[var(--text-muted)] bg-[var(--bg-tertiary,rgba(255,255,255,0.08))] px-1.5 py-0.5 rounded font-mono">
+                              {pct}%
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                /* Ranked Horizontal Progress List */
+                <div className="flex-1 max-h-[310px] overflow-y-auto pr-1 space-y-2 custom-scrollbar mt-1">
+                  {activeCategoryList.map((cat, idx) => {
+                    const pct = Math.round((cat.value / totalCatPredictions) * 100);
+                    return (
+                      <div key={idx} className="p-2 rounded-lg bg-[var(--bg-tertiary,rgba(255,255,255,0.04))] border border-[var(--border-color)]">
+                        <div className="flex justify-between items-center text-xs mb-1">
+                          <div className="flex items-center gap-1.5 truncate pr-2">
+                            <span className="text-[10px] font-bold text-[var(--text-muted)] w-4">#{idx + 1}</span>
+                            <span className="font-semibold text-[var(--text-primary)] truncate text-[11px]" title={cat.name}>
+                              {cat.name}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            <span className="font-bold text-[var(--text-primary)] text-xs">{cat.value}</span>
+                            <span className="text-[10px] font-mono text-[var(--text-muted)]">({pct}%)</span>
+                          </div>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-[var(--border-color)] overflow-hidden">
+                          <div 
+                            className="h-full rounded-full transition-all duration-500" 
+                            style={{ width: `${Math.max(pct, 5)}%`, backgroundColor: cat.color }} 
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </motion.div>
           </div>
 
@@ -249,17 +455,32 @@ const AdminDashboard = () => {
               animate={{ opacity: 1, y: 0 }}
               className="glass rounded-xl p-6 lg:col-span-2"
             >
-              <h3 className="text-lg font-semibold mb-6">Complaints by Category (Bar Chart)</h3>
-              <div className="h-[260px] w-full">
+              <div className="flex justify-between items-center mb-6">
+                <div>
+                  <h3 className="text-lg font-semibold text-[var(--text-primary)]">Complaints by Category (Bar Chart)</h3>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">Distribution across active issue categories</p>
+                </div>
+                <span className="text-xs px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium">
+                  {activeCategoryList.length} Active Categories
+                </span>
+              </div>
+              <div className="h-[280px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={categoryData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                  <BarChart data={activeCategoryList} margin={{ top: 10, right: 10, left: -10, bottom: 45 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
-                    <XAxis dataKey="name" stroke="var(--text-muted)" tick={{ fontSize: 11 }} />
-                    <YAxis stroke="var(--text-muted)" />
+                    <XAxis 
+                      dataKey="name" 
+                      stroke="var(--text-muted)" 
+                      tick={{ fontSize: 10 }} 
+                      interval={0} 
+                      angle={-25} 
+                      textAnchor="end"
+                    />
+                    <YAxis stroke="var(--text-muted)" allowDecimals={false} />
                     <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="value" fill="#2563EB" radius={[6, 6, 0, 0]}>
-                      {categoryData.map((entry, index) => (
-                        <Cell key={`cell-bar-${index}`} fill={COLORS[index % COLORS.length]} />
+                    <Bar dataKey="value" name="Predictions" radius={[6, 6, 0, 0]}>
+                      {activeCategoryList.map((entry, index) => (
+                        <Cell key={`cell-bar-${index}`} fill={entry.color} />
                       ))}
                     </Bar>
                   </BarChart>

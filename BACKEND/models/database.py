@@ -36,6 +36,32 @@ except ImportError:
 DEFAULT_SQLITE_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "app.db")
 DB_PATH = DEFAULT_SQLITE_PATH
 
+DEFAULT_ML_CATEGORIES = [
+    {"id": "cat-1", "name": "Battery Issue", "description": "Battery life or condition problems", "priority": "High", "department": "QA Team"},
+    {"id": "cat-2", "name": "Charging Issue", "description": "Charging or charger problems", "priority": "Medium", "department": "QA Team"},
+    {"id": "cat-3", "name": "Power Issue", "description": "Powering on, off, or staying powered", "priority": "Medium", "department": "QA Team"},
+    {"id": "cat-4", "name": "Performance Issue", "description": "Slow, lagging, or freezing performance", "priority": "Medium", "department": "QA Team"},
+    {"id": "cat-5", "name": "Connectivity Issue", "description": "Network or device connection problems", "priority": "Medium", "department": "QA Team"},
+    {"id": "cat-6", "name": "Software Issue", "description": "Software, firmware, or application problems", "priority": "Medium", "department": "QA Team"},
+    {"id": "cat-7", "name": "Display Issue", "description": "Screen or display problems", "priority": "Medium", "department": "QA Team"},
+    {"id": "cat-8", "name": "Audio Issue", "description": "Speaker, microphone, or sound problems", "priority": "Medium", "department": "QA Team"},
+    {"id": "cat-9", "name": "Physical Damage", "description": "Physical damage to the product", "priority": "High", "department": "QA Team"},
+    {"id": "cat-10", "name": "Defective Product", "description": "Unspecified product failure", "priority": "High", "department": "QA Team"},
+    {"id": "cat-11", "name": "Build Quality Issue", "description": "Construction or durability problems", "priority": "Medium", "department": "QA Team"},
+    {"id": "cat-12", "name": "Product Quality Issue", "description": "General product quality complaints", "priority": "Medium", "department": "QA Team"},
+    {"id": "cat-13", "name": "Packaging Issue", "description": "Packaging or protection problems", "priority": "Medium", "department": "Logistics"},
+    {"id": "cat-14", "name": "Delivery Issue", "description": "Shipping or delivery problems", "priority": "Medium", "department": "Logistics"},
+    {"id": "cat-15", "name": "Wrong Product", "description": "Received a different product or variant", "priority": "Medium", "department": "Fulfillment"},
+    {"id": "cat-16", "name": "Missing Item", "description": "Expected item or accessory is missing", "priority": "High", "department": "Logistics"},
+    {"id": "cat-17", "name": "Compatibility Issue", "description": "Product does not work with another system", "priority": "Medium", "department": "QA Team"},
+    {"id": "cat-18", "name": "Feature Issue", "description": "Specific advertised feature does not work", "priority": "Medium", "department": "QA Team"},
+    {"id": "cat-19", "name": "Product Information Issue", "description": "Listing or specification information is incorrect", "priority": "Medium", "department": "General"},
+    {"id": "cat-20", "name": "Return/Refund Issue", "description": "Return or refund problems", "priority": "Medium", "department": "Returns"},
+    {"id": "cat-21", "name": "Warranty/Service Issue", "description": "Warranty, repair, or service problems", "priority": "Medium", "department": "Service"},
+    {"id": "cat-22", "name": "Irrelevant or Unclear", "description": "Positive, unclear, or unclassifiable review", "priority": "Low", "department": "General"},
+]
+
+
 
 def get_database_url() -> str:
     """Return cleaned DATABASE_URL or empty string."""
@@ -201,6 +227,31 @@ def init_db():
             )
         """)
 
+        # Auto-sync ML Categories into categories table
+        for cat in DEFAULT_ML_CATEGORIES:
+            if is_pg:
+                cat_sql = """
+                    INSERT INTO categories (id, name, description, priority, department)
+                    VALUES (%s, %s, %s, %s, %s)
+                    ON CONFLICT (name) DO UPDATE SET
+                        description = EXCLUDED.description,
+                        priority = EXCLUDED.priority,
+                        department = EXCLUDED.department
+                """
+            else:
+                cat_sql = """
+                    INSERT INTO categories (id, name, description, priority, department)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(name) DO UPDATE SET
+                        description = excluded.description,
+                        priority = excluded.priority,
+                        department = excluded.department
+                """
+            try:
+                cursor.execute(cat_sql, (cat["id"], cat["name"], cat["description"], cat["priority"], cat["department"]))
+            except Exception as e:
+                pass
+
         # Predictions history table
         cursor.execute(f"""
             CREATE TABLE IF NOT EXISTS predictions (
@@ -222,10 +273,32 @@ def init_db():
                 user_id {text_type},
                 title {text_type} NOT NULL,
                 message {text_type} NOT NULL,
+                type {text_type} DEFAULT 'info',
                 is_read INTEGER DEFAULT 0,
                 created_at {timestamp_type}
             )
         """)
+
+        # Settings table
+        cursor.execute(f"""
+            CREATE TABLE IF NOT EXISTS system_settings (
+                key {id_type} PRIMARY KEY,
+                value {text_type} NOT NULL,
+                updated_at {timestamp_type}
+            )
+        """)
+
+        # Add missing type column to notifications table if created earlier
+        try:
+            if is_pg:
+                cursor.execute("ALTER TABLE notifications ADD COLUMN IF NOT EXISTS type VARCHAR(50) DEFAULT 'info'")
+            else:
+                cursor.execute("PRAGMA table_info(notifications)")
+                cols = [r[1] for r in cursor.fetchall()]
+                if "type" not in cols:
+                    cursor.execute("ALTER TABLE notifications ADD COLUMN type TEXT DEFAULT 'info'")
+        except Exception:
+            pass
         
         # Default admin user if not exists
         check_sql = "SELECT * FROM users WHERE email = %s" if is_pg else "SELECT * FROM users WHERE email = ?"

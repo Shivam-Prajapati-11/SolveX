@@ -177,7 +177,7 @@ const Sidebar = ({ isOpen, role, onClose }) => {
               AI-Powered
             </p>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              v2.1.0 · 78.9% AI accuracy
+              v2.1.0 · 83.6% AI accuracy
             </p>
           </div>
         </div>

@@ -1,40 +1,148 @@
-from fastapi import APIRouter
+from typing import Optional
+from fastapi import APIRouter, Depends, Query
+from models.database import get_db, DBWrapper
+from utils.model_metrics import get_model_metrics
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
+def build_date_clause(from_date: Optional[str], to_date: Optional[str], date_col: str = "created_at"):
+    clauses = []
+    params = []
+    if from_date:
+        clauses.append(f"date({date_col}) >= date(?)")
+        params.append(from_date)
+    if to_date:
+        clauses.append(f"date({date_col}) <= date(?)")
+        params.append(to_date)
+    where_sql = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    return where_sql, params
+
 @router.get("/summary")
-def get_report_summary():
-    return {"total": 42, "resolved": 30, "pending": 12, "resolutionRate": "71.4%"}
+def get_report_summary(
+    from_date: Optional[str] = Query(None, alias="from"),
+    to_date: Optional[str] = Query(None, alias="to"),
+    db: DBWrapper = Depends(get_db)
+):
+    metrics = get_model_metrics()
+    where_sql, params = build_date_clause(from_date, to_date)
+    
+    query = (
+        "SELECT COUNT(*) as total, "
+        "SUM(CASE WHEN LOWER(status) = 'resolved' THEN 1 ELSE 0 END) as resolved, "
+        "SUM(CASE WHEN LOWER(status) = 'pending' THEN 1 ELSE 0 END) as pending, "
+        "SUM(CASE WHEN LOWER(status) IN ('in progress', 'progress') THEN 1 ELSE 0 END) as in_prog "
+        f"FROM complaints{where_sql}"
+    )
+    comp_row = db.execute(query, tuple(params)).fetchone()
+    
+    total = (comp_row["total"] if comp_row else 0) or 0
+    resolved = (comp_row["resolved"] if comp_row else 0) or 0
+    pending = (comp_row["pending"] if comp_row else 0) or 0
+    in_prog = (comp_row["in_prog"] if comp_row else 0) or 0
+    
+    rate = round((resolved / total * 100), 1) if total > 0 else 0
+    
+    return {
+        "total": total,
+        "resolved": resolved,
+        "pending": pending,
+        "inProgress": in_prog,
+        "resolutionRate": f"{rate}%",
+        "modelAccuracy": metrics["accuracyFormatted"]
+    }
 
 @router.get("/monthly")
-def get_monthly_report():
-    return [
-        {"month": "Jan", "total": 10, "resolved": 8},
-        {"month": "Feb", "total": 15, "resolved": 11},
-        {"month": "Mar", "total": 17, "resolved": 11}
-    ]
+def get_monthly_report(
+    from_date: Optional[str] = Query(None, alias="from"),
+    to_date: Optional[str] = Query(None, alias="to"),
+    db: DBWrapper = Depends(get_db)
+):
+    where_sql, params = build_date_clause(from_date, to_date)
+    query = (
+        "SELECT strftime('%Y-%m', created_at) as year_month, "
+        "strftime('%m', created_at) as month_num, "
+        "COUNT(*) as total, "
+        "SUM(CASE WHEN LOWER(status) = 'resolved' THEN 1 ELSE 0 END) as resolved "
+        f"FROM complaints{where_sql} "
+        "GROUP BY strftime('%Y-%m', created_at) "
+        "ORDER BY strftime('%Y-%m', created_at) ASC"
+    )
+    rows = db.execute(query, tuple(params)).fetchall()
+    month_names = {
+        "01": "Jan", "02": "Feb", "03": "Mar", "04": "Apr", "05": "May", "06": "Jun",
+        "07": "Jul", "08": "Aug", "09": "Sep", "10": "Oct", "11": "Nov", "12": "Dec"
+    }
+    
+    if rows and any(r["month_num"] for r in rows):
+        result = []
+        for r in rows:
+            if not r["month_num"]:
+                continue
+            tot = r["total"] or 0
+            res = r["resolved"] or 0
+            rate = round((res / tot * 100), 1) if tot > 0 else 0
+            result.append({
+                "month": month_names.get(r["month_num"], "Month"),
+                "total": tot,
+                "resolved": res,
+                "rate": rate
+            })
+        return result
+        
+    return []
 
 @router.get("/categories")
-def get_category_report():
-    return [
-        {"category": "Battery Issue", "count": 14},
-        {"category": "Delivery Issue", "count": 10},
-        {"category": "Packaging Issue", "count": 8},
-        {"category": "Physical Damage", "count": 10}
-    ]
+def get_category_report(
+    from_date: Optional[str] = Query(None, alias="from"),
+    to_date: Optional[str] = Query(None, alias="to"),
+    db: DBWrapper = Depends(get_db)
+):
+    where_sql, params = build_date_clause(from_date, to_date)
+    rows = db.execute(
+        f"SELECT category, COUNT(*) as count FROM complaints{where_sql} GROUP BY category ORDER BY count DESC",
+        tuple(params)
+    ).fetchall()
+    if rows:
+        return [{"category": r["category"] or "Uncategorized", "count": r["count"]} for r in rows]
+    return []
 
 @router.get("/priorities")
-def get_priority_report():
+def get_priority_report(
+    from_date: Optional[str] = Query(None, alias="from"),
+    to_date: Optional[str] = Query(None, alias="to"),
+    db: DBWrapper = Depends(get_db)
+):
+    where_sql, params = build_date_clause(from_date, to_date)
+    rows = db.execute(
+        f"SELECT priority, COUNT(*) as count FROM complaints{where_sql} GROUP BY priority",
+        tuple(params)
+    ).fetchall()
+    
+    counts = {r["priority"].capitalize() if r["priority"] else "Medium": r["count"] for r in rows}
+    
     return [
-        {"priority": "High", "count": 24},
-        {"priority": "Medium", "count": 14},
-        {"priority": "Low", "count": 4}
+        {"priority": "High", "count": counts.get("High", 0)},
+        {"priority": "Medium", "count": counts.get("Medium", 0)},
+        {"priority": "Low", "count": counts.get("Low", 0)},
     ]
 
 @router.get("/status")
-def get_status_report():
+def get_status_report(
+    from_date: Optional[str] = Query(None, alias="from"),
+    to_date: Optional[str] = Query(None, alias="to"),
+    db: DBWrapper = Depends(get_db)
+):
+    where_sql, params = build_date_clause(from_date, to_date)
+    rows = db.execute(
+        f"SELECT status, COUNT(*) as count FROM complaints{where_sql} GROUP BY status",
+        tuple(params)
+    ).fetchall()
+    
+    counts = {r["status"].lower() if r["status"] else "": r["count"] for r in rows}
+    
     return [
-        {"status": "Pending", "count": 12},
-        {"status": "In Progress", "count": 6},
-        {"status": "Resolved", "count": 24}
+        {"status": "Pending", "count": counts.get("pending", 0)},
+        {"status": "In Progress", "count": counts.get("in progress", 0) + counts.get("progress", 0)},
+        {"status": "Resolved", "count": counts.get("resolved", 0)}
     ]
+

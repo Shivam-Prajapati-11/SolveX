@@ -150,7 +150,7 @@ export default function Terms() {
               <h3>4. AI & Machine Learning Classification Disclaimer</h3>
             </div>
             <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              SolveX incorporates automated Natural Language Processing (NLP) and Machine Learning models to evaluate and categorize text descriptions. While the model achieves a high benchmark (~78.9% test accuracy), automated categorizations, priority assignments, and routing suggestions are advisory. Human review may override automated recommendations at any time.
+              SolveX incorporates automated Natural Language Processing (NLP) and Machine Learning models to evaluate and categorize text descriptions. While the model achieves a high benchmark (~83.6% test accuracy across 22 complaint categories), automated categorizations, priority assignments, and routing suggestions are advisory. Human review may override automated recommendations at any time.
             </p>
           </section>
 

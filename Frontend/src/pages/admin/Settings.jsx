@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Swal from 'sweetalert2';
-import { Save, Bell, Shield, Brain, Database, Settings as SettingsIcon, Download, RefreshCw } from 'lucide-react';
+import { 
+  Save, Bell, Shield, Brain, Database, Settings as SettingsIcon, 
+  Download, RefreshCw, Send, CheckCircle2, AlertTriangle, Info, Megaphone
+} from 'lucide-react';
+import { settingsService, notificationService } from '../../services/api';
 
 const ToggleSwitch = ({ enabled, onChange }) => (
   <button
     type="button"
     onClick={onChange}
-    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none`}
+    className="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
     style={{ background: enabled ? 'var(--accent)' : 'var(--border-strong)' }}
   >
     <span
@@ -20,9 +24,18 @@ const ToggleSwitch = ({ enabled, onChange }) => (
 
 export default function Settings() {
   const [activeTab, setActiveTab] = useState('general');
+  const [isSaving, setIsSaving] = useState(false);
+  const [isBackingUp, setIsBackingUp] = useState(false);
+  const [isBroadcasting, setIsBroadcasting] = useState(false);
+  
+  const [broadcastForm, setBroadcastForm] = useState({
+    title: '',
+    message: '',
+    type: 'info'
+  });
+
   const [settings, setSettings] = useState({
     appName: 'SolveX',
-
     contactEmail: 'admin@example.com',
     timezone: 'UTC',
     language: 'en',
@@ -39,7 +52,24 @@ export default function Settings() {
     autoCategorize: true,
     autoPriority: true,
     autoBackup: 'daily',
+    lastBackupTime: null,
+    databaseSize: '0.12 MB'
   });
+
+  useEffect(() => {
+    loadSettings();
+  }, []);
+
+  const loadSettings = async () => {
+    try {
+      const data = await settingsService.getAll();
+      if (data) {
+        setSettings(prev => ({ ...prev, ...data }));
+      }
+    } catch (err) {
+      console.error('Failed to load system settings:', err);
+    }
+  };
 
   const handleToggle = (key) => {
     setSettings(prev => ({ ...prev, [key]: !prev[key] }));
@@ -50,27 +80,116 @@ export default function Settings() {
     setSettings(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSave = () => {
-    Swal.fire({
-      icon: 'success',
-      title: 'Settings Saved',
-      text: 'Your configuration has been updated successfully.',
-      background: 'var(--glass-bg)',
-      color: 'var(--text-primary)',
-      timer: 2000,
-      showConfirmButton: false,
-      customClass: {
-        popup: 'border border-[var(--glass-border)] rounded-xl backdrop-blur-md'
-      }
-    });
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      await settingsService.update(settings);
+      Swal.fire({
+        icon: 'success',
+        title: 'Settings Saved',
+        text: 'Your system configuration has been saved to the database.',
+        background: 'var(--bg-secondary)',
+        color: 'var(--text-primary)',
+        timer: 2000,
+        showConfirmButton: false,
+        customClass: {
+          popup: 'border border-[var(--glass-border)] rounded-xl backdrop-blur-md'
+        }
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Error Saving Settings',
+        text: err?.message || 'Could not persist configuration changes.',
+        background: 'var(--bg-secondary)',
+        color: 'var(--text-primary)',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleBackupNow = async () => {
+    setIsBackingUp(true);
+    try {
+      const res = await settingsService.backupNow();
+      setSettings(prev => ({
+        ...prev,
+        lastBackupTime: res.backupTime,
+        databaseSize: res.size || prev.databaseSize
+      }));
+      Swal.fire({
+        icon: 'success',
+        title: 'Backup Created',
+        text: `Created backup file ${res.backupFile} (${res.size}) successfully.`,
+        background: 'var(--bg-secondary)',
+        color: 'var(--text-primary)',
+        timer: 2500,
+        showConfirmButton: false
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Backup Failed',
+        text: err?.message || 'Failed to create database snapshot.',
+        background: 'var(--bg-secondary)',
+        color: 'var(--text-primary)',
+      });
+    } finally {
+      setIsBackingUp(false);
+    }
+  };
+
+  const handleDownloadBackup = () => {
+    const downloadUrl = settingsService.downloadBackupUrl();
+    window.open(downloadUrl, '_blank');
+  };
+
+  const handleBroadcast = async (e) => {
+    e.preventDefault();
+    if (!broadcastForm.title.trim() || !broadcastForm.message.trim()) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Missing Fields',
+        text: 'Please provide both a notification title and message.',
+        background: 'var(--bg-secondary)',
+        color: 'var(--text-primary)',
+      });
+      return;
+    }
+
+    setIsBroadcasting(true);
+    try {
+      await notificationService.broadcast(broadcastForm);
+      Swal.fire({
+        icon: 'success',
+        title: 'Notification Broadcasted!',
+        text: 'This notification has been sent out to all active users and portals.',
+        background: 'var(--bg-secondary)',
+        color: 'var(--text-primary)',
+        timer: 2500,
+        showConfirmButton: false
+      });
+      setBroadcastForm({ title: '', message: '', type: 'info' });
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Broadcast Failed',
+        text: err?.message || 'Could not deliver notification to users.',
+        background: 'var(--bg-secondary)',
+        color: 'var(--text-primary)',
+      });
+    } finally {
+      setIsBroadcasting(false);
+    }
   };
 
   const tabs = [
     { id: 'general', label: 'General', icon: SettingsIcon },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'notifications', label: 'Notifications & Broadcast', icon: Bell },
     { id: 'security', label: 'Security', icon: Shield },
     { id: 'ai', label: 'AI Settings', icon: Brain },
-    { id: 'backup', label: 'Backup', icon: Database },
+    { id: 'backup', label: 'Backup & Database', icon: Database },
   ];
 
   return (
@@ -78,11 +197,15 @@ export default function Settings() {
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold gradient-text mb-2">System Settings</h1>
-          <p className="text-[var(--text-secondary)]">Manage application configuration and preferences</p>
+          <p className="text-[var(--text-secondary)]">Manage platform configurations, automated AI policies, and system broadcasts</p>
         </div>
-        <button onClick={handleSave} className="btn btn-primary flex items-center gap-2 px-6 py-2 rounded-lg transition-colors shadow-lg">
+        <button 
+          onClick={handleSave} 
+          disabled={isSaving}
+          className="btn btn-primary flex items-center gap-2 px-6 py-2 rounded-lg transition-colors shadow-lg disabled:opacity-50"
+        >
           <Save className="w-5 h-5" />
-          Save Changes
+          {isSaving ? 'Saving...' : 'Save Changes'}
         </button>
       </div>
 
@@ -94,7 +217,7 @@ export default function Settings() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all`}
+                className="flex items-center gap-3 px-4 py-3 rounded-xl transition-all"
                 style={{
                   background: activeTab === tab.id ? 'var(--accent)' : undefined,
                   color: activeTab === tab.id ? '#fff' : 'var(--text-secondary)',
@@ -113,8 +236,8 @@ export default function Settings() {
                   }
                 }}
               >
-                <Icon className="w-5 h-5" />
-                <span className="font-medium">{tab.label}</span>
+                <Icon className="w-5 h-5 flex-shrink-0" />
+                <span className="font-medium text-sm text-left">{tab.label}</span>
               </button>
             );
           })}
@@ -145,6 +268,7 @@ export default function Settings() {
                     <option value="UTC">UTC (Universal Coordinated Time)</option>
                     <option value="EST">EST (Eastern Standard Time)</option>
                     <option value="PST">PST (Pacific Standard Time)</option>
+                    <option value="IST">IST (Indian Standard Time)</option>
                   </select>
                 </div>
                 <div>
@@ -159,7 +283,7 @@ export default function Settings() {
               <div className="flex items-center justify-between mt-8 p-5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)]">
                 <div>
                   <h3 className="font-semibold text-[var(--text-primary)]">Maintenance Mode</h3>
-                  <p className="text-sm text-[var(--text-muted)] mt-1">Disable access to the application for all non-admin users. Use during updates.</p>
+                  <p className="text-sm text-[var(--text-muted)] mt-1">Disable access to the application for all non-admin users. Use during scheduled deployments.</p>
                 </div>
                 <ToggleSwitch enabled={settings.maintenanceMode} onChange={() => handleToggle('maintenanceMode')} />
               </div>
@@ -167,26 +291,93 @@ export default function Settings() {
           )}
 
           {activeTab === 'notifications' && (
-            <div className="space-y-6">
-              <h2 className="text-2xl font-semibold mb-6 border-b border-[var(--border-color)] pb-3">Notification Preferences</h2>
-              <div className="flex items-center justify-between p-5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)]">
-                <div>
-                  <h3 className="font-semibold text-[var(--text-primary)]">Email Notifications</h3>
-                  <p className="text-sm text-[var(--text-muted)] mt-1">Receive system alerts and daily summaries via email.</p>
+            <div className="space-y-8">
+              {/* Broadcast Form (Notify All Users) */}
+              <div className="p-6 rounded-xl bg-[var(--bg-secondary)] border border-[var(--accent)]/30 relative overflow-hidden">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="p-2.5 rounded-lg bg-indigo-500/10 text-indigo-400">
+                    <Megaphone size={22} />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-[var(--text-primary)]">Notify All Users (System Broadcast)</h3>
+                    <p className="text-xs text-[var(--text-muted)]">Dispatch a real-time notification pop-up & announcement to all users</p>
+                  </div>
                 </div>
-                <ToggleSwitch enabled={settings.emailNotifications} onChange={() => handleToggle('emailNotifications')} />
+
+                <form onSubmit={handleBroadcast} className="space-y-4 mt-2">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Notification Title</label>
+                      <input 
+                        type="text" 
+                        placeholder="e.g., Scheduled Maintenance Downtime or New Feature"
+                        value={broadcastForm.title}
+                        onChange={(e) => setBroadcastForm(prev => ({ ...prev, title: e.target.value }))}
+                        className="form-input w-full p-2.5 rounded-lg bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] outline-none focus:border-indigo-500"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Type / Urgency</label>
+                      <select 
+                        value={broadcastForm.type}
+                        onChange={(e) => setBroadcastForm(prev => ({ ...prev, type: e.target.value }))}
+                        className="form-input w-full p-2.5 rounded-lg bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] outline-none cursor-pointer"
+                      >
+                        <option value="info">Info (Standard)</option>
+                        <option value="success">Success / Resolved</option>
+                        <option value="warning">Warning / Attention</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Message Content</label>
+                    <textarea 
+                      rows={3}
+                      placeholder="Write your announcement details here. This will be visible on user dashboards, notification bells, and history."
+                      value={broadcastForm.message}
+                      onChange={(e) => setBroadcastForm(prev => ({ ...prev, message: e.target.value }))}
+                      className="form-input w-full p-2.5 rounded-lg bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] outline-none focus:border-indigo-500 resize-none"
+                      required
+                    />
+                  </div>
+
+                  <div className="flex justify-end pt-1">
+                    <button 
+                      type="submit" 
+                      disabled={isBroadcasting}
+                      className="btn btn-primary flex items-center gap-2 px-5 py-2 text-sm rounded-lg shadow-md disabled:opacity-50"
+                    >
+                      <Send size={15} />
+                      {isBroadcasting ? 'Broadcasting...' : 'Broadcast to All Users'}
+                    </button>
+                  </div>
+                </form>
               </div>
-              <div className="mt-6">
-                <label className="block text-sm font-medium mb-2 text-[var(--text-secondary)]">Slack Webhook URL</label>
-                <input type="text" name="slackWebhook" value={settings.slackWebhook} onChange={handleChange} placeholder="https://hooks.slack.com/services/..." className="form-input w-full p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] focus:ring-2 focus:ring-blue-500 outline-none transition-all" />
-              </div>
-              <div className="mt-6">
-                <label className="block text-sm font-medium mb-2 text-[var(--text-secondary)]">Notification Frequency</label>
-                <select name="notificationFrequency" value={settings.notificationFrequency} onChange={handleChange} className="form-input w-full p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] focus:ring-2 focus:ring-blue-500 outline-none transition-all cursor-pointer">
-                  <option value="realtime">Real-time alerts</option>
-                  <option value="hourly">Hourly Digest</option>
-                  <option value="daily">Daily Digest</option>
-                </select>
+
+              {/* Notification Preferences */}
+              <div className="space-y-6 pt-2">
+                <h3 className="text-xl font-semibold border-b border-[var(--border-color)] pb-3">Notification Preferences</h3>
+                <div className="flex items-center justify-between p-5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)]">
+                  <div>
+                    <h4 className="font-semibold text-[var(--text-primary)]">Email Notifications</h4>
+                    <p className="text-sm text-[var(--text-muted)] mt-1">Receive system alerts and daily resolution summaries via email.</p>
+                  </div>
+                  <ToggleSwitch enabled={settings.emailNotifications} onChange={() => handleToggle('emailNotifications')} />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-[var(--text-secondary)]">Slack Webhook URL</label>
+                  <input type="text" name="slackWebhook" value={settings.slackWebhook} onChange={handleChange} placeholder="https://hooks.slack.com/services/..." className="form-input w-full p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] focus:ring-2 focus:ring-blue-500 outline-none transition-all" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-[var(--text-secondary)]">Notification Frequency</label>
+                  <select name="notificationFrequency" value={settings.notificationFrequency} onChange={handleChange} className="form-input w-full p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] focus:ring-2 focus:ring-blue-500 outline-none transition-all cursor-pointer">
+                    <option value="realtime">Real-time alerts</option>
+                    <option value="hourly">Hourly Digest</option>
+                    <option value="daily">Daily Digest</option>
+                  </select>
+                </div>
               </div>
             </div>
           )}
@@ -229,7 +420,7 @@ export default function Settings() {
                 <select name="aiModel" value={settings.aiModel} onChange={handleChange} className="form-input w-full p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] focus:ring-2 focus:ring-blue-500 outline-none transition-all cursor-pointer">
                   <option value="v1.0">v1.0 (Legacy NLP)</option>
                   <option value="v2.0">v2.0 (Stable Transformer)</option>
-                  <option value="v2.1">v2.1 (Latest LLM - Recommended)</option>
+                  <option value="v2.1">v2.1 (Latest Multi-Class Pipeline - 83.6% Accuracy)</option>
                 </select>
               </div>
               <div className="mt-8">
@@ -238,19 +429,19 @@ export default function Settings() {
                   <span className="font-bold" style={{ color: 'var(--accent)' }}>{settings.confidenceThreshold}%</span>
                 </label>
                 <input type="range" name="confidenceThreshold" min="50" max="100" value={settings.confidenceThreshold} onChange={handleChange} className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-[var(--accent)]" style={{ background: 'var(--bg-subtle)' }} />
-                <p className="text-sm text-[var(--text-muted)] mt-2">Minimum confidence required for the AI to auto-categorize tickets without human review.</p>
+                <p className="text-sm text-[var(--text-muted)] mt-2">Minimum confidence required for the AI to auto-categorize tickets without manual human review.</p>
               </div>
               <div className="flex items-center justify-between p-5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] mt-8">
                 <div>
                   <h3 className="font-semibold text-[var(--text-primary)]">Auto-Categorize</h3>
-                  <p className="text-sm text-[var(--text-muted)] mt-1">Automatically assign categories to new complaints based on AI analysis.</p>
+                  <p className="text-sm text-[var(--text-muted)] mt-1">Automatically assign categories to new complaints based on TF-IDF + Classifier.</p>
                 </div>
                 <ToggleSwitch enabled={settings.autoCategorize} onChange={() => handleToggle('autoCategorize')} />
               </div>
               <div className="flex items-center justify-between p-5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] mt-4">
                 <div>
                   <h3 className="font-semibold text-[var(--text-primary)]">Auto-Priority</h3>
-                  <p className="text-sm text-[var(--text-muted)] mt-1">Automatically assign priority levels (Low, Medium, High) based on sentiment and keywords.</p>
+                  <p className="text-sm text-[var(--text-muted)] mt-1">Automatically assign priority levels (Low, Medium, High) based on issue impact and severity.</p>
                 </div>
                 <ToggleSwitch enabled={settings.autoPriority} onChange={() => handleToggle('autoPriority')} />
               </div>
@@ -262,16 +453,26 @@ export default function Settings() {
               <h2 className="text-2xl font-semibold mb-6 border-b border-[var(--border-color)] pb-3">System Backup</h2>
               <div className="p-5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div>
-                  <h3 className="font-semibold text-lg text-[var(--text-primary)]">Latest Database Backup</h3>
-                  <p className="text-[var(--text-secondary)] mt-1">Created: Today at 02:00 AM</p>
-                  <p className="text-[var(--text-muted)] text-sm">Size: 142.5 MB</p>
+                  <h3 className="font-semibold text-lg text-[var(--text-primary)]">Live Database Snapshot</h3>
+                  <p className="text-[var(--text-secondary)] mt-1">
+                    Last Backup: {settings.lastBackupTime ? settings.lastBackupTime : 'Not created yet'}
+                  </p>
+                  <p className="text-[var(--text-muted)] text-sm">Database Size: {settings.databaseSize || '0.12 MB'}</p>
                 </div>
                 <div className="flex gap-3 w-full md:w-auto">
-                  <button className="flex-1 md:flex-none btn btn-secondary flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[var(--border-color)] hover:bg-[var(--glass-bg)] transition-colors">
-                    <Download className="w-4 h-4" /> Download
+                  <button 
+                    onClick={handleDownloadBackup}
+                    className="flex-1 md:flex-none btn btn-secondary flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[var(--border-color)] hover:bg-[var(--glass-bg)] transition-colors"
+                  >
+                    <Download className="w-4 h-4" /> Download Backup
                   </button>
-                  <button className="flex-1 md:flex-none btn btn-primary flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-colors">
-                    <RefreshCw className="w-4 h-4" /> Backup Now
+                  <button 
+                    onClick={handleBackupNow}
+                    disabled={isBackingUp}
+                    className="flex-1 md:flex-none btn btn-primary flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isBackingUp ? 'animate-spin' : ''}`} /> 
+                    {isBackingUp ? 'Backing Up...' : 'Backup Now'}
                   </button>
                 </div>
               </div>

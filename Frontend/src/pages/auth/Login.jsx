@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useAuth } from '../../context/AuthContext';
 import { Eye, EyeOff, Mail, Lock, Loader2, Info, MessageSquareWarning, CheckCircle, ArrowLeft, Star } from 'lucide-react';
 import Swal from 'sweetalert2';
+import { dashboardService } from '../../services/api';
 
 const Login = () => {
   const { register, handleSubmit, formState: { errors } } = useForm();
@@ -43,8 +44,18 @@ const Login = () => {
     }
   };
 
+  const [aiAccuracy, setAiAccuracy] = useState('83.6%');
+
+  React.useEffect(() => {
+    dashboardService.getModelMetrics()
+      .then(m => {
+        if (m?.accuracyFormatted) setAiAccuracy(m.accuracyFormatted);
+      })
+      .catch(() => {});
+  }, []);
+
   const PERKS = [
-    'AI categorization with 78.9% accuracy',
+    `AI categorization with ${aiAccuracy} accuracy`,
     'Auto-routing to the right agent',
     'Real-time tracking & notifications',
     'Analytics & performance insights',
@@ -93,7 +104,7 @@ const Login = () => {
         {/* Stats */}
         <div className="relative z-10 grid grid-cols-2 gap-3">
           {[
-            { val: '78.9%', label: 'AI Accuracy' },
+            { val: aiAccuracy, label: 'AI Accuracy' },
             { val: '10×', label: 'Faster Resolution' },
             { val: '18+', label: 'Active Teams' },
             { val: '536+', label: 'Issues Resolved' },
