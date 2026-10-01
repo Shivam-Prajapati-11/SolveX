@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { TrendingUp, Users, MessageSquareWarning, CheckCircle, Clock, AlertTriangle, Activity, Brain, Plus, Download, Settings, List, Loader2, AlertCircle, FileText, Printer, ChevronDown } from 'lucide-react';
+import { TrendingUp, Users, MessageSquareWarning, CheckCircle, Clock, AlertTriangle, Activity, Brain, Plus, Download, Settings, List, Loader2, AlertCircle, FileText, Printer, ChevronDown, Building2, ShieldAlert, ArrowUpDown, Filter, Layers } from 'lucide-react';
 import { dashboardService } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 
 const COLORS = ['#2563EB', '#7C3AED', '#EC4899', '#10B981', '#F59E0B', '#EF4444', '#6366F1', '#14B8A6'];
 
@@ -32,20 +33,33 @@ const DEFAULT_EMPLOYEES = [
 ];
 
 const AdminDashboard = () => {
+  const { user } = useAuth();
   const [currentDate, setCurrentDate] = useState('');
   const [analytics, setAnalytics] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
-  const [categoryView, setCategoryView] = useState('donut');
+  
+  // If admin belongs to a specific department (e.g. QA Team, Logistics), default to that department
+  const defaultDept = user?.department && user.department !== 'General' && user.department !== 'IT' ? user.department : (user?.department || 'All');
+  const [selectedDepartment, setSelectedDepartment] = useState(defaultDept);
+  const [priorityFilter, setPriorityFilter] = useState('All');
   const exportRef = useRef(null);
+
+  useEffect(() => {
+    if (user?.department && user.department !== 'General' && user.department !== 'IT') {
+      setSelectedDepartment(user.department);
+    }
+  }, [user?.department]);
 
   useEffect(() => {
     const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
     setCurrentDate(new Date().toLocaleDateString(undefined, options));
-    
-    fetchAnalytics();
   }, []);
+
+  useEffect(() => {
+    fetchAnalytics(selectedDepartment);
+  }, [selectedDepartment]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -67,11 +81,12 @@ const AdminDashboard = () => {
     dashboardService.exportReportPDF(analytics);
   };
 
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = async (dept = selectedDepartment) => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await dashboardService.getAnalytics();
+      const deptParam = !dept || dept === 'All' ? null : dept;
+      const data = await dashboardService.getAnalytics(deptParam);
       setAnalytics(data);
     } catch (err) {
       console.error('Error fetching analytics:', err);
@@ -154,6 +169,15 @@ const AdminDashboard = () => {
         }))
     : categoryData.filter(c => c.value > 0).map((c, i) => ({ ...c, color: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }));
 
+  // Available departments list from backend analytics or defaults
+  const availableDepartments = ['All', ...(analytics?.availableDepartments || ['QA Team', 'Logistics', 'Fulfillment', 'Returns', 'Service', 'General'])];
+
+  // Prioritized categorical problems for selected department
+  const allPrioritizedCategories = analytics?.prioritizedCategories || [];
+  const filteredPrioritizedCategories = priorityFilter === 'All'
+    ? allPrioritizedCategories
+    : allPrioritizedCategories.filter(c => c.priority?.toLowerCase() === priorityFilter.toLowerCase());
+
   const totalCatPredictions = activeCategoryList.reduce((sum, item) => sum + item.value, 0) || (analytics?.totalPredictions || 1);
 
   const CustomTooltip = ({ active, payload, label }) => {
@@ -189,8 +213,28 @@ const AdminDashboard = () => {
           </h1>
           <p className="text-[var(--text-muted)] mt-1">{currentDate}</p>
         </div>
-        <div className="flex items-center gap-3 relative">
-          <button onClick={fetchAnalytics} className="btn btn-secondary flex items-center gap-2 px-3 py-2 text-xs rounded-lg cursor-pointer">
+        <div className="flex flex-wrap items-center gap-3 relative">
+          {/* Department Filter Switcher */}
+          <div className="flex items-center gap-2 bg-[var(--bg-card,#1e293b)] px-3 py-1.5 rounded-lg border border-[var(--border-color,#334155)] shadow-xs">
+            <Building2 size={16} className="text-blue-400 flex-shrink-0" />
+            <label htmlFor="dept-select" className="text-xs font-medium text-[var(--text-muted)] hidden sm:inline">
+              Department:
+            </label>
+            <select
+              id="dept-select"
+              value={selectedDepartment}
+              onChange={(e) => setSelectedDepartment(e.target.value)}
+              className="bg-transparent text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer pr-2"
+            >
+              {availableDepartments.map((dept) => (
+                <option key={dept} value={dept} className="bg-[var(--bg-card,#1e293b)] text-[var(--text-primary)]">
+                  {dept === 'All' ? '🏢 All Departments' : dept}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button onClick={() => fetchAnalytics(selectedDepartment)} className="btn btn-secondary flex items-center gap-2 px-3 py-2 text-xs rounded-lg cursor-pointer">
             <Activity size={15} /> Refresh Analytics
           </button>
           
@@ -511,6 +555,111 @@ const AdminDashboard = () => {
               </div>
             </motion.div>
           </div>
+
+          {/* Categorical Problems by Priority for Department */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="glass rounded-xl p-6 border border-[var(--border-color)]"
+          >
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-4 border-b border-[var(--border-color)]">
+              <div>
+                <div className="flex items-center gap-2">
+                  <ShieldAlert size={20} className="text-amber-400" />
+                  <h3 className="text-lg font-bold text-[var(--text-primary)]">
+                    Categorical Problems by Priority {selectedDepartment !== 'All' ? `— ${selectedDepartment}` : '(All Departments)'}
+                  </h3>
+                </div>
+                <p className="text-xs text-[var(--text-muted)] mt-1">
+                  Categorized issues ordered strictly by urgency level (High → Medium → Low) for targeted department resolution.
+                </p>
+              </div>
+
+              {/* Priority Filter Tabs */}
+              <div className="flex items-center gap-1.5 bg-[var(--bg-tertiary,rgba(255,255,255,0.06))] p-1 rounded-lg border border-[var(--border-color)] text-xs">
+                {['All', 'High', 'Medium', 'Low'].map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => setPriorityFilter(p)}
+                    className={`px-3 py-1 font-semibold rounded-md transition-all cursor-pointer ${
+                      priorityFilter === p
+                        ? p === 'High'
+                          ? 'bg-red-500 text-white shadow-xs'
+                          : p === 'Medium'
+                          ? 'bg-amber-500 text-white shadow-xs'
+                          : p === 'Low'
+                          ? 'bg-emerald-500 text-white shadow-xs'
+                          : 'bg-blue-600 text-white shadow-xs'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {p} {p !== 'All' ? `(${allPrioritizedCategories.filter(c => c.priority?.toLowerCase() === p.toLowerCase()).length})` : `(${allPrioritizedCategories.length})`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredPrioritizedCategories.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredPrioritizedCategories.map((item, idx) => {
+                  const isHigh = item.priority?.toLowerCase() === 'high';
+                  const isMed = item.priority?.toLowerCase() === 'medium';
+                  const badgeStyle = isHigh
+                    ? 'bg-red-500/15 text-red-400 border-red-500/30'
+                    : isMed
+                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                    : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+                  
+                  const borderAccent = isHigh
+                    ? 'border-l-4 border-l-red-500'
+                    : isMed
+                    ? 'border-l-4 border-l-amber-500'
+                    : 'border-l-4 border-l-emerald-500';
+
+                  return (
+                    <div
+                      key={item.name + idx}
+                      className={`p-4 rounded-xl bg-[var(--bg-secondary,rgba(255,255,255,0.03))] border border-[var(--border-color)] ${borderAccent} hover:bg-[var(--bg-tertiary,rgba(255,255,255,0.06))] transition-all flex flex-col justify-between`}
+                    >
+                      <div>
+                        <div className="flex justify-between items-start gap-2 mb-2">
+                          <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${badgeStyle} flex items-center gap-1`}>
+                            <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                            {item.priority} Priority
+                          </span>
+                          <span className="text-[11px] font-mono text-[var(--text-muted)] bg-[var(--bg-tertiary,rgba(255,255,255,0.06))] px-2 py-0.5 rounded">
+                            {item.department || selectedDepartment}
+                          </span>
+                        </div>
+                        <h4 className="font-semibold text-sm text-[var(--text-primary)] mb-1">
+                          {item.name}
+                        </h4>
+                        <p className="text-xs text-[var(--text-muted)] line-clamp-2">
+                          {item.description || 'Department categorical problem tracking and automated routing.'}
+                        </p>
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-[var(--border-color)] flex items-center justify-between">
+                        <span className="text-xs text-[var(--text-muted)]">Logged Volume:</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold text-sm text-[var(--text-primary)]">
+                            {item.count || 0}
+                          </span>
+                          <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                            records
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-center py-8 text-[var(--text-muted)] text-sm">
+                No categorical issues found matching priority filter "{priorityFilter}" for {selectedDepartment}.
+              </div>
+            )}
+          </motion.div>
 
           {/* Bottom Section: Recent Activity / History */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

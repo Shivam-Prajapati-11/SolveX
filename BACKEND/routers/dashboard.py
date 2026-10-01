@@ -9,6 +9,7 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 def dashboard_stats(
     user_id: Optional[str] = Query(None, alias="userId"),
     user_id_alt: Optional[str] = Query(None, alias="user_id"),
+    department: Optional[str] = Query(None),
     db: DBWrapper = Depends(get_db)
 ):
     metrics = get_model_metrics()
@@ -35,25 +36,33 @@ def dashboard_stats(
             "modelAccuracyFormatted": metrics["accuracyFormatted"],
         }
 
-    total_row = db.execute("SELECT COUNT(*) as total FROM complaints").fetchone()
+    dept_clause = " WHERE LOWER(department) = LOWER(?)" if department else ""
+    dept_and_clause = " AND LOWER(department) = LOWER(?)" if department else ""
+    dept_params = (department,) if department else ()
+
+    total_row = db.execute(f"SELECT COUNT(*) as total FROM complaints{dept_clause}", dept_params).fetchone()
     total = (total_row["total"] if total_row else 0) or 0
     
-    pending_row = db.execute("SELECT COUNT(*) as pending FROM complaints WHERE LOWER(status) = 'pending'").fetchone()
+    pending_row = db.execute(f"SELECT COUNT(*) as pending FROM complaints WHERE LOWER(status) = 'pending'{dept_and_clause}", dept_params).fetchone()
     pending = (pending_row["pending"] if pending_row else 0) or 0
     
-    resolved_row = db.execute("SELECT COUNT(*) as resolved FROM complaints WHERE LOWER(status) = 'resolved'").fetchone()
+    resolved_row = db.execute(f"SELECT COUNT(*) as resolved FROM complaints WHERE LOWER(status) = 'resolved'{dept_and_clause}", dept_params).fetchone()
     resolved = (resolved_row["resolved"] if resolved_row else 0) or 0
     
-    in_prog_row = db.execute("SELECT COUNT(*) as in_prog FROM complaints WHERE LOWER(status) IN ('in progress', 'progress')").fetchone()
+    in_prog_row = db.execute(f"SELECT COUNT(*) as in_prog FROM complaints WHERE LOWER(status) IN ('in progress', 'progress'){dept_and_clause}", dept_params).fetchone()
     in_prog = (in_prog_row["in_prog"] if in_prog_row else 0) or 0
     
     # Query real users without artificial inflation
-    u_row = db.execute("SELECT COUNT(*) as u_count FROM users").fetchone()
+    if department:
+        u_row = db.execute("SELECT COUNT(*) as u_count FROM users WHERE LOWER(department) = LOWER(?)", (department,)).fetchone()
+    else:
+        u_row = db.execute("SELECT COUNT(*) as u_count FROM users").fetchone()
     real_users = (u_row["u_count"] if u_row else 0) or 0
     
     rate = round((resolved / total * 100), 1) if total > 0 else 88.5
     
     return {
+        "selectedDepartment": department,
         "total": total,
         "totalComplaints": total,
         "pending": pending,
@@ -72,11 +81,14 @@ def dashboard_stats(
     }
 
 @router.get("/monthly")
-def dashboard_monthly(db: DBWrapper = Depends(get_db)):
+def dashboard_monthly(department: Optional[str] = Query(None), db: DBWrapper = Depends(get_db)):
+    dept_clause = " WHERE LOWER(department) = LOWER(?)" if department else ""
+    dept_params = (department,) if department else ()
     # Group complaints by month if possible, otherwise provide structured monthly stats
     rows = db.execute(
-        "SELECT strftime('%m', created_at) as month_num, COUNT(*) as count "
-        "FROM complaints GROUP BY strftime('%m', created_at)"
+        f"SELECT strftime('%m', created_at) as month_num, COUNT(*) as count "
+        f"FROM complaints{dept_clause} GROUP BY strftime('%m', created_at)",
+        dept_params
     ).fetchall()
     month_names = {"01": "Jan", "02": "Feb", "03": "Mar", "04": "Apr", "05": "May", "06": "Jun",
                    "07": "Jul", "08": "Aug", "09": "Sep", "10": "Oct", "11": "Nov", "12": "Dec"}
@@ -91,12 +103,14 @@ def dashboard_monthly(db: DBWrapper = Depends(get_db)):
     ]
 
 @router.get("/category-distribution")
-def category_distribution(db: DBWrapper = Depends(get_db)):
-    rows = db.execute("SELECT category, COUNT(*) as count FROM complaints GROUP BY category").fetchall()
+def category_distribution(department: Optional[str] = Query(None), db: DBWrapper = Depends(get_db)):
+    dept_clause = " WHERE LOWER(department) = LOWER(?)" if department else ""
+    dept_params = (department,) if department else ()
+    rows = db.execute(f"SELECT category, COUNT(*) as count FROM complaints{dept_clause} GROUP BY category", dept_params).fetchall()
     if rows:
         return [{"category": r["category"], "count": r["count"]} for r in rows]
     # Fallback to predictions if complaints has no category rows
-    pred_rows = db.execute("SELECT category, COUNT(*) as count FROM predictions GROUP BY category").fetchall()
+    pred_rows = db.execute(f"SELECT category, COUNT(*) as count FROM predictions{dept_clause} GROUP BY category", dept_params).fetchall()
     if pred_rows:
         return [{"category": r["category"], "count": r["count"]} for r in pred_rows]
     return []

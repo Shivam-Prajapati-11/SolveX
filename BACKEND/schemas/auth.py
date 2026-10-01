@@ -5,6 +5,7 @@ class RegisterSchema(BaseModel):
     name: str
     email: str
     password: str
+    department: Optional[str] = "QA Team"
 
 class LoginSchema(BaseModel):
     email: str

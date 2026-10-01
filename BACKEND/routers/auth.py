@@ -35,13 +35,13 @@ def user_row_to_dict(row: dict) -> dict:
     }
 
 def get_current_user_from_token(authorization: Optional[str] = Header(None), db: DBWrapper = Depends(get_db)):
-    if not authorization:
-        row = db.execute("SELECT * FROM users LIMIT 1").fetchone()
-        if not row:
-            raise HTTPException(status_code=401, detail="Not authenticated")
-        return row
+    if not authorization or not authorization.strip():
+        raise HTTPException(status_code=401, detail="Not authenticated")
 
     token = authorization.replace("Bearer ", "").strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
     user_id = None
     if token.startswith("token_"):
         core = token[6:]
@@ -58,10 +58,7 @@ def get_current_user_from_token(authorization: Optional[str] = Header(None), db:
         if row:
             return row
 
-    row = db.execute("SELECT * FROM users LIMIT 1").fetchone()
-    if not row:
-        raise HTTPException(status_code=401, detail="User not found")
-    return row
+    raise HTTPException(status_code=401, detail="Invalid authentication token")
 
 @router.post("/register", response_model=AuthTokenResponse)
 def register(data: RegisterSchema, db: DBWrapper = Depends(get_db)):
@@ -71,10 +68,11 @@ def register(data: RegisterSchema, db: DBWrapper = Depends(get_db)):
 
     user_id = str(uuid.uuid4())
     pwd_hash = hash_password(data.password)
+    dept = data.department.strip() if getattr(data, "department", None) else "QA Team"
     
     db.execute(
-        "INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)",
-        (user_id, data.name.strip(), data.email.lower().strip(), pwd_hash, "user")
+        "INSERT INTO users (id, name, email, password_hash, role, department) VALUES (?, ?, ?, ?, ?, ?)",
+        (user_id, data.name.strip(), data.email.lower().strip(), pwd_hash, "user", dept)
     )
     db.commit()
 
@@ -106,6 +104,10 @@ def get_current_user(user: dict = Depends(get_current_user_from_token)):
     return {
         "user": user_row_to_dict(user)
     }
+
+@router.post("/logout")
+def logout():
+    return {"message": "Logged out successfully"}
 
 @router.post("/forgot-password")
 def forgot_password(data: ForgotPasswordSchema, db: DBWrapper = Depends(get_db)):

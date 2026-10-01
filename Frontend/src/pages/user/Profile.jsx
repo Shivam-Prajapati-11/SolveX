@@ -311,7 +311,7 @@ export default function Profile({ defaultTab }) {
 
   const handleLogout = () => {
     if (logout) logout();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const tabs = [
@@ -425,12 +425,17 @@ export default function Profile({ defaultTab }) {
                       onChange={handleProfileChange}
                       className="form-input w-full"
                     >
+                      <option value="QA Team">QA Team (Quality & Hardware)</option>
+                      <option value="Logistics">Logistics (Shipping & Packaging)</option>
+                      <option value="Fulfillment">Fulfillment (Orders & Variants)</option>
+                      <option value="Returns">Returns (Refunds & Exchanges)</option>
+                      <option value="Service">Service (Warranty & Repairs)</option>
+                      <option value="General">General Support</option>
                       <option value="IT">IT & Network</option>
                       <option value="HR">Human Resources</option>
                       <option value="Facilities">Facilities</option>
                       <option value="Finance">Finance</option>
                       <option value="Operations">Operations</option>
-                      <option value="Marketing">Marketing</option>
                     </select>
                   </div>
                 </div>

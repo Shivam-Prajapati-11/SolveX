@@ -300,17 +300,36 @@ def init_db():
         except Exception:
             pass
         
-        # Default admin user if not exists
-        check_sql = "SELECT * FROM users WHERE email = %s" if is_pg else "SELECT * FROM users WHERE email = ?"
-        cursor.execute(check_sql, ("admin@example.com",))
-        if not cursor.fetchone():
-            pwd_hash = hashlib.sha256("admin123".encode()).hexdigest()
-            insert_sql = (
-                "INSERT INTO users (id, name, email, password_hash, role) VALUES (%s, %s, %s, %s, %s)"
-                if is_pg else
-                "INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)"
-            )
-            cursor.execute(insert_sql, (str(uuid.uuid4()), "Admin User", "admin@example.com", pwd_hash, "admin"))
+        # Default admin and department admin accounts
+        default_admins = [
+            ("Admin User", "admin@example.com", "admin", "General"),
+            ("Sarah Admin", "admin@demo.com", "admin", "Operations"),
+            ("QA Admin", "admin.qa@example.com", "admin", "QA Team"),
+            ("Logistics Admin", "admin.logistics@example.com", "admin", "Logistics"),
+            ("Fulfillment Admin", "admin.fulfillment@example.com", "admin", "Fulfillment"),
+            ("Returns Admin", "admin.returns@example.com", "admin", "Returns"),
+            ("Service Admin", "admin.service@example.com", "admin", "Service"),
+            ("IT Support Admin", "admin.it@example.com", "admin", "IT Support"),
+        ]
+        admin_pwd_hash = hashlib.sha256("admin123".encode()).hexdigest()
+        for a_name, a_email, a_role, a_dept in default_admins:
+            check_sql = "SELECT id FROM users WHERE email = %s" if is_pg else "SELECT id FROM users WHERE email = ?"
+            cursor.execute(check_sql, (a_email,))
+            existing_user = cursor.fetchone()
+            if not existing_user:
+                insert_sql = (
+                    "INSERT INTO users (id, name, email, password_hash, role, department, status) VALUES (%s, %s, %s, %s, %s, %s, %s)"
+                    if is_pg else
+                    "INSERT INTO users (id, name, email, password_hash, role, department, status) VALUES (?, ?, ?, ?, ?, ?, ?)"
+                )
+                cursor.execute(insert_sql, (str(uuid.uuid4()), a_name, a_email, admin_pwd_hash, a_role, a_dept, "active"))
+            else:
+                update_sql = (
+                    "UPDATE users SET role = %s, department = %s WHERE email = %s"
+                    if is_pg else
+                    "UPDATE users SET role = ?, department = ? WHERE email = ?"
+                )
+                cursor.execute(update_sql, (a_role, a_dept, a_email))
 
         # Recalibrate any existing complaints with incorrect or default priorities
         try:

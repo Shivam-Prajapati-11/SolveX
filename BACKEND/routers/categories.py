@@ -1,6 +1,6 @@
 import uuid
 from typing import Optional
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 from pydantic import BaseModel
 from models.database import get_db, DBWrapper, DEFAULT_ML_CATEGORIES
 
@@ -13,10 +13,28 @@ class CategorySchema(BaseModel):
     department: Optional[str] = "General"
 
 @router.get("")
-def get_categories(db: DBWrapper = Depends(get_db)):
-    rows = db.execute("SELECT * FROM categories ORDER BY name ASC").fetchall()
+def get_categories(
+    department: Optional[str] = Query(None, description="Filter categories by department"),
+    db: DBWrapper = Depends(get_db)
+):
+    dept_clause = " WHERE LOWER(department) = LOWER(?)" if department else ""
+    dept_params = (department,) if department else ()
+
+    # Priority ordering: High (1) -> Medium (2) -> Low (3)
+    order_clause = """
+        ORDER BY 
+            CASE 
+                WHEN LOWER(priority) = 'high' THEN 1 
+                WHEN LOWER(priority) = 'medium' THEN 2 
+                ELSE 3 
+            END ASC,
+            name ASC
+    """
+    rows = db.execute(f"SELECT * FROM categories{dept_clause} {order_clause}", dept_params).fetchall()
     if not rows:
-        return DEFAULT_ML_CATEGORIES
+        cats = [c for c in DEFAULT_ML_CATEGORIES if not department or c.get("department", "").lower() == department.lower()]
+        prio_order = {"high": 1, "medium": 2, "low": 3}
+        return sorted(cats, key=lambda c: (prio_order.get(c.get("priority", "medium").lower(), 2), c.get("name", "")))
     return [{"id": r["id"], "name": r["name"], "description": r["description"], "priority": r["priority"], "department": r["department"]} for r in rows]
 
 @router.post("/sync")

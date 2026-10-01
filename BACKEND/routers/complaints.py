@@ -43,40 +43,53 @@ def get_complaints(
     status_filter: Optional[str] = Query(None, alias="status"),
     category: Optional[str] = Query(None),
     priority: Optional[str] = Query(None),
+    department: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
     user_id: Optional[str] = Query(None, alias="userId"),
     user_id_alt: Optional[str] = Query(None, alias="user_id"),
     db: DBWrapper = Depends(get_db)
 ):
-    query = "SELECT * FROM complaints WHERE 1=1"
+    query = """
+        SELECT c.*, u.name as user_name, u.email as user_email 
+        FROM complaints c 
+        LEFT JOIN users u ON c.user_id = u.id 
+        WHERE 1=1
+    """
     params = []
     
     target_user_id = user_id or user_id_alt
     if target_user_id:
-        query += " AND user_id = ?"
+        query += " AND c.user_id = ?"
         params.append(target_user_id)
 
     if status_filter:
-        query += " AND status = ?"
+        query += " AND c.status = ?"
         params.append(status_filter)
     if category:
-        query += " AND category = ?"
+        query += " AND c.category = ?"
         params.append(category)
     if priority:
-        query += " AND priority = ?"
+        query += " AND c.priority = ?"
         params.append(priority)
+    if department:
+        query += " AND LOWER(c.department) = LOWER(?)"
+        params.append(department)
     if search:
-        query += " AND (title LIKE ? OR description LIKE ?)"
+        query += " AND (c.title LIKE ? OR c.description LIKE ?)"
         params.extend([f"%{search}%", f"%{search}%"])
         
-    query += " ORDER BY created_at DESC"
+    query += " ORDER BY c.created_at DESC"
     rows = db.execute(query, tuple(params)).fetchall()
     
     result = []
     for r in rows:
+        user_display = r.get("user_name") or r.get("user_email") or r.get("user_id") or "Anonymous"
         result.append({
             "id": r["id"],
             "userId": r["user_id"],
+            "user": user_display,
+            "userName": r.get("user_name") or user_display,
+            "userEmail": r.get("user_email") or "",
             "title": r["title"],
             "description": r["description"],
             "category": r["category"],
@@ -85,7 +98,8 @@ def get_complaints(
             "department": r["department"],
             "status": r["status"],
             "assignedTo": r["assigned_to"],
-            "createdAt": str(r["created_at"])
+            "createdAt": str(r["created_at"]),
+            "date": str(r["created_at"])[:10] if r.get("created_at") else "N/A"
         })
     return result
 
@@ -167,7 +181,10 @@ def update_complaint(complaint_id: str, data: ComplaintUpdateSchema, db: DBWrapp
 
 @router.put("/{complaint_id}/status")
 def update_complaint_status(complaint_id: str, data: StatusUpdateSchema, db: DBWrapper = Depends(get_db)):
-    db.execute("UPDATE complaints SET status = ? WHERE id = ?", (data.status, complaint_id))
+    if data.assignedTo:
+        db.execute("UPDATE complaints SET status = ?, assigned_to = ? WHERE id = ?", (data.status, data.assignedTo, complaint_id))
+    else:
+        db.execute("UPDATE complaints SET status = ? WHERE id = ?", (data.status, complaint_id))
     db.commit()
     return {"message": "Status updated successfully", "id": complaint_id, "status": data.status}
 

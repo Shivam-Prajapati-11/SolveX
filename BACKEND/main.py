@@ -58,13 +58,14 @@ def root_predict_batch(req: BatchPredictionRequest):
     return {"predictions": results, "total": len(results), "flaggedForReviewCount": flagged_count}
 
 from models.database import get_db, DBWrapper
-from fastapi import Depends
+from typing import Optional
+from fastapi import Depends, Query
 
 @app.get("/analytics", tags=["analytics"])
 @app.get("/stats", tags=["analytics"])
-def root_analytics(db: DBWrapper = Depends(get_db)):
+def root_analytics(department: Optional[str] = Query(None), db: DBWrapper = Depends(get_db)):
     from routers.analytics import get_analytics
-    return get_analytics(db=db)
+    return get_analytics(department=department, db=db)
 
 # API Router under /api prefix
 api_router = APIRouter(prefix="/api")

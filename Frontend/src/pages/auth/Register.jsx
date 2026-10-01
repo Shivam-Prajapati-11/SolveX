@@ -33,14 +33,17 @@ const Register = () => {
   const onSubmit = async (data) => {
     setIsLoading(true);
     try {
-      await registerUser(data.name.trim(), data.email, data.password);
-      Swal.fire({
+      const authData = await registerUser(data.name.trim(), data.email, data.password, 'QA Team');
+      await Swal.fire({
         icon: 'success',
         title: 'Registration Successful',
         text: 'Welcome to SolveX!',
-        confirmButtonColor: '#4F46E5',
+        timer: 1500,
+        timerProgressBar: true,
+        showConfirmButton: false,
       });
-      navigate('/dashboard', { replace: true });
+      const targetPath = authData?.role === 'admin' ? '/admin' : '/dashboard';
+      navigate(targetPath, { replace: true });
     } catch (error) {
       Swal.fire({
         icon: 'error',

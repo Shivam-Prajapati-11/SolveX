@@ -5,6 +5,7 @@ import {
   BarChart3, Users, FolderKanban, FileText, Settings,
   MessageSquareWarning, Shield, Star
 } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
 
 const USER_NAV = [
   { icon: LayoutDashboard, label: 'Dashboard', to: '/dashboard' },
@@ -25,6 +26,7 @@ const ADMIN_NAV = [
 ]
 
 const Sidebar = ({ isOpen, role, onClose }) => {
+  const { user } = useAuth()
   const navItems = role === 'admin' ? ADMIN_NAV : USER_NAV
   const width = isOpen ? 232 : 60
 
@@ -92,8 +94,8 @@ const Sidebar = ({ isOpen, role, onClose }) => {
             style={{ background: 'var(--accent-light)' }}
           >
             <Shield size={11} style={{ color: 'var(--accent)' }} />
-            <span className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-              {role === 'admin' ? 'Administrator' : 'User'}
+            <span className="text-xs font-semibold truncate" style={{ color: 'var(--accent)' }}>
+              {role === 'admin' ? (user?.department && user.department !== 'General' ? `${user.department} Admin` : 'Administrator') : 'User'}
             </span>
           </div>
         </div>

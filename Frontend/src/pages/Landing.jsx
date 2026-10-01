@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { TESTIMONIALS, FAQ } from '../utils/mockData';
 import { dashboardService } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 /* ─── Animated counter ─────────────────────── */
 const Counter = ({ end, suffix = '' }) => {
@@ -48,6 +49,7 @@ const S = {
 const Nav = () => {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const { user } = useAuth();
   useEffect(() => {
     const f = () => setScrolled(window.scrollY > 20);
     window.addEventListener('scroll', f);
@@ -88,11 +90,33 @@ const Nav = () => {
 
         {/* CTA */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }} className="hide-mobile">
-          <Link to="/login" style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none', padding: '7px 14px', borderRadius: 9, transition: 'all 0.15s' }}
-            onMouseEnter={e => { e.target.style.background = 'var(--bg-hover)'; e.target.style.color = 'var(--text-1)'; }}
-            onMouseLeave={e => { e.target.style.background = 'transparent'; e.target.style.color = 'var(--text-2)'; }}
-          >Sign in</Link>
-          <Link to="/register" className="btn btn-primary" style={{ padding: '8px 18px', fontSize: '0.875rem' }}>Get Started</Link>
+          {user ? (
+            <>
+              <Link
+                to={user.role === 'admin' ? '/admin' : '/dashboard'}
+                className="btn btn-primary"
+                style={{ padding: '8px 18px', fontSize: '0.875rem' }}
+              >
+                {user.role === 'admin' ? 'Get Started' : 'Dashboard'}
+              </Link>
+              <Link
+                to="/login"
+                style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none', padding: '7px 14px', borderRadius: 9, transition: 'all 0.15s' }}
+                onMouseEnter={e => { e.target.style.background = 'var(--bg-hover)'; e.target.style.color = 'var(--text-1)'; }}
+                onMouseLeave={e => { e.target.style.background = 'transparent'; e.target.style.color = 'var(--text-2)'; }}
+              >
+                Sign in
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/login" style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none', padding: '7px 14px', borderRadius: 9, transition: 'all 0.15s' }}
+                onMouseEnter={e => { e.target.style.background = 'var(--bg-hover)'; e.target.style.color = 'var(--text-1)'; }}
+                onMouseLeave={e => { e.target.style.background = 'transparent'; e.target.style.color = 'var(--text-2)'; }}
+              >Sign in</Link>
+              <Link to="/register" className="btn btn-primary" style={{ padding: '8px 18px', fontSize: '0.875rem' }}>Get Started</Link>
+            </>
+          )}
         </div>
 
         {/* Mobile toggle */}
@@ -115,8 +139,31 @@ const Nav = () => {
               </a>
             ))}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
-              <Link to="/login" className="btn btn-secondary" style={{ justifyContent: 'center' }} onClick={() => setOpen(false)}>Sign in</Link>
-              <Link to="/register" className="btn btn-primary" style={{ justifyContent: 'center' }} onClick={() => setOpen(false)}>Get Started Free</Link>
+              {user ? (
+                <>
+                  <Link
+                    to={user.role === 'admin' ? '/admin' : '/dashboard'}
+                    className="btn btn-primary"
+                    style={{ justifyContent: 'center' }}
+                    onClick={() => setOpen(false)}
+                  >
+                    {user.role === 'admin' ? 'Go to Admin Panel' : 'Go to Dashboard'}
+                  </Link>
+                  <Link
+                    to="/login"
+                    className="btn btn-secondary"
+                    style={{ justifyContent: 'center' }}
+                    onClick={() => setOpen(false)}
+                  >
+                    Sign in to Another Account
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link to="/login" className="btn btn-secondary" style={{ justifyContent: 'center' }} onClick={() => setOpen(false)}>Sign in</Link>
+                  <Link to="/register" className="btn btn-primary" style={{ justifyContent: 'center' }} onClick={() => setOpen(false)}>Get Started Free</Link>
+                </>
+              )}
             </div>
           </motion.div>
         )}
