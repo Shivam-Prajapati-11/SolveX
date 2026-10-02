@@ -1,5 +1,5 @@
 {
-  "data_path": "D:\\Project-I\\ML\\data\\labeled_complaints_phase1.csv",
+  "data_path": "ML/data/labeled_complaints_phase1.csv",
   "n_rows": 10483,
   "n_train": 8386,
   "n_test": 2097,
@@ -29,7 +29,10 @@
     "Warranty/Service Issue",
     "Wrong Product"
   ],
-  "model_type": "FeatureUnion(word+char TF-IDF) + LinearSVC",
-  "pipeline_path": "D:\\Project-I\\ML\\models\\complaint_pipeline.joblib",
-  "label_encoder_path": "D:\\Project-I\\ML\\models\\label_encoder.joblib"
+  "model_type": "Pipeline(PreprocessTransformer -> TfidfVectorizer -> LightGBMClassifier(balanced))",
+  "accuracy": 0.9394,
+  "macro_f1": 0.8457,
+  "weighted_f1": 0.9369,
+  "pipeline_path": "ML/models/complaint_pipeline.joblib",
+  "label_encoder_path": "ML/models/label_encoder.joblib"
 }
