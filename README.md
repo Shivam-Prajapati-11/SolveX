@@ -1,48 +1,162 @@
-# AI-Powered Product Complaint Categorizer
+# AI/ML-Based Customer Complaint Classification & Automatic Department Routing System
 
-An end-to-end NLP system that automatically detects, classifies, prioritizes, and routes customer product complaints — built to help e-commerce support teams (Amazon, Flipkart, Meesho-style platforms) cut manual triage time and respond faster.
+An end-to-end NLP and Machine Learning system that automatically detects, classifies, prioritizes, and routes customer product complaints. Built on the Amazon Reviews (Electronics) dataset with **~83.6% model accuracy**, this system automates customer support triage by mapping incoming product reviews to exact complaint categories and routing them directly to responsible departments.
 
-> Built as a 6-week academic project simulating a real ML team workflow: data engineering → labeling → model training → API → dashboard.
-
----
-
-## Problem Statement
-
-E-commerce platforms receive thousands of customer reviews daily. Manually reading each one, identifying the issue, and routing it to the right department is slow and doesn't scale. This project automates that pipeline end-to-end.
-
-## Features
-
-- **Complaint detection** — filters genuine complaints from low-rating noise and irrelevant/mismatched reviews
-- **Multi-class categorization** — classifies complaints into 22 specific Phase 1 categories, from Battery Issue and Charging Issue to Warranty/Service Issue and Irrelevant or Unclear
-- **Priority prediction** — flags High/Medium/Low urgency per complaint
-- **Department routing** — maps each complaint category to the responsible team
-- **Analytics dashboard** — visualizes complaint trends by category, priority, and time
+> **Project Scope:** Built as an academic project simulating an industry-grade ML product workflow: data engineering → dataset labeling → ML model training & evaluation → FastAPI model serving → React department dashboard & e-commerce simulation.
 
 ---
 
-## Architecture
+## Project Overview & Purpose
+
+E-commerce platforms (Amazon, Flipkart, Meesho-style) receive thousands of customer reviews and support tickets daily. Manually reading each review, diagnosing the problem, and routing it to the appropriate department is slow, costly, and error-prone.
+
+This project implements an **AI/ML-based Customer Complaint Classification and Automatic Department Routing System**:
+1. **Customer submits a review or complaint** (e.g. after purchasing a product on the website).
+2. **ML Model predicts the specific complaint category** (e.g., Battery Issue, Defective Product, Wrong Product).
+3. **Backend automatically maps the category to the responsible department** (e.g., Technical Support, Order / Delivery Team).
+4. **Complaint ticket is stored in the database** with priority level and confidence score.
+5. **Complaint appears instantly in the relevant department dashboard** for staff action.
+
+---
+
+## System Workflows
+
+### 1. ML Data & Training Flow
+```
+Amazon Reviews (Electronics)
+          │
+          ▼
+Select & Filter Complaint Reviews (1★ & 2★ ratings, verified purchases)
+          │
+          ▼
+Data Preprocessing (Cleaning, Lowercasing, Tokenization, Stopwords)
+          │
+          ▼
+ML Model Training Pipeline (TF-IDF Vectorization + LinearSVC)
+          │
+          ▼
+Trained Model Artifacts (complaint_pipeline.joblib, label_encoder.joblib)
+          │
+          ▼
+Complaint Category Prediction (~83.6% accuracy on test set)
+```
+
+### 2. Real-Time Customer & Department Flow
+```
+Customer
+   │
+   ▼
+Purchase Product (Website)
+   │
+   ▼
+Submit Review / Complaint
+   │
+   ▼
+Website sends Review to Backend API
+   │
+   ▼
+ML Model predicts Complaint Category
+   │
+   ▼
+Backend maps Category to Department
+   │
+   ▼
+Complaint stored in Database
+   │
+   ▼
+Complaint appears for Relevant Department in Dashboard
+```
+
+---
+
+## Example Scenarios
+
+| Customer Review | ML Prediction | Priority | Routed Department |
+| :--- | :--- | :--- | :--- |
+| *"The battery drains very quickly and the phone gets heated."* | **Battery Issue** | High | **Technical Support** |
+| *"I ordered black headphones but received white headphones."* | **Wrong Product** | Medium | **Order / Delivery Team** |
+| *"The package was torn and damaged when it arrived."* | **Packaging Issue** | Medium | **Order / Delivery Team** |
+| *"Screen cracked upon opening box, completely shattered."* | **Physical Damage** | High | **Product Support** |
+| *"Device stopped working after two days, won't turn on."* | **Defective Product** | High | **Product Support** |
+| *"Never received package, courier marked delivered."* | **Delivery Issue** | Medium | **Order / Delivery Team** |
+| *"Box was missing the charging cable and manual."* | **Missing Item** | High | **Order / Delivery Team** |
+| *"Great product, works as expected."* | **Irrelevant or Unclear** | Low | **Customer Support** |
+
+---
+
+## Complaint Categories & Department Routing Matrix
+
+The ML model predicts the **Category**, while the backend maps that category to the **Department**. The ML model does not directly predict departments, keeping ML classification and organizational structure cleanly decoupled.
+
+The trained ML model recognizes **22 distinct complaint categories**:
+
+| # | Complaint Category | Priority | Responsible Department | Issue Description |
+|---|-------------------|----------|------------------------|-------------------|
+| 1 | **Battery Issue** | High | Technical Support | Rapid battery drain, overheating, charging retention |
+| 2 | **Charging Issue** | Medium | Technical Support | Charger failure, loose charging port, slow charging |
+| 3 | **Power Issue** | Medium | Technical Support | Won't turn on, unexpected shutdowns, power loss |
+| 4 | **Performance Issue** | Medium | Technical Support | Lagging, freezing, sluggish responsiveness |
+| 5 | **Connectivity Issue** | Medium | Technical Support | Bluetooth pairing failures, Wi-Fi drops, disconnection |
+| 6 | **Software Issue** | Medium | Technical Support | App crashes, firmware bugs, OS update issues |
+| 7 | **Display Issue** | Medium | Product Support | Dead pixels, screen flicker, display lines, backlight |
+| 8 | **Audio Issue** | Medium | Product Support | Muffled sound, microphone failure, speaker distortion |
+| 9 | **Physical Damage** | High | Product Support | Cracked screens, broken casing, shattered parts |
+| 10 | **Defective Product** | High | Product Support | Dead on arrival, hardware malfunction, hardware defect |
+| 11 | **Build Quality Issue** | Medium | Product Support | Creaking, loose buttons, flimsy construction |
+| 12 | **Product Quality Issue** | Medium | Product Support | Poor materials, cheap finish, general quality defect |
+| 13 | **Packaging Issue** | Medium | Order / Delivery Team | Damaged packaging, torn box, poor cushioning |
+| 14 | **Delivery Issue** | Medium | Order / Delivery Team | Late shipment, lost in transit, carrier failure |
+| 15 | **Wrong Product** | Medium | Order / Delivery Team | Incorrect model, wrong color variant, wrong item sent |
+| 16 | **Missing Item** | High | Order / Delivery Team | Missing accessories, cables, or components in package |
+| 17 | **Compatibility Issue** | Medium | Technical Support | Incompatible with OS, cables, or companion devices |
+| 18 | **Feature Issue** | Medium | Product Support | Specific advertised feature non-functional |
+| 19 | **Product Information Issue** | Medium | Customer Support | Inaccurate specifications, misleading product listing |
+| 20 | **Return/Refund Issue** | Medium | Customer Support | Refund request, return pickup delay, billing issue |
+| 21 | **Warranty/Service Issue** | Medium | Customer Support | Warranty claim, service center assistance |
+| 22 | **Irrelevant or Unclear** | Low | Customer Support | Unrelated text, positive feedback, vague reviews |
+
+---
+
+## System Architecture
 
 ```
-Amazon Reviews 2023 (Electronics)
-        │
-        ▼
-ML layer ─ Filter (1★/2★, verified, dedupe) → manual label
-        │    → Phase 1 labeling → preprocessing → TF-IDF → train Linear-SVM → evaluate
-        ▼
-Backend (FastAPI + SQLite)
-        │   /api/auth  /api/complaints  /api/dashboard
-        ▼
-React Frontend (user complaint form + admin analytics dashboard)
+┌─────────────────────────────────────────────────────────┐
+│                    Frontend Website                     │
+│  - E-Commerce Storefront (Browse, Purchase, Review)     │
+│  - User Complaint Portal                                │
+│  - Department Admin Analytics & Triage Dashboard        │
+└────────────────────────────┬────────────────────────────┘
+                             │ HTTP / JSON
+                             ▼
+┌─────────────────────────────────────────────────────────┐
+│                     FastAPI Backend                     │
+│  - /api/complaints/predict  (Real-time ML inference)    │
+│  - /api/complaints          (Create & route ticket)     │
+│  - /api/dashboard           (Department stats & charts) │
+│  - /api/auth                (Role & department access)  │
+│  - Category -> Department Routing Resolver              │
+└──────────────┬───────────────────────────┬──────────────┘
+               │                           │
+               ▼                           ▼
+┌──────────────────────────────┐ ┌────────────────────────┐
+│     ML Prediction Engine     │ │   Database (SQLite /   │
+│ - TF-IDF Vectorizer          │ │      PostgreSQL)       │
+│ - LinearSVC Pipeline         │ │ - Complaints & Tickets │
+│ - Confidence Estimator       │ │ - Category Mapping     │
+│ - Priority Heuristic Engine  │ │ - Users & Departments  │
+└──────────────────────────────┘ └────────────────────────┘
 ```
+
+---
 
 ## Tech Stack
 
-| Layer          | Tools |
-|----------------|-------|
-| Data & ML      | Python, pandas, scikit-learn (LinearSVC, TF-IDF, Pipeline), NLTK, matplotlib, seaborn, wordcloud, joblib |
-| Backend        | FastAPI, Pydantic, SQLite, uvicorn |
-| Frontend       | React (Vite), Tailwind CSS, Recharts, Axios, react-router-dom, framer-motion |
-| Dataset        | [Amazon Reviews 2023 — Electronics (McAuley Lab, Hugging Face)](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) |
+| Component | Technologies Used |
+| :--- | :--- |
+| **Data & ML** | Python, pandas, scikit-learn (LinearSVC, TF-IDF Vectorizer), NLTK, joblib, matplotlib, seaborn |
+| **Backend & API** | FastAPI, Pydantic, SQLite / PostgreSQL, Uvicorn |
+| **Frontend** | React (Vite), Tailwind CSS, Lucide Icons, Recharts, Axios, React Router |
+| **Dataset** | [Amazon Reviews 2023 — Electronics (McAuley Lab, Hugging Face)](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) |
 
 ---
 
@@ -50,35 +164,29 @@ React Frontend (user complaint form + admin analytics dashboard)
 
 ```
 SGP/
+├── ML/                          # Data engineering, training & model artifacts
+│   ├── data/                    # Raw, incoming, and labeled datasets (labeled_complaints_phase1.csv)
+│   ├── Notebooks/               # Jupyter notebooks (00_download, 01_filtering, 02_eda, 03_training)
+│   ├── src/                     # Preprocessing, prepare_dataset, train.py, evaluate.py
+│   ├── models/                  # Saved complaint_pipeline.joblib & label_encoder.joblib
+│   ├── outputs/                 # Evaluation metrics and reports
+│   └── deep_learning/           # DistilBERT fine-tuning and evaluation experiments
 │
-├── ML/                        # Data pipeline, EDA, model training
-│   ├── data/                  # raw/ + incoming/ + auto_labeled/ + labeled_complaints_phase1.csv
-│   ├── Notebooks/             # 00_download, 01_data_filtering, 02_eda, 03_model_training
-│   ├── src/                   # train, evaluate, auto_label_pipeline, preprocessing, audit_merge
-│   ├── models/                # classic LinearSVC pipeline + label encoder (.joblib)
-│   ├── outputs/               # evaluation reports and model metadata
-│   ├── deep_learning/         # DistilBERT fine-tune (train/eval scripts, saved model, eval output)
-│   └── labeling_guidelines.md
+├── BACKEND/                     # FastAPI backend application
+│   ├── main.py                  # Server entry point & CORS configuration
+│   ├── routers/                 # Endpoints: complaints, auth, dashboard, analytics, categories
+│   ├── models/                  # Database schema & default category-department seed
+│   ├── utils/                   # predictor.py (ML inference), preprocessing.py
+│   └── requirements.txt         # Python dependencies
 │
-├── BACKEND/                   # FastAPI service (single-file app)
-│   └── main.py                # auth, complaints, dashboard routes + SQLite schema
+├── Frontend/                    # React single-page application
+│   ├── src/pages/               # Customer review submission, department dashboards, admin pages
+│   ├── src/components/          # UI components, navigation, charts
+│   ├── src/services/            # Axios API client
+│   └── package.json             # Frontend dependencies
 │
-├── Frontend/                  # React dashboard
-│   ├── src/pages/             # Landing, auth, user pages, admin pages, error pages
-│   ├── src/components/        # Navbar, Sidebar, AIAssistantButton
-│   ├── src/context/           # Auth, Theme, Notification contexts
-│   ├── src/layouts/           # Public / User / Admin layouts
-│   ├── src/services/api.js    # Axios client (all API calls)
-│   └── src/routes/index.jsx   # protected + role-based routing
-│
-└── README.md
+└── README.md                    # Project documentation
 ```
-
-> ⚠️ **Note on `ML/src/preprocessing.py`**: it is kept dependency-light and
-> bundled into the training pipeline so the saved `complaint_pipeline.joblib`
-> is fully self-contained (preprocess → vectorize → classify). If you later wire
-> the model into the backend, this function must be copied there unchanged or
-> accuracy will silently degrade between training and serving.
 
 ---
 
@@ -87,145 +195,119 @@ SGP/
 ### Prerequisites
 - Python 3.10+
 - Node.js 18+
-- pip / npm
+- npm / pip
 
-### 1. Clone the repo
-```bash
-git clone https://github.com/<your-username>/complaint-categorizer.git
-cd complaint-categorizer
-```
-
-### 2. ML pipeline (data + model)
+### 1. ML Pipeline (Training & Evaluation)
 ```bash
 cd ML
 pip install -r requirements.txt
-# Create the Phase 1 labels and category distribution report
+
+# Prepare dataset and generate Phase 1 labels
 python src/prepare_dataset.py
-# Train + evaluate the 22-category Phase 1 categorizer
+
+# Train the LinearSVC classifier
 python src/train.py
+
+# Evaluate model metrics
 python src/evaluate.py
-# Optional: auto-label new CSV files dropped into ML/data/incoming/
-python src/auto_label_pipeline.py
-# Or keep checking that folder every 30 seconds
-python src/auto_label_pipeline.py --watch
-# Optional: verify auto-labels with the BERT model before merging them
-# python deep_learning/src/train_bert.py
-# python src/audit_merge.py
-# Classic notebooks for the full workflow:
-# Notebooks/00_download_dataset → 01_data_filtering → 02_eda → 03_model_training
 ```
 
-### 3. Backend (FastAPI)
+### 2. Backend (FastAPI Service)
 ```bash
 cd BACKEND
 pip install -r requirements.txt
 python -m uvicorn main:app --reload --port 5000
 ```
-API docs (Swagger UI) available at `http://localhost:5000/docs`
+- Swagger API Docs: `http://localhost:5000/docs`
+- Redoc Documentation: `http://localhost:5000/redoc`
 
-### 4. Frontend (React)
+### 3. Frontend (React Application)
 ```bash
 cd Frontend
 npm install
 npm run dev
 ```
-App available at `http://localhost:5173` (from root: `npm run dev:all` runs both)
+- Frontend application runs at: `http://localhost:5173`
 
 ---
 
 ## API Reference
 
-All routes are under the `/api` prefix; backend runs on port 5000 by default.
+### Complaints API — `/api/complaints/*`
 
-### Auth — `/api/auth/*`
-| Method | Route | Description |
-|--------|-------|-------------|
-| POST | `/api/auth/register` | Create account (password stored as SHA-256 hash) |
-| POST | `/api/auth/login` | Login, returns token + user |
-| GET  | `/api/auth/me` | Current user |
-| POST | `/api/auth/forgot-password` / `verify-otp` / `reset-password` | Password reset flow (demo stubs) |
-
-### Complaints — `/api/complaints/*`
-| Method | Route | Description |
-|--------|-------|-------------|
-| POST | `/api/complaints/predict` | Classify one complaint → category / confidence / priority / department |
-| POST | `/api/complaints` | Submit + auto-classify + store a complaint |
-| GET  | `/api/complaints` | List all complaints |
-| PUT  | `/api/complaints/{id}/status` | Update complaint status |
-
-Example `POST /api/complaints/predict`:
+#### 1. Real-Time Review Categorization
+`POST /api/complaints/predict`
 ```json
-Request:  { "text": "Battery drains within 2 hours of full charge" }
-Response: { "category": "Battery Issue", "confidence": 0.91,
-            "priority": "Medium", "department": "QA Team" }
+// Request
+{
+  "text": "The battery drains within 2 hours of full charge and gets very hot"
+}
+
+// Response
+{
+  "category": "Battery Issue",
+  "confidence": 0.91,
+  "priority": "High",
+  "department": "Technical Support",
+  "needsReview": false
+}
 ```
 
-### Dashboard — `/api/dashboard/*`
-| Route | Description |
-|-------|-------------|
-| GET `/api/dashboard/stats` | Total / pending / resolved complaints |
-| GET `/api/dashboard/monthly` | Monthly complaint trend for the chart |
+#### 2. Submit Complaint Ticket
+`POST /api/complaints`
+```json
+// Request
+{
+  "title": "Battery overheating",
+  "description": "The battery drains within 2 hours of full charge and gets very hot",
+  "customerName": "John Doe"
+}
 
-> ⚠️ **Transparency note:** the FastAPI backend classifies complaints with a
-> trained TF-IDF + LinearSVC model when compatible model artifacts are available.
-> The backend loads `ML/models/complaint_pipeline.joblib` and
-> `ML/models/label_encoder.joblib` at startup. If the artifacts are missing or
-> do not contain all 22 Phase 1 categories, it uses the 22-category rule-based
-> fallback classifier.
+// Response
+{
+  "id": "CMP-1042",
+  "category": "Battery Issue",
+  "priority": "High",
+  "department": "Technical Support",
+  "status": "Pending",
+  "confidence": 0.91
+}
+```
 
 ---
 
 ## Model Performance
 
-The current 22-category model was evaluated on a stratified 80/20 hold-out split:
+The current 22-category model was evaluated on a stratified 80/20 hold-out test set:
 
-| Metric | Value |
-|--------|-------|
-| Accuracy | 83.64% |
-| Macro-F1 | 0.6976 |
-| Test rows | 2,097 |
-
-Reproduce the report with:
-
-```bash
-python ML/src/evaluate.py
-```
-
-The `Power Issue` category has very few labeled examples, so its evaluation
-score is unstable. Additional reviewed examples should be added before relying
-on that category in production.
+| Metric | Score |
+| :--- | :--- |
+| **Accuracy** | **83.64%** |
+| **Macro-F1** | **0.6976** |
+| **Evaluated Test Samples** | 2,097 |
+| **Classification Model** | LinearSVC (TF-IDF Vectorizer with unigrams & bigrams) |
 
 ---
 
-## Dataset
+## Key Requirements & Design Principles
 
-- **Source:** [Amazon Reviews 2023](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) (McAuley Lab)
-- **Category used:** Electronics
-- **Filtering:** 1★–2★ ratings, verified purchases only, deduplicated
-- **Labeled subset:** Phase 1 labels use the 22-category taxonomy in `ML/data/labeled_complaints_phase1.csv`
-
----
-
-## Roadmap / Future Scope
-
-- [x] Transformer-based classification scripts (BERT fine-tuning and evaluation)
-- [ ] ML-based priority prediction (replacing current rule-based logic)
-- [ ] Active learning loop for continuous re-labeling
-- [ ] Fake/inconsistent review detection
-- [ ] Multi-language support (Hindi/regional complaint text)
+1. **Automatic Routing:** Reviews and complaints automatically route to departments without requiring manual categorization.
+2. **Decoupled Architecture:** The ML model predicts complaint categories based on semantic content; the backend manages department mappings and organizational rules.
+3. **Model Integrity:** Preserves the trained 22-class ML taxonomy and weights (`complaint_pipeline.joblib`).
+4. **End-to-End Visibility:** Every submitted complaint is auditable with its predicted category, confidence score, priority level, and assigned department.
 
 ---
 
 ## Team
 
 | Member | Role |
-|--------|------|
-| Shivam Prajapati | ML/Data — data pipeline, labeling, model training |
-| Vijay Prajapati | Backend — FastAPI, model serving, database |
-| Prince Patel | Frontend — React app, analytics dashboard |
+| :--- | :--- |
+| **Shivam Prajapati** | ML & Data Engineering — Data pipeline, labeling, model training & evaluation |
+| **Vijay Prajapati** | Backend Engineering — FastAPI, model serving, database & department routing |
+| **Prince Patel** | Frontend Engineering — React app, department dashboards & analytics |
 
 ---
 
 ## License
 
-This project was built for academic purposes as part of a Computer Engineering coursework project at CHARUSAT.
+Built for academic purposes as part of Computer Engineering coursework at CHARUSAT.
