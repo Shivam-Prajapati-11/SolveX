@@ -4,62 +4,62 @@ COMPLAINT CATEGORIZER - MODEL EVALUATION
 Data           : C:\Users\shiva\OneDrive\Documents\CSPIT(1)\SGP\ML\data\labeled_complaints_phase1.csv
 Model          : C:\Users\shiva\OneDrive\Documents\CSPIT(1)\SGP\ML\models\complaint_pipeline.joblib
 Test rows      : 2097
-Accuracy       : 0.8364
+Accuracy       : 0.9394
 
 Classification report (hold-out set):
                            precision    recall  f1-score   support
 
-              Audio Issue     0.8000    0.8060    0.8030       134
-            Battery Issue     0.7975    0.8873    0.8400        71
-      Build Quality Issue     0.7273    0.7273    0.7273        11
-           Charging Issue     0.9000    0.8390    0.8684       118
-      Compatibility Issue     0.5714    0.3750    0.4528        32
-       Connectivity Issue     0.6629    0.7375    0.6982        80
-        Defective Product     0.5327    0.6706    0.5938        85
-           Delivery Issue     0.8333    0.2941    0.4348        17
-            Display Issue     0.7101    0.8033    0.7538        61
-            Feature Issue     0.5833    0.5385    0.5600        13
-    Irrelevant or Unclear     0.8976    0.9315    0.9142       715
-             Missing Item     0.9130    0.7778    0.8400        27
-          Packaging Issue     0.7963    0.7963    0.7963        54
-        Performance Issue     0.6842    0.6190    0.6500        21
-          Physical Damage     0.9107    0.8095    0.8571       126
-              Power Issue     0.0000    0.0000    0.0000         5
-Product Information Issue     0.8367    0.7736    0.8039        53
-    Product Quality Issue     0.7500    0.9000    0.8182        10
-      Return/Refund Issue     0.9477    0.8835    0.9144       369
-           Software Issue     0.5714    0.7111    0.6337        45
-   Warranty/Service Issue     0.6923    0.7500    0.7200        36
-            Wrong Product     1.0000    0.5000    0.6667        14
+              Audio Issue     0.9699    0.9627    0.9663       134
+            Battery Issue     0.9595    1.0000    0.9793        71
+      Build Quality Issue     1.0000    0.6364    0.7778        11
+           Charging Issue     0.9750    0.9915    0.9832       118
+      Compatibility Issue     0.8750    0.4375    0.5833        32
+       Connectivity Issue     0.9277    0.9625    0.9448        80
+        Defective Product     0.7273    0.7529    0.7399        85
+           Delivery Issue     0.9286    0.7647    0.8387        17
+            Display Issue     0.9167    0.9016    0.9091        61
+            Feature Issue     0.7143    0.7692    0.7407        13
+    Irrelevant or Unclear     0.9291    0.9720    0.9501       715
+             Missing Item     0.9545    0.7778    0.8571        27
+          Packaging Issue     0.9630    0.9630    0.9630        54
+        Performance Issue     0.7895    0.7143    0.7500        21
+          Physical Damage     1.0000    0.9683    0.9839       126
+              Power Issue     0.5000    0.2000    0.2857         5
+Product Information Issue     0.9608    0.9245    0.9423        53
+    Product Quality Issue     0.8333    1.0000    0.9091        10
+      Return/Refund Issue     0.9866    1.0000    0.9933       369
+           Software Issue     0.9250    0.8222    0.8706        45
+   Warranty/Service Issue     1.0000    0.9444    0.9714        36
+            Wrong Product     0.8000    0.5714    0.6667        14
 
-                 accuracy                         0.8364      2097
-                macro avg     0.7327    0.6878    0.6976      2097
-             weighted avg     0.8414    0.8364    0.8356      2097
+                 accuracy                         0.9394      2097
+                macro avg     0.8925    0.8199    0.8457      2097
+             weighted avg     0.9387    0.9394    0.9369      2097
 
 
 Confusion matrix (rows = true, cols = predicted):
                      Audio Issue  Battery Issu  Build Qualit  Charging Iss  Compatibilit  Connectivity  Defective Pr  Delivery Iss  Display Issu  Feature Issu  Irrelevant o  Missing Item  Packaging Is  Performance   Physical Dam   Power Issue  Product Info  Product Qual  Return/Refun  Software Iss  Warranty/Ser  Wrong Produc
-     Audio Issue            108             1             0             0             2             6             5             0             1             0             4             0             2             0             0             0             1             0             1             3             0             0
-   Battery Issue              1            63             0             0             0             1             1             0             0             0             3             0             0             1             0             0             0             0             1             0             0             0
-Build Quality Is              0             0             8             0             0             0             1             0             0             0             1             0             0             0             0             0             0             1             0             0             0             0
-  Charging Issue              3             5             1            99             2             1             1             0             3             0             2             0             0             0             0             0             0             0             0             1             0             0
-Compatibility Is              0             0             0             3            12             2             2             0             3             0             8             0             0             0             0             0             0             0             0             2             0             0
-Connectivity Iss              0             0             0             1             0            59             4             1             0             1             6             0             0             1             0             0             0             0             0             7             0             0
-Defective Produc              0             0             0             0             0             2            57             0             0             0            23             0             0             0             0             0             1             1             1             0             0             0
-  Delivery Issue              0             1             0             0             0             1             1             5             0             0             1             1             2             0             2             0             2             0             0             1             0             0
-   Display Issue              2             0             0             0             0             1             3             0            49             1             4             0             0             0             0             0             0             0             0             1             0             0
-   Feature Issue              0             0             0             0             0             0             0             0             0             7             4             0             0             0             1             0             0             0             1             0             0             0
-Irrelevant or Un              4             0             0             0             1             4            27             0             2             0           666             0             1             0             3             1             2             0             2             1             1             0
-    Missing Item              0             0             0             0             0             0             0             0             0             1             1            21             1             0             0             0             1             0             2             0             0             0
- Packaging Issue              2             1             0             1             1             1             0             0             1             0             0             0            43             0             2             0             0             0             0             2             0             0
-Performance Issu              0             0             0             0             0             1             1             0             0             0             6             0             0            13             0             0             0             0             0             0             0             0
- Physical Damage              4             1             1             2             1             0             0             0             2             0             1             1             3             1           102             0             0             0             5             1             1             0
-     Power Issue              0             0             0             0             0             0             1             0             0             0             1             0             0             1             0             0             0             0             0             2             0             0
-Product Informat              1             1             0             1             0             1             0             0             1             1             4             0             1             0             0             0            41             0             1             0             0             0
-Product Quality               0             0             0             0             0             0             0             0             0             0             1             0             0             0             0             0             0             9             0             0             0             0
-Return/Refund Is              9             6             0             3             2             4             2             0             5             0             0             0             1             0             0             0             0             1           326             2             8             0
-  Software Issue              0             0             1             0             0             1             0             0             0             0             4             0             0             2             2             0             0             0             1            32             2             0
-Warranty/Service              1             0             0             0             0             2             0             0             2             1             2             0             0             0             0             0             0             0             0             1            27             0
-   Wrong Product              0             0             0             0             0             2             1             0             0             0             0             0             0             0             0             0             1             0             3             0             0             7
+     Audio Issue            129             0             0             0             1             1             0             0             0             0             0             0             0             1             0             1             0             0             0             1             0             0
+   Battery Issue              0            71             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0
+Build Quality Is              0             0             7             0             0             0             0             0             0             0             3             0             0             0             0             0             0             1             0             0             0             0
+  Charging Issue              0             1             0           117             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0
+Compatibility Is              0             0             0             2            14             2             4             0             3             1             5             0             0             0             0             0             0             0             0             1             0             0
+Connectivity Iss              0             0             0             0             0            77             1             0             0             1             0             0             0             0             0             0             0             0             0             1             0             0
+Defective Produc              0             0             0             0             0             0            64             0             0             0            19             0             0             0             0             0             0             1             0             0             0             1
+  Delivery Issue              0             1             0             0             0             2             0            13             0             0             0             0             1             0             0             0             0             0             0             0             0             0
+   Display Issue              1             0             0             0             0             0             1             0            55             0             4             0             0             0             0             0             0             0             0             0             0             0
+   Feature Issue              0             0             0             0             0             0             0             0             0            10             3             0             0             0             0             0             0             0             0             0             0             0
+Irrelevant or Un              0             0             0             0             1             0            18             0             0             0           695             1             0             0             0             0             0             0             0             0             0             0
+    Missing Item              1             0             0             0             0             0             0             0             0             0             3            21             1             0             0             0             1             0             0             0             0             0
+ Packaging Issue              0             0             0             1             0             0             0             0             1             0             0             0            52             0             0             0             0             0             0             0             0             0
+Performance Issu              0             0             0             0             0             0             0             0             0             0             6             0             0            15             0             0             0             0             0             0             0             0
+ Physical Damage              0             0             0             0             0             0             0             1             0             1             0             0             0             0           122             0             0             0             2             0             0             0
+     Power Issue              0             0             0             0             0             0             0             0             0             1             2             0             0             1             0             1             0             0             0             0             0             0
+Product Informat              0             1             0             0             0             0             0             0             1             0             1             0             0             0             0             0            49             0             0             0             0             1
+Product Quality               0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0            10             0             0             0             0
+Return/Refund Is              0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0             0           369             0             0             0
+  Software Issue              0             0             0             0             0             0             0             0             0             0             6             0             0             2             0             0             0             0             0            37             0             0
+Warranty/Service              1             0             0             0             0             0             0             0             0             0             1             0             0             0             0             0             0             0             0             0            34             0
+   Wrong Product              1             0             0             0             0             1             0             0             0             0             0             0             0             0             0             0             1             0             3             0             0             8
 
 ======================================================================
