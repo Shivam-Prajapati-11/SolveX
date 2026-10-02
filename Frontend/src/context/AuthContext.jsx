@@ -71,10 +71,10 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
-  const register = async (name, email, password) => {
+  const register = async (name, email, password, department = undefined) => {
     setLoading(true)
     try {
-      const data = await authService.register(name, email, password)
+      const data = await authService.register(name, email, password, department)
       const authData = { ...data.user, token: data.token }
       setUser(authData)
       localStorage.setItem('authUser', JSON.stringify(authData))
@@ -101,6 +101,15 @@ export const AuthProvider = ({ children }) => {
   const logout = useCallback(() => {
     setUser(null)
     localStorage.removeItem('authUser')
+    sessionStorage.clear()
+    try {
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
+          localStorage.removeItem(key)
+        }
+      })
+    } catch {}
+    authService.logout().catch(() => {})
   }, [])
 
   const updateProfile = async (updates) => {

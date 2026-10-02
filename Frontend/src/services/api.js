@@ -18,6 +18,9 @@ apiClient.interceptors.request.use(config => {
 apiClient.interceptors.response.use(
   response => response,
   error => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('authUser')
+    }
     // Enhanced error handling for network issues
     if (!error.response) {
       // Network error - no response from server
@@ -57,13 +60,13 @@ import { supabase, isSupabaseConfigured } from './supabaseClient'
 
 // ─── Auth Services ───────────────────────────────────────
 export const authService = {
-  register: async (name, email, password) => {
+  register: async (name, email, password, department = undefined) => {
     // 1. Direct Supabase Database Auth (if configured)
     if (isSupabaseConfigured()) {
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { name } },
+        options: { data: { name, department: department || null } },
       })
       if (authError) throw new Error(authError.message)
 
@@ -72,6 +75,7 @@ export const authService = {
         name: name.trim(),
         email: email.toLowerCase().trim(),
         role: 'user',
+        department: department || null,
       }
 
       try {
@@ -87,7 +91,9 @@ export const authService = {
     }
 
     // 2. Local Backend API Auth
-    const { data } = await apiClient.post('/auth/register', { name, email, password })
+    const payload = { name, email, password }
+    if (department) payload.department = department
+    const { data } = await apiClient.post('/auth/register', payload)
     return data
   },
 
@@ -163,6 +169,21 @@ export const authService = {
     return data.user
   },
 
+  logout: async () => {
+    try {
+      if (isSupabaseConfigured()) {
+        await supabase.auth.signOut()
+      }
+    } catch (e) {
+      console.warn('Supabase signOut error:', e)
+    }
+    try {
+      await apiClient.post('/auth/logout')
+    } catch (e) {
+      // Backend logout endpoint may fail or be unreachable, ignore
+    }
+  },
+
   forgotPassword: async (email) => {
     if (isSupabaseConfigured()) {
       const { error } = await supabase.auth.resetPasswordForEmail(email)
@@ -222,6 +243,7 @@ export const complaintService = {
     if (filters.status) params.set('status', filters.status)
     if (filters.category) params.set('category', filters.category)
     if (filters.priority) params.set('priority', filters.priority)
+    if (filters.department) params.set('department', filters.department)
     if (filters.search) params.set('search', filters.search)
     if (filters.sort) params.set('sort', filters.sort)
     if (filters.page) params.set('page', filters.page)
@@ -339,21 +361,27 @@ export const complaintService = {
 
 // ─── Dashboard Services ──────────────────────────────────
 export const dashboardService = {
-  getStats: async (userId) => {
-    const params = userId ? `?userId=${encodeURIComponent(userId)}` : ''
-    const { data } = await apiClient.get(`/dashboard/stats${params}`)
+  getStats: async (userId, department) => {
+    const params = new URLSearchParams()
+    if (userId) params.set('userId', userId)
+    if (department) params.set('department', department)
+    const query = params.toString()
+    const { data } = await apiClient.get(`/dashboard/stats${query ? `?${query}` : ''}`)
     return data
   },
-  getAnalytics: async () => {
-    const { data } = await apiClient.get('/analytics')
+  getAnalytics: async (department) => {
+    const params = department ? `?department=${encodeURIComponent(department)}` : ''
+    const { data } = await apiClient.get(`/analytics${params}`)
     return data
   },
-  getMonthlyData: async () => {
-    const { data } = await apiClient.get('/dashboard/monthly')
+  getMonthlyData: async (department) => {
+    const params = department ? `?department=${encodeURIComponent(department)}` : ''
+    const { data } = await apiClient.get(`/dashboard/monthly${params}`)
     return data
   },
-  getCategoryDistribution: async () => {
-    const { data } = await apiClient.get('/dashboard/category-distribution')
+  getCategoryDistribution: async (department) => {
+    const params = department ? `?department=${encodeURIComponent(department)}` : ''
+    const { data } = await apiClient.get(`/dashboard/category-distribution${params}`)
     return data
   },
   getEmployeePerformance: async () => {
@@ -530,8 +558,9 @@ export const dashboardService = {
 
 // ─── Category Services ───────────────────────────────────
 export const categoryService = {
-  getAll: async () => {
-    const { data } = await apiClient.get('/categories')
+  getAll: async (department) => {
+    const params = department ? `?department=${encodeURIComponent(department)}` : ''
+    const { data } = await apiClient.get(`/categories${params}`)
     return data
   },
   sync: async () => {
@@ -557,10 +586,30 @@ export const userService = {
   getAll: async (filters = {}) => {
     const params = new URLSearchParams()
     if (filters.search) params.set('search', filters.search)
-    if (filters.role) params.set('role', filters.role)
-    if (filters.status) params.set('status', filters.status)
+    if (filters.role && filters.role !== 'All') params.set('role', filters.role)
+    if (filters.department && filters.department !== 'All') params.set('department', filters.department)
+    if (filters.status && filters.status !== 'All') params.set('status', filters.status)
     const query = params.toString()
     const { data } = await apiClient.get(`/users${query ? `?${query}` : ''}`)
+    return data
+  },
+  create: async (userData) => {
+    if (isSupabaseConfigured()) {
+      const id = 'usr-' + Date.now()
+      const payload = {
+        id,
+        name: userData.name,
+        email: userData.email.toLowerCase().trim(),
+        role: (userData.role || 'admin').toLowerCase(),
+        department: userData.department || 'General',
+        phone: userData.phone || '',
+        status: 'active',
+        password_hash: '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9',
+      }
+      await supabase.from('users').insert([payload])
+      return { message: 'User created in database', user: payload }
+    }
+    const { data } = await apiClient.post('/users', userData)
     return data
   },
   updateStatus: async (id, status) => {
@@ -620,6 +669,7 @@ export const reportService = {
     const params = new URLSearchParams()
     if (filters.from) params.set('from', filters.from)
     if (filters.to) params.set('to', filters.to)
+    if (filters.department && filters.department !== 'All') params.set('department', filters.department)
     const query = params.toString()
     const { data } = await apiClient.get(`/reports/summary${query ? `?${query}` : ''}`)
     return data
@@ -628,6 +678,7 @@ export const reportService = {
     const params = new URLSearchParams()
     if (filters.from) params.set('from', filters.from)
     if (filters.to) params.set('to', filters.to)
+    if (filters.department && filters.department !== 'All') params.set('department', filters.department)
     const query = params.toString()
     const { data } = await apiClient.get(`/reports/monthly${query ? `?${query}` : ''}`)
     return data
@@ -636,6 +687,7 @@ export const reportService = {
     const params = new URLSearchParams()
     if (filters.from) params.set('from', filters.from)
     if (filters.to) params.set('to', filters.to)
+    if (filters.department && filters.department !== 'All') params.set('department', filters.department)
     const query = params.toString()
     const { data } = await apiClient.get(`/reports/categories${query ? `?${query}` : ''}`)
     return data
@@ -644,6 +696,7 @@ export const reportService = {
     const params = new URLSearchParams()
     if (filters.from) params.set('from', filters.from)
     if (filters.to) params.set('to', filters.to)
+    if (filters.department && filters.department !== 'All') params.set('department', filters.department)
     const query = params.toString()
     const { data } = await apiClient.get(`/reports/priorities${query ? `?${query}` : ''}`)
     return data
@@ -652,6 +705,7 @@ export const reportService = {
     const params = new URLSearchParams()
     if (filters.from) params.set('from', filters.from)
     if (filters.to) params.set('to', filters.to)
+    if (filters.department && filters.department !== 'All') params.set('department', filters.department)
     const query = params.toString()
     const { data } = await apiClient.get(`/reports/status${query ? `?${query}` : ''}`)
     return data

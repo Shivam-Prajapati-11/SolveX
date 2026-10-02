@@ -4,8 +4,9 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell
 } from 'recharts';
-import { Download, Printer, Calendar, FileText, RotateCcw } from 'lucide-react';
+import { Download, Printer, Calendar, FileText, RotateCcw, Building2 } from 'lucide-react';
 import { reportService, dashboardService } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 
 const PRIORITY_COLORS = {
   High: '#ef4444',
@@ -13,7 +14,30 @@ const PRIORITY_COLORS = {
   Low: '#10b981',
 };
 
+const DEPARTMENTS = [
+  'All',
+  'QA Team',
+  'Logistics',
+  'Fulfillment',
+  'Returns',
+  'Service',
+  'IT Support',
+  'Operations',
+  'General'
+];
+
 const Reports = () => {
+  const { user } = useAuth();
+  const isDepartmentScoped = Boolean(
+    user?.role === 'admin' &&
+    user?.department &&
+    user.department !== 'General' &&
+    user.department !== 'IT' &&
+    user.email !== 'admin@example.com'
+  );
+
+  const defaultDept = isDepartmentScoped ? user.department : (user?.department || 'All');
+  const [selectedDepartment, setSelectedDepartment] = useState(defaultDept);
   const [dateRange, setDateRange] = useState({ from: '', to: '' });
   const [summary, setSummary] = useState({ total: 0, resolved: 0, pending: 0, resolutionRate: '0%', inProgress: 0 });
   const [categoryData, setCategoryData] = useState([]);
@@ -26,15 +50,23 @@ const Reports = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    loadReports(dateRange);
-  }, [dateRange.from, dateRange.to]);
+    if (isDepartmentScoped) {
+      setSelectedDepartment(user.department);
+    }
+  }, [user?.department, isDepartmentScoped]);
 
-  const loadReports = async (range = dateRange) => {
+  useEffect(() => {
+    loadReports(dateRange, isDepartmentScoped ? user.department : selectedDepartment);
+  }, [dateRange.from, dateRange.to, selectedDepartment, isDepartmentScoped]);
+
+  const loadReports = async (range = dateRange, dept = selectedDepartment) => {
     setIsLoading(true);
     try {
       const filters = {};
       if (range.from) filters.from = range.from;
       if (range.to) filters.to = range.to;
+      const activeDept = isDepartmentScoped ? user.department : dept;
+      if (activeDept && activeDept !== 'All') filters.department = activeDept;
 
       const [sum, cats, prios, months] = await Promise.allSettled([
         reportService.getSummary(filters),
@@ -103,6 +135,35 @@ const Reports = () => {
         </div>
         
         <div className="flex flex-wrap gap-3 items-center bg-[var(--glass-bg)] p-2 rounded-lg border border-[var(--glass-border)]">
+          {/* Department Filter */}
+          {isDepartmentScoped ? (
+            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--bg-secondary)] rounded-md border border-blue-500/30">
+              <Building2 size={14} className="text-blue-400" />
+              <span className="text-xs font-semibold text-[var(--text-primary)]">{user.department}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 font-bold uppercase tracking-wider">
+                Restricted
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--bg-secondary)] rounded-md border border-[var(--border-color)]">
+              <Building2 size={14} className="text-blue-500" />
+              <select
+                value={selectedDepartment}
+                onChange={(e) => setSelectedDepartment(e.target.value)}
+                className="bg-transparent text-xs text-[var(--text-primary)] border-none outline-none cursor-pointer font-medium"
+                title="Filter by Department"
+              >
+                {DEPARTMENTS.map(d => (
+                  <option key={d} value={d} className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">
+                    {d === 'All' ? 'All Departments' : `${d}${user?.department === d ? ' (Mine)' : ''}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="w-px h-6 bg-[var(--border-color)] hidden sm:block"></div>
+
           <div className="flex items-center gap-2 px-2">
             <Calendar size={15} className="text-[var(--text-muted)]" />
             <input 

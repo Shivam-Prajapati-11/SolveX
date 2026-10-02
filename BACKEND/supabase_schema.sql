@@ -69,17 +69,21 @@ CREATE TABLE IF NOT EXISTS public.notifications (
 -- INITIAL DATA SEED
 -- =========================================================
 
--- Seed Default Admin User (Password: admin123)
-INSERT INTO public.users (id, name, email, password_hash, role, status)
-VALUES (
-    'usr-admin-001',
-    'Admin User',
-    'admin@example.com',
-    '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9',
-    'admin',
-    'active'
-)
-ON CONFLICT (email) DO NOTHING;
+-- Seed Default Department-Wise Admins (Password for all: admin123)
+INSERT INTO public.users (id, name, email, password_hash, role, department, status)
+VALUES 
+    ('usr-admin-gen', 'Admin User', 'admin@example.com', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'admin', 'General', 'active'),
+    ('usr-admin-ops', 'Sarah Admin', 'admin@demo.com', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'admin', 'Operations', 'active'),
+    ('usr-admin-qa', 'QA Admin', 'admin.qa@example.com', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'admin', 'QA Team', 'active'),
+    ('usr-admin-log', 'Logistics Admin', 'admin.logistics@example.com', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'admin', 'Logistics', 'active'),
+    ('usr-admin-ful', 'Fulfillment Admin', 'admin.fulfillment@example.com', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'admin', 'Fulfillment', 'active'),
+    ('usr-admin-ret', 'Returns Admin', 'admin.returns@example.com', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'admin', 'Returns', 'active'),
+    ('usr-admin-srv', 'Service Admin', 'admin.service@example.com', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'admin', 'Service', 'active'),
+    ('usr-admin-it', 'IT Support Admin', 'admin.it@example.com', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'admin', 'IT Support', 'active')
+ON CONFLICT (email) DO UPDATE SET
+    role = EXCLUDED.role,
+    department = EXCLUDED.department,
+    password_hash = EXCLUDED.password_hash;
 
 -- Seed Default Categories (Synchronized with 22 ML Categories)
 INSERT INTO public.categories (id, name, description, priority, department)

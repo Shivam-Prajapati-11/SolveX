@@ -1,14 +1,23 @@
 import json
+import uuid
 from typing import Optional, Any, Union
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 from pydantic import BaseModel
 from models.database import get_db, DBWrapper
-from routers.auth import get_current_user_from_token, user_row_to_dict, hash_password
+from routers.auth import get_current_user_from_token, get_optional_current_user, user_row_to_dict, hash_password
 
 router = APIRouter(prefix="/users", tags=["users"])
 
 class UserStatusSchema(BaseModel):
     status: str
+
+class CreateUserSchema(BaseModel):
+    name: str
+    email: str
+    password: Optional[str] = "admin123"
+    role: Optional[str] = "admin"
+    department: Optional[str] = None
+    phone: Optional[str] = ""
 
 class ProfileUpdateSchema(BaseModel):
     name: Optional[str] = None
@@ -27,7 +36,19 @@ class PasswordChangeSchema(BaseModel):
     newPassword: str
 
 @router.get("")
-def get_users(db: DBWrapper = Depends(get_db)):
+def get_users(
+    role: Optional[str] = Query(None),
+    department: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
+    db: DBWrapper = Depends(get_db)
+):
+    # Enforce strict department isolation for department-scoped admins
+    if current_user and current_user.get("role") == "admin":
+        user_dept = current_user.get("department")
+        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
+            department = user_dept
+
     # Calculate filed and resolved complaints per user dynamically
     user_stats = {}
     try:
@@ -47,7 +68,21 @@ def get_users(db: DBWrapper = Depends(get_db)):
     except Exception:
         pass
 
-    rows = db.execute("SELECT id, name, email, role, status, phone, department, created_at FROM users ORDER BY created_at DESC").fetchall()
+    where_clauses = []
+    params = []
+    if role and role.lower() != "all":
+        where_clauses.append("LOWER(role) = ?")
+        params.append(role.lower().strip())
+    if department and department.lower() != "all":
+        where_clauses.append("LOWER(department) = ?")
+        params.append(department.lower().strip())
+    if search and search.strip():
+        where_clauses.append("(LOWER(name) LIKE ? OR LOWER(email) LIKE ?)")
+        term = f"%{search.lower().strip()}%"
+        params.extend([term, term])
+
+    where_sql = f" WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+    rows = db.execute(f"SELECT id, name, email, role, status, phone, department, created_at FROM users{where_sql} ORDER BY created_at DESC", tuple(params)).fetchall()
     return [{
         "id": r["id"],
         "name": r["name"] or "User",
@@ -55,11 +90,60 @@ def get_users(db: DBWrapper = Depends(get_db)):
         "role": (r["role"] or "user").capitalize(),
         "status": (r["status"] or "active").capitalize(),
         "phone": r.get("phone") or "N/A",
-        "department": r.get("department") or "General",
+        "department": r.get("department") or ("General" if (r["role"] or "").lower() == "admin" else None),
         "filed": user_stats.get(str(r["id"]), {}).get("filed", 0),
         "resolved": user_stats.get(str(r["id"]), {}).get("resolved", 0),
         "createdAt": str(r["created_at"])
     } for r in rows]
+
+@router.post("")
+def create_user(
+    data: CreateUserSchema,
+    current_user: Optional[dict] = Depends(get_optional_current_user),
+    db: DBWrapper = Depends(get_db)
+):
+    # Removed automatic department assignment based on creator's department. Users will retain the department provided in the request or remain unset.
+
+    email_clean = data.email.lower().strip()
+    if not email_clean:
+        raise HTTPException(status_code=400, detail="Email is required")
+    if not data.name.strip():
+        raise HTTPException(status_code=400, detail="Name is required")
+
+    existing = db.execute("SELECT id FROM users WHERE LOWER(email) = ?", (email_clean,)).fetchone()
+    if existing:
+        raise HTTPException(status_code=400, detail="A user with this email address already exists")
+
+    user_id = str(uuid.uuid4())
+    password = data.password if data.password else "admin123"
+    pwd_hash = hash_password(password)
+    role = (data.role or "admin").lower().strip()
+    department = (data.department.strip() if data.department else ("General" if role == "admin" else None))
+    phone = (data.phone or "").strip()
+
+    db.execute(
+        "INSERT INTO users (id, name, email, password_hash, role, department, phone, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (user_id, data.name.strip(), email_clean, pwd_hash, role, department, phone, "active")
+    )
+    db.commit()
+
+    created_row = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    dept_label = f"{department} " if department else ""
+    return {
+        "message": f"Successfully created {dept_label}{role.capitalize()}",
+        "user": {
+            "id": created_row["id"],
+            "name": created_row["name"],
+            "email": created_row["email"],
+            "role": created_row["role"].capitalize(),
+            "status": "Active",
+            "phone": created_row.get("phone") or "N/A",
+            "department": created_row.get("department") or (None if role == "user" else "General"),
+            "filed": 0,
+            "resolved": 0,
+            "createdAt": str(created_row.get("created_at", ""))
+        }
+    }
 
 @router.put("/profile")
 def update_profile(
@@ -117,13 +201,45 @@ def change_password(
     return {"message": "Password updated successfully"}
 
 @router.put("/{user_id}/status")
-def update_user_status(user_id: str, data: UserStatusSchema, db: DBWrapper = Depends(get_db)):
+def update_user_status(
+    user_id: str, 
+    data: UserStatusSchema, 
+    current_user: Optional[dict] = Depends(get_optional_current_user),
+    db: DBWrapper = Depends(get_db)
+):
+    target = db.execute("SELECT id, department, email, role FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    if current_user and current_user.get("role") == "admin":
+        user_dept = current_user.get("department")
+        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
+            if (target.get("department") or "").lower() != user_dept.lower():
+                raise HTTPException(status_code=403, detail="Permission denied: Cannot modify status of users outside your department")
+
     db.execute("UPDATE users SET status = ? WHERE id = ?", (data.status, user_id))
     db.commit()
     return {"id": user_id, "status": data.status}
 
 @router.delete("/{user_id}")
-def delete_user(user_id: str, db: DBWrapper = Depends(get_db)):
+def delete_user(
+    user_id: str, 
+    current_user: Optional[dict] = Depends(get_optional_current_user),
+    db: DBWrapper = Depends(get_db)
+):
+    target = db.execute("SELECT id, department, email, role FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    if target.get("email") == "admin@example.com":
+        raise HTTPException(status_code=403, detail="Cannot delete root system administrator")
+
+    if current_user and current_user.get("role") == "admin":
+        user_dept = current_user.get("department")
+        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
+            if (target.get("department") or "").lower() != user_dept.lower():
+                raise HTTPException(status_code=403, detail="Permission denied: Cannot delete users outside your department")
+
     db.execute("DELETE FROM users WHERE id = ?", (user_id,))
     db.commit()
     return {"message": "User deleted", "id": user_id}

@@ -11,7 +11,7 @@ import {
 import {
   TrendingUp, Clock, CheckCircle, AlertCircle,
   Plus, ArrowRight, Activity, FileText,
-  ArrowUpRight, ArrowDownRight
+  ArrowUpRight, ArrowDownRight, Building2
 } from 'lucide-react'
 
 const AREA_COLORS  = ['#4F46E5', '#10B981']
@@ -96,18 +96,20 @@ const StatCard = ({ icon: Icon, label, value, trend, trendLabel, color, loading,
 /* ─── Main ──────────────────────────────────── */
 export default function Dashboard() {
   const { user } = useAuth()
+  const [loading, setLoading]     = useState(true)
   const [stats, setStats]         = useState(null)
   const [monthly, setMonthly]     = useState([])
   const [complaints, setComplaints] = useState([])
-  const [loading, setLoading]     = useState(true)
+
+  const userDepartment = user?.department || undefined
 
   useEffect(() => {
     const userIdentifier = user?.id || user?.email
     const load = async () => {
       try {
         const [s, m, c] = await Promise.all([
-          dashboardService.getStats(userIdentifier),
-          dashboardService.getMonthlyData(),
+          dashboardService.getStats(userIdentifier, userDepartment),
+          dashboardService.getMonthlyData(userDepartment),
           complaintService.getAll({ userId: userIdentifier, limit: 10 }),
         ])
         setStats(s)
@@ -124,7 +126,7 @@ export default function Dashboard() {
       }
     }
     load()
-  }, [user])
+  }, [user, userDepartment])
 
   const categoryData = stats?.categoryData || [
     { name:'Battery Issue', value:0 },
@@ -171,9 +173,17 @@ export default function Dashboard() {
           <p className="text-sm font-medium mb-0.5" style={{ color: 'var(--text-3)' }}>
             {getGreeting()} 👋
           </p>
-          <h1 className="text-2xl font-bold" style={{ color: 'var(--text-1)', letterSpacing: '-0.025em' }}>
-            {user?.name?.split(' ')[0]}'s Dashboard
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold" style={{ color: 'var(--text-1)', letterSpacing: '-0.025em' }}>
+              {(user?.name ? user.name.split(' ')[0] : 'User')}'s Dashboard
+            </h1>
+            {user?.role === 'admin' && user?.department && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
+                <Building2 size={12} />
+                {user.department}
+              </span>
+            )}
+          </div>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-3)' }}>
             {new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' })}
           </p>
@@ -341,7 +351,7 @@ export default function Dashboard() {
                     </td>
                     <td>
                       <span className="text-xs" style={{ color:'var(--text-3)' }}>
-                        {new Date(c.createdAt).toLocaleDateString()}
+                        {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : 'N/A'}
                       </span>
                     </td>
                     <td>

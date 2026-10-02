@@ -30,7 +30,7 @@ const Navbar = ({ onMenuToggle, onMobileMenuToggle, role }) => {
   const handleLogout = () => {
     setProfileOpen(false)
     logout()
-    navigate('/')
+    navigate('/login', { replace: true })
   }
 
   const initials = user?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U'
@@ -203,32 +203,48 @@ const Navbar = ({ onMenuToggle, onMobileMenuToggle, role }) => {
 
         {/* Profile menu */}
         <div className="relative">
-          <button
-            onClick={() => { setProfileOpen(p => !p); setNotifOpen(false) }}
-            className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg transition-colors"
-            style={{ background: profileOpen ? 'var(--bg-tertiary)' : 'transparent' }}
-            onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-tertiary)'}
-            onMouseLeave={e => !profileOpen && (e.currentTarget.style.background = 'transparent')}
-          >
-            {/* Avatar */}
-            <div
-              className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-              style={{ background: '#4F46E5', fontSize: '11px' }}
+          <div className="flex items-center gap-2">
+            {user?.department && user?.role === 'admin' && (
+              <span
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border shadow-xs"
+                style={{
+                  background: 'rgba(37, 99, 235, 0.12)',
+                  borderColor: 'rgba(37, 99, 235, 0.25)',
+                  color: '#2563EB',
+                }}
+              >
+                <Shield size={11} className="text-blue-500" />
+                {user.department} Admin
+              </span>
+            )}
+
+            <button
+              onClick={() => { setProfileOpen(p => !p); setNotifOpen(false) }}
+              className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg transition-colors cursor-pointer"
+              style={{ background: profileOpen ? 'var(--bg-tertiary)' : 'transparent' }}
+              onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-tertiary)'}
+              onMouseLeave={e => !profileOpen && (e.currentTarget.style.background = 'transparent')}
             >
-              {initials}
-            </div>
-            <div className="hidden md:block text-left">
-              <p className="text-sm font-semibold leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-                {user?.name?.split(' ')[0]}
-              </p>
-            </div>
-            <ChevronDown size={13} style={{ color: 'var(--text-muted)' }} />
-          </button>
+              {/* Avatar */}
+              <div
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+                style={{ background: '#4F46E5', fontSize: '11px' }}
+              >
+                {initials}
+              </div>
+              <div className="hidden md:block text-left">
+                <p className="text-sm font-semibold leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+                  {user?.name?.split(' ')[0]}
+                </p>
+              </div>
+              <ChevronDown size={13} style={{ color: 'var(--text-muted)' }} />
+            </button>
+          </div>
 
           <AnimatePresence>
             {profileOpen && (
               <motion.div
-                className="absolute right-0 top-11 w-52 rounded-xl border overflow-hidden z-50"
+                className="absolute right-0 top-11 w-56 rounded-xl border overflow-hidden z-50 shadow-xl"
                 style={{
                   background: 'var(--bg-secondary)',
                   borderColor: 'var(--border-color)',
@@ -251,6 +267,11 @@ const Navbar = ({ onMenuToggle, onMobileMenuToggle, role }) => {
                     <div className="min-w-0">
                       <p className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{user?.name}</p>
                       <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>{user?.email}</p>
+                      <div className="mt-1.5 flex items-center gap-1.5">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 border border-blue-500/20">
+                          {user?.role === 'admin' ? `${user?.department || 'System'} Admin` : 'User'}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>

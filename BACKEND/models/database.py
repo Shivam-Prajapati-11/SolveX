@@ -171,7 +171,7 @@ def init_db():
                 role {text_type} DEFAULT 'user',
                 status {text_type} DEFAULT 'active',
                 phone {text_type},
-                department {text_type} DEFAULT 'IT',
+                department {text_type},
                 two_factor_enabled INTEGER DEFAULT 0,
                 notification_prefs {text_type},
                 app_settings {text_type},
@@ -182,7 +182,7 @@ def init_db():
         # Add missing columns to users table if already created earlier
         user_columns = [
             ("phone", "TEXT", "VARCHAR(50)"),
-            ("department", "TEXT DEFAULT 'IT'", "VARCHAR(100) DEFAULT 'IT'"),
+            ("department", "TEXT", "VARCHAR(100)"),
             ("two_factor_enabled", "INTEGER DEFAULT 0", "INTEGER DEFAULT 0"),
             ("notification_prefs", "TEXT", "TEXT"),
             ("app_settings", "TEXT", "TEXT"),
@@ -198,6 +198,12 @@ def init_db():
                         cursor.execute(f"ALTER TABLE users ADD COLUMN {col_name} {sqlite_def}")
             except Exception:
                 pass
+
+        # Ensure regular users do not have any department assigned
+        try:
+            cursor.execute("UPDATE users SET department = NULL WHERE LOWER(role) = 'user' AND department IS NOT NULL")
+        except Exception:
+            pass
         
         # Complaints table
         cursor.execute(f"""
@@ -300,17 +306,36 @@ def init_db():
         except Exception:
             pass
         
-        # Default admin user if not exists
-        check_sql = "SELECT * FROM users WHERE email = %s" if is_pg else "SELECT * FROM users WHERE email = ?"
-        cursor.execute(check_sql, ("admin@example.com",))
-        if not cursor.fetchone():
-            pwd_hash = hashlib.sha256("admin123".encode()).hexdigest()
-            insert_sql = (
-                "INSERT INTO users (id, name, email, password_hash, role) VALUES (%s, %s, %s, %s, %s)"
-                if is_pg else
-                "INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)"
-            )
-            cursor.execute(insert_sql, (str(uuid.uuid4()), "Admin User", "admin@example.com", pwd_hash, "admin"))
+        # Default admin and department admin accounts
+        default_admins = [
+            ("Admin User", "admin@example.com", "admin", "General"),
+            ("Sarah Admin", "admin@demo.com", "admin", "Operations"),
+            ("QA Admin", "admin.qa@example.com", "admin", "QA Team"),
+            ("Logistics Admin", "admin.logistics@example.com", "admin", "Logistics"),
+            ("Fulfillment Admin", "admin.fulfillment@example.com", "admin", "Fulfillment"),
+            ("Returns Admin", "admin.returns@example.com", "admin", "Returns"),
+            ("Service Admin", "admin.service@example.com", "admin", "Service"),
+            ("IT Support Admin", "admin.it@example.com", "admin", "IT Support"),
+        ]
+        admin_pwd_hash = hashlib.sha256("admin123".encode()).hexdigest()
+        for a_name, a_email, a_role, a_dept in default_admins:
+            check_sql = "SELECT id FROM users WHERE email = %s" if is_pg else "SELECT id FROM users WHERE email = ?"
+            cursor.execute(check_sql, (a_email,))
+            existing_user = cursor.fetchone()
+            if not existing_user:
+                insert_sql = (
+                    "INSERT INTO users (id, name, email, password_hash, role, department, status) VALUES (%s, %s, %s, %s, %s, %s, %s)"
+                    if is_pg else
+                    "INSERT INTO users (id, name, email, password_hash, role, department, status) VALUES (?, ?, ?, ?, ?, ?, ?)"
+                )
+                cursor.execute(insert_sql, (str(uuid.uuid4()), a_name, a_email, admin_pwd_hash, a_role, a_dept, "active"))
+            else:
+                update_sql = (
+                    "UPDATE users SET role = %s, department = %s, password_hash = %s WHERE email = %s"
+                    if is_pg else
+                    "UPDATE users SET role = ?, department = ?, password_hash = ? WHERE email = ?"
+                )
+                cursor.execute(update_sql, (a_role, a_dept, admin_pwd_hash, a_email))
 
         # Recalibrate any existing complaints with incorrect or default priorities
         try:

@@ -1,18 +1,52 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../../context/AuthContext';
-import { Eye, EyeOff, Mail, Lock, Loader2, Info, MessageSquareWarning, CheckCircle, ArrowLeft, Star } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, Unlock, Key, Loader2, Info, MessageSquareWarning, CheckCircle, ArrowLeft, Star } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { dashboardService } from '../../services/api';
 
 const Login = () => {
-  const { register, handleSubmit, formState: { errors } } = useForm();
+  const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  // Cheatsheet state (opens when password is known: admin123)
+  const [isCheatsheetUnlocked, setIsCheatsheetUnlocked] = useState(false);
+  const [isPromptingPassword, setIsPromptingPassword] = useState(false);
+  const [cheatsheetPassInput, setCheatsheetPassInput] = useState('');
+  const [cheatsheetError, setCheatsheetError] = useState('');
+  const [justApplied, setJustApplied] = useState('');
+
+  // Auto-open cheatsheet if user types the known demo password into the login form
+  const watchedPassword = watch('password');
+  useEffect(() => {
+    if (watchedPassword === 'admin123' && !isCheatsheetUnlocked) {
+      setIsCheatsheetUnlocked(true);
+    }
+  }, [watchedPassword, isCheatsheetUnlocked]);
+
+  const handleUnlockCheatsheet = (e) => {
+    if (e) e.preventDefault();
+    const normalized = cheatsheetPassInput.trim();
+    if (normalized === 'admin123' || normalized.toLowerCase() === 'admin') {
+      setIsCheatsheetUnlocked(true);
+      setIsPromptingPassword(false);
+      setCheatsheetError('');
+    } else {
+      setCheatsheetError('Incorrect password. Access denied.');
+    }
+  };
+
+  const applyCredentials = (email, password, roleName) => {
+    setValue('email', email, { shouldValidate: true });
+    setValue('password', password, { shouldValidate: true });
+    setJustApplied(roleName);
+    setTimeout(() => setJustApplied(''), 2000);
+  };
 
   const onSubmit = async (data) => {
     setIsLoading(true);
@@ -155,22 +189,205 @@ const Login = () => {
             Sign in to your account to continue
           </p>
 
-          {/* Demo credentials */}
-          {/* <div
-            className="mb-5 p-3.5 rounded-xl text-sm"
-            style={{ background: 'var(--accent-light)', border: '1px solid var(--accent-border)' }}
-          >
-            <div className="flex items-center gap-2 mb-1.5">
-              <Info size={13} style={{ color: 'var(--accent)', flexShrink: 0 }} />
-              <span className="font-semibold text-xs" style={{ color: 'var(--accent)' }}>Demo credentials</span>
-            </div>
-            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              <span className="font-mono">user@demo.com</span> / <span className="font-mono">password123</span>
-            </p>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-              <span className="font-mono">admin@demo.com</span> / <span className="font-mono">admin123</span>
-            </p>
-          </div> */}
+          {/* Demo Credentials Cheatsheet (Password Protected) */}
+          <div className="mb-5">
+            <AnimatePresence mode="wait">
+              {!isCheatsheetUnlocked ? (
+                !isPromptingPassword ? (
+                  /* Compact Locked Trigger */
+                  <motion.div
+                    key="locked-bar"
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    className="p-2.5 rounded-xl text-xs flex items-center justify-between border transition-all"
+                    style={{
+                      background: 'var(--bg-card)',
+                      borderColor: 'var(--border)',
+                    }}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                        style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+                      >
+                        <Key size={14} />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1.5 font-semibold text-[11px]" style={{ color: 'var(--text-primary)' }}>
+                          <span>Demo Accounts Cheatsheet</span>
+                        </div>
+                        <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                          Protected · Authorized access only
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsPromptingPassword(true);
+                        setCheatsheetError('');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
+                      style={{
+                        background: 'var(--accent-light)',
+                        color: 'var(--accent)',
+                        border: '1px solid var(--accent-border)',
+                      }}
+                    >
+                      <Lock size={12} />
+                      <span>Unlock</span>
+                    </button>
+                  </motion.div>
+                ) : (
+                  /* Password Prompt Box */
+                  <motion.form
+                    key="prompt-box"
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    onSubmit={handleUnlockCheatsheet}
+                    className="p-3 rounded-xl border text-xs space-y-2.5"
+                    style={{
+                      background: 'var(--bg-card)',
+                      borderColor: 'var(--accent-border)',
+                      boxShadow: 'var(--shadow-sm)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 font-semibold text-[11px]" style={{ color: 'var(--text-primary)' }}>
+                        <Lock size={13} style={{ color: 'var(--accent)' }} />
+                        <span>Enter Password to Open Cheatsheet</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsPromptingPassword(false);
+                          setCheatsheetError('');
+                          setCheatsheetPassInput('');
+                        }}
+                        className="text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="password"
+                        autoFocus
+                        value={cheatsheetPassInput}
+                        onChange={(e) => {
+                          setCheatsheetPassInput(e.target.value);
+                          setCheatsheetError('');
+                        }}
+                        placeholder="Enter password..."
+                        className="form-input text-xs flex-1 px-3 py-1.5 rounded-lg"
+                        style={{ height: '34px' }}
+                      />
+                      <button
+                        type="submit"
+                        className="btn btn-primary text-xs px-3 rounded-lg font-semibold flex items-center gap-1"
+                        style={{ height: '34px' }}
+                      >
+                        <Unlock size={12} />
+                        <span>Open</span>
+                      </button>
+                    </div>
+
+                    {cheatsheetError && (
+                      <p className="text-[10px] text-red-500 font-medium">{cheatsheetError}</p>
+                    )}
+                  </motion.form>
+                )
+              ) : (
+                /* Unlocked Cheatsheet View */
+                <motion.div
+                  key="unlocked-cheatsheet"
+                  initial={{ opacity: 0, scale: 0.98, y: -4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.98, y: -4 }}
+                  className="p-3.5 rounded-xl text-xs space-y-2"
+                  style={{ background: 'var(--accent-light)', border: '1px solid var(--accent-border)' }}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 font-semibold text-[var(--accent)]">
+                      <Unlock size={14} className="flex-shrink-0 text-emerald-500" />
+                      <span>Quick Login & Demo Cheatsheet</span>
+                      <span className="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                        Open
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCheatsheetUnlocked(false);
+                          setIsPromptingPassword(false);
+                          setCheatsheetPassInput('');
+                        }}
+                        className="p-1 rounded text-[var(--text-muted)] hover:text-red-500 hover:bg-[var(--bg-card)] transition-colors flex items-center gap-1"
+                        title="Lock and hide cheatsheet"
+                      >
+                        <Lock size={12} />
+                        <span className="text-[10px]">Lock</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {justApplied && (
+                    <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                      <CheckCircle size={11} />
+                      <span>Filled credentials for {justApplied}!</span>
+                    </div>
+                  )}
+
+                  <div className="max-h-56 overflow-y-auto pr-1 space-y-1.5 custom-scrollbar pt-1">
+                    <p className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1">
+                      Department-Wise Admins (Pass: <code className="text-indigo-400 font-mono">admin123</code>)
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {[
+                        { name: 'QA Team Admin', email: 'admin.qa@example.com', dept: 'QA Team' },
+                        { name: 'Logistics Admin', email: 'admin.logistics@example.com', dept: 'Logistics' },
+                        { name: 'Fulfillment Admin', email: 'admin.fulfillment@example.com', dept: 'Fulfillment' },
+                        { name: 'Returns Admin', email: 'admin.returns@example.com', dept: 'Returns' },
+                        { name: 'Service Admin', email: 'admin.service@example.com', dept: 'Service' },
+                        { name: 'IT Support Admin', email: 'admin.it@example.com', dept: 'IT Support' },
+                        { name: 'Operations Admin', email: 'admin@demo.com', dept: 'Operations' },
+                        { name: 'System Admin', email: 'admin@example.com', dept: 'General' },
+                      ].map((adm) => (
+                        <button
+                          key={adm.email}
+                          type="button"
+                          onClick={() => applyCredentials(adm.email, 'admin123', adm.name)}
+                          className="text-left px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border)] hover:border-indigo-500 transition-colors group"
+                        >
+                          <div className="font-bold text-[11px] text-[var(--text-primary)] group-hover:text-indigo-400 truncate">{adm.name}</div>
+                          <div className="text-[9px] text-[var(--text-muted)] truncate">{adm.email}</div>
+                          <span className="inline-block text-[8px] px-1 rounded bg-blue-500/10 text-blue-400 mt-0.5">{adm.dept}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="pt-1.5 border-t border-[var(--border)] mt-2">
+                      <button
+                        type="button"
+                        onClick={() => applyCredentials('abc@demo.com', 'password123', 'Standard User')}
+                        className="w-full text-left px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border)] hover:border-indigo-500 transition-colors group flex items-center justify-between"
+                      >
+                        <div>
+                          <div className="font-bold text-[11px] text-[var(--text-primary)] group-hover:text-indigo-400">Standard User</div>
+                          <div className="text-[9px] text-[var(--text-muted)]">abc@demo.com (pass: password123)</div>
+                        </div>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-medium">User</span>
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {/* Email */}
