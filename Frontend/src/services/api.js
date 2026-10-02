@@ -136,6 +136,65 @@ export const authService = {
     return data
   },
 
+  socialLogin: async (provider, email, name, avatar) => {
+    // 1. Direct Supabase OAuth if available and configured
+    if (isSupabaseConfigured()) {
+      try {
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: provider.toLowerCase(),
+          options: {
+            redirectTo: window.location.origin + '/dashboard',
+          },
+        })
+        if (error) throw error
+        return data
+      } catch (err) {
+        console.warn('Supabase OAuth attempt failed, falling back to backend:', err)
+      }
+    }
+
+    // 2. Local Backend API Social Login
+    const { data } = await apiClient.post('/auth/social-login', {
+      provider,
+      email,
+      name,
+      avatar,
+    })
+    return data
+  },
+
+  getOAuthStatus: async () => {
+    const { data } = await apiClient.get('/auth/oauth/status')
+    return data
+  },
+
+  getOAuthUrl: async (provider) => {
+    const { data } = await apiClient.get(`/auth/oauth/${provider}/url`)
+    return data
+  },
+
+  configureOAuth: async (provider, clientId, clientSecret) => {
+    const { data } = await apiClient.post('/auth/oauth/configure', {
+      provider,
+      clientId,
+      clientSecret,
+    })
+    return data
+  },
+
+  handleOAuthCallback: async (provider, code, redirectUri) => {
+    const { data } = await apiClient.post(`/auth/oauth/${provider}/callback`, {
+      code,
+      redirect_uri: redirectUri || `${window.location.origin}/auth/callback?provider=${provider}`,
+    })
+    return data
+  },
+
+  googleCredentialLogin: async (credential) => {
+    const { data } = await apiClient.post('/auth/oauth/google/credential', { credential })
+    return data
+  },
+
   me: async () => {
     if (isSupabaseConfigured()) {
       const { data: { user } } = await supabase.auth.getUser()

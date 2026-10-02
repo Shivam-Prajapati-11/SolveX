@@ -188,7 +188,28 @@ def update_complaint(complaint_id: str, data: ComplaintUpdateSchema, db: DBWrapp
     return {"message": "Complaint updated successfully", "id": complaint_id}
 
 @router.put("/{complaint_id}/status")
-def update_complaint_status(complaint_id: str, data: StatusUpdateSchema, db: DBWrapper = Depends(get_db)):
+def update_complaint_status(
+    complaint_id: str,
+    data: StatusUpdateSchema,
+    current_user: Optional[dict] = Depends(get_optional_current_user),
+    db: DBWrapper = Depends(get_db)
+):
+    # Allow any authenticated admin (including department-scoped admins)
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Authentication required to update complaint status")
+    if current_user.get("role", "").lower() != "admin":
+        raise HTTPException(status_code=403, detail="Only admin accounts can update complaint status")
+
+    # Department-scoped admins can only update complaints in their department
+    complaint = db.execute("SELECT * FROM complaints WHERE id = ?", (complaint_id,)).fetchone()
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+
+    user_dept = current_user.get("department")
+    if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
+        if (complaint["department"] or "").lower() != user_dept.lower():
+            raise HTTPException(status_code=403, detail="You can only update complaints in your department")
+
     if data.assignedTo:
         db.execute("UPDATE complaints SET status = ?, assigned_to = ? WHERE id = ?", (data.status, data.assignedTo, complaint_id))
     else:

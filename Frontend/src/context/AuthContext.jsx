@@ -127,8 +127,33 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
+  const socialLogin = async (provider, email, name, avatar) => {
+    setLoading(true)
+    try {
+      const data = await authService.socialLogin(provider, email, name, avatar)
+      if (data?.user && data?.token) {
+        const authData = { ...data.user, token: data.token }
+        setUser(authData)
+        localStorage.setItem('authUser', JSON.stringify(authData))
+        return authData
+      }
+      return data
+    } catch (error) {
+      let errorMsg = error.response?.data?.detail
+        || error.response?.data?.message
+        || error.message
+        || 'Social sign-in failed'
+      const err = new Error(errorMsg)
+      err.code = error.code
+      err.status = error.response?.status
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, updateProfile }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateProfile, socialLogin }}>
       {children}
     </AuthContext.Provider>
   )

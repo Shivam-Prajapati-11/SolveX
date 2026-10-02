@@ -37,3 +37,22 @@ class UserResponse(BaseModel):
 class AuthTokenResponse(BaseModel):
     token: str
     user: UserResponse
+
+class SocialLoginSchema(BaseModel):
+    provider: str
+    email: str
+    name: Optional[str] = None
+    avatar: Optional[str] = None
+    social_id: Optional[str] = None
+
+class OAuthCallbackSchema(BaseModel):
+    code: str
+    redirect_uri: Optional[str] = None
+
+class OAuthConfigSchema(BaseModel):
+    provider: str
+    clientId: str
+    clientSecret: Optional[str] = ""
+
+class GoogleIdTokenSchema(BaseModel):
+    credential: str

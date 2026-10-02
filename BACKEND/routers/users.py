@@ -14,7 +14,7 @@ class UserStatusSchema(BaseModel):
 class CreateUserSchema(BaseModel):
     name: str
     email: str
-    password: Optional[str] = "admin123"
+    password: Optional[str] = None
     role: Optional[str] = "admin"
     department: Optional[str] = None
     phone: Optional[str] = ""
@@ -115,11 +115,23 @@ def create_user(
         raise HTTPException(status_code=400, detail="A user with this email address already exists")
 
     user_id = str(uuid.uuid4())
-    password = data.password if data.password else "admin123"
-    pwd_hash = hash_password(password)
     role = (data.role or "admin").lower().strip()
     department = (data.department.strip() if data.department else ("General" if role == "admin" else None))
     phone = (data.phone or "").strip()
+
+    # Department-specific default passwords (used only when no password is provided)
+    DEPT_PASSWORDS = {
+        'QA Team':    'qateampass123',
+        'Logistics':  'logisticspass123',
+        'Fulfillment':'fulfillmentpass123',
+        'Returns':    'returnspass123',
+        'Service':    'servicepass123',
+        'IT Support': 'itsupportpass123',
+        'Operations': 'operationspass123',
+        'General':    'generalpass123',
+    }
+    password = data.password if data.password else DEPT_PASSWORDS.get(department, 'generalpass123')
+    pwd_hash = hash_password(password)
 
     db.execute(
         "INSERT INTO users (id, name, email, password_hash, role, department, phone, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

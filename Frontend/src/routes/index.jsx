@@ -13,6 +13,7 @@ import Register from '../pages/auth/Register'
 import ForgotPassword from '../pages/auth/ForgotPassword'
 import OTPVerification from '../pages/auth/OTPVerification'
 import ResetPassword from '../pages/auth/ResetPassword'
+import OAuthCallback from '../pages/auth/OAuthCallback'
 import Terms from '../pages/Terms'
 
 // User Pages
@@ -62,6 +63,7 @@ const AppRoutes = () => {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/otp-verification" element={<OTPVerification />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/auth/callback" element={<OAuthCallback />} />
           <Route path="/terms" element={<Terms />} />
         </Route>
 

@@ -21,6 +21,17 @@ const DEPARTMENTS = [
   'General'
 ];
 
+const DEPT_PASSWORDS = {
+  'QA Team':    'qateampass123',
+  Logistics:    'logisticspass123',
+  Fulfillment:  'fulfillmentpass123',
+  Returns:      'returnspass123',
+  Service:      'servicepass123',
+  'IT Support': 'itsupportpass123',
+  Operations:   'operationspass123',
+  General:      'generalpass123',
+};
+
 const UserManagement = () => {
   const { user } = useAuth();
   const isDepartmentScoped = Boolean(
@@ -48,7 +59,7 @@ const UserManagement = () => {
     email: '',
     role: 'admin',
     department: isDepartmentScoped ? user.department : 'QA Team',
-    password: 'admin123',
+    password: DEPT_PASSWORDS[isDepartmentScoped ? user.department : 'QA Team'] || '',
     phone: '',
   });
 
@@ -112,7 +123,7 @@ const UserManagement = () => {
         email: '',
         role: 'admin',
         department: isDepartmentScoped ? user.department : 'QA Team',
-        password: 'admin123',
+        password: DEPT_PASSWORDS[isDepartmentScoped ? user.department : 'QA Team'] || '',
         phone: '',
       });
       loadUsers();
