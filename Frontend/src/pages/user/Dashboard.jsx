@@ -11,7 +11,7 @@ import {
 import {
   TrendingUp, Clock, CheckCircle, AlertCircle,
   Plus, ArrowRight, Activity, FileText,
-  ArrowUpRight, ArrowDownRight, Building2, ShieldAlert
+  ArrowUpRight, ArrowDownRight, Building2
 } from 'lucide-react'
 
 const AREA_COLORS  = ['#4F46E5', '#10B981']
@@ -100,24 +100,20 @@ export default function Dashboard() {
   const [stats, setStats]         = useState(null)
   const [monthly, setMonthly]     = useState([])
   const [complaints, setComplaints] = useState([])
-  const [deptAnalytics, setDeptAnalytics] = useState(null)
-  const [deptPriorityFilter, setDeptPriorityFilter] = useState('All')
 
-  const userDepartment = user?.department || 'General'
+  const userDepartment = user?.department || undefined
 
   useEffect(() => {
     const userIdentifier = user?.id || user?.email
     const load = async () => {
       try {
-        const [s, m, c, dAnalytics] = await Promise.all([
+        const [s, m, c] = await Promise.all([
           dashboardService.getStats(userIdentifier, userDepartment),
           dashboardService.getMonthlyData(userDepartment),
           complaintService.getAll({ userId: userIdentifier, limit: 10 }),
-          dashboardService.getAnalytics(userDepartment).catch(() => null),
         ])
         setStats(s)
         setMonthly(m)
-        setDeptAnalytics(dAnalytics)
         const rawList = Array.isArray(c?.data || c) ? (c?.data || c) : []
         const userComplaints = userIdentifier
           ? rawList.filter(item => item.userId === userIdentifier || item.userId === user?.id || item.userId === user?.email || (item.userId === 'user-1' && user?.email === 'user@demo.com'))
@@ -181,10 +177,12 @@ export default function Dashboard() {
             <h1 className="text-2xl font-bold" style={{ color: 'var(--text-1)', letterSpacing: '-0.025em' }}>
               {(user?.name ? user.name.split(' ')[0] : 'User')}'s Dashboard
             </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
-              <Building2 size={12} />
-              {userDepartment}
-            </span>
+            {user?.role === 'admin' && user?.department && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
+                <Building2 size={12} />
+                {user.department}
+              </span>
+            )}
           </div>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-3)' }}>
             {new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' })}
@@ -276,123 +274,6 @@ export default function Dashboard() {
           )}
         </motion.div>
       </div>
-
-      {/* ── Department Categorical Problems by Priority ── */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.32 }}
-        className="card p-5 overflow-hidden"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b" style={{ borderColor: 'var(--border)' }}>
-          <div>
-            <div className="flex items-center gap-2">
-              <ShieldAlert size={18} className="text-amber-500" />
-              <h3 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
-                {userDepartment} Categorical Problems (Priority Ordered)
-              </h3>
-            </div>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-3)' }}>
-              Categorized issues mapped to {userDepartment} ranked by urgency: High → Medium → Low
-            </p>
-          </div>
-
-          {/* Priority filter pills */}
-          <div className="flex items-center gap-1 p-0.5 rounded-lg border text-xs" style={{ background: 'var(--bg-subtle)', borderColor: 'var(--border)' }}>
-            {['All', 'High', 'Medium', 'Low'].map((p) => {
-              const allDeptCats = deptAnalytics?.prioritizedCategories || []
-              const count = p === 'All' ? allDeptCats.length : allDeptCats.filter(c => c.priority?.toLowerCase() === p.toLowerCase()).length
-              return (
-                <button
-                  key={p}
-                  onClick={() => setDeptPriorityFilter(p)}
-                  className="px-2.5 py-1 font-medium rounded-md transition-all cursor-pointer text-xs"
-                  style={{
-                    background: deptPriorityFilter === p ? (p === 'High' ? '#EF4444' : p === 'Medium' ? '#F59E0B' : p === 'Low' ? '#10B981' : 'var(--accent)') : 'transparent',
-                    color: deptPriorityFilter === p ? '#FFFFFF' : 'var(--text-3)',
-                  }}
-                >
-                  {p} ({count})
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Categorical list */}
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="p-4 rounded-xl border space-y-2" style={{ background: 'var(--bg-subtle)', borderColor: 'var(--border)' }}>
-                <Skeleton h="16px" w="40%" />
-                <Skeleton h="14px" w="80%" />
-                <Skeleton h="12px" w="60%" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          (() => {
-            const allDeptCats = deptAnalytics?.prioritizedCategories || []
-            const filtered = deptPriorityFilter === 'All'
-              ? allDeptCats
-              : allDeptCats.filter(c => c.priority?.toLowerCase() === deptPriorityFilter.toLowerCase())
-
-            if (filtered.length === 0) {
-              return (
-                <p className="text-xs text-center py-6" style={{ color: 'var(--text-3)' }}>
-                  No categorical problems recorded for {userDepartment} under "{deptPriorityFilter}" priority.
-                </p>
-              )
-            }
-
-            return (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {filtered.map((item, idx) => {
-                  const isHigh = item.priority?.toLowerCase() === 'high'
-                  const isMed = item.priority?.toLowerCase() === 'medium'
-                  const badgeClass = isHigh ? 'badge-high' : isMed ? 'badge-medium' : 'badge-low'
-                  const borderLeftColor = isHigh ? '#EF4444' : isMed ? '#F59E0B' : '#10B981'
-
-                  return (
-                    <div
-                      key={item.name + idx}
-                      className="p-3.5 rounded-xl border flex flex-col justify-between transition-all"
-                      style={{
-                        background: 'var(--bg-card)',
-                        borderColor: 'var(--border)',
-                        borderLeftWidth: '4px',
-                        borderLeftColor,
-                      }}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-1.5 mb-1.5">
-                          <span className={badgeClass}>{item.priority}</span>
-                          <span className="text-[10px] font-mono" style={{ color: 'var(--text-3)' }}>
-                            {item.department || userDepartment}
-                          </span>
-                        </div>
-                        <h4 className="text-xs font-semibold line-clamp-1 mb-1" style={{ color: 'var(--text-1)' }}>
-                          {item.name}
-                        </h4>
-                        <p className="text-[11px] line-clamp-2" style={{ color: 'var(--text-3)' }}>
-                          {item.description || 'Department issue classification'}
-                        </p>
-                      </div>
-
-                      <div className="mt-3 pt-2 border-t flex items-center justify-between text-[11px]" style={{ borderColor: 'var(--border)' }}>
-                        <span style={{ color: 'var(--text-3)' }}>Logged Complaints:</span>
-                        <span className="font-bold font-mono" style={{ color: 'var(--text-1)' }}>
-                          {item.count || 0}
-                        </span>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )
-          })()
-        )}
-      </motion.div>
 
       {/* ── Recent Complaints ── */}
       <motion.div

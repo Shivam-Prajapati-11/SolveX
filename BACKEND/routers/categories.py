@@ -3,6 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Depends, Query
 from pydantic import BaseModel
 from models.database import get_db, DBWrapper, DEFAULT_ML_CATEGORIES
+from routers.auth import get_optional_current_user
 
 router = APIRouter(prefix="/categories", tags=["categories"])
 
@@ -15,8 +16,15 @@ class CategorySchema(BaseModel):
 @router.get("")
 def get_categories(
     department: Optional[str] = Query(None, description="Filter categories by department"),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
+    # Enforce strict department isolation for department-scoped admins
+    if current_user and current_user.get("role") == "admin":
+        user_dept = current_user.get("department")
+        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
+            department = user_dept
+
     dept_clause = " WHERE LOWER(department) = LOWER(?)" if department else ""
     dept_params = (department,) if department else ()
 

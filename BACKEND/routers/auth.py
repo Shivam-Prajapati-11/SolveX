@@ -28,7 +28,7 @@ def user_row_to_dict(row: dict) -> dict:
         "role": row["role"],
         "status": row.get("status", "active"),
         "phone": row.get("phone") or "",
-        "department": row.get("department") or "IT",
+        "department": row.get("department") or None,
         "twoFactorEnabled": bool(row.get("two_factor_enabled")),
         "notificationPrefs": row.get("notification_prefs"),
         "appSettings": row.get("app_settings"),
@@ -60,6 +60,14 @@ def get_current_user_from_token(authorization: Optional[str] = Header(None), db:
 
     raise HTTPException(status_code=401, detail="Invalid authentication token")
 
+def get_optional_current_user(authorization: Optional[str] = Header(None), db: DBWrapper = Depends(get_db)) -> Optional[dict]:
+    if not authorization or not authorization.strip():
+        return None
+    try:
+        return get_current_user_from_token(authorization=authorization, db=db)
+    except Exception:
+        return None
+
 @router.post("/register", response_model=AuthTokenResponse)
 def register(data: RegisterSchema, db: DBWrapper = Depends(get_db)):
     row = db.execute("SELECT * FROM users WHERE email = ?", (data.email.lower().strip(),)).fetchone()
@@ -68,7 +76,7 @@ def register(data: RegisterSchema, db: DBWrapper = Depends(get_db)):
 
     user_id = str(uuid.uuid4())
     pwd_hash = hash_password(data.password)
-    dept = data.department.strip() if getattr(data, "department", None) else "QA Team"
+    dept = data.department.strip() if getattr(data, "department", None) else None
     
     db.execute(
         "INSERT INTO users (id, name, email, password_hash, role, department) VALUES (?, ?, ?, ?, ?, ?)",

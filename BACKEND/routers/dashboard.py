@@ -2,6 +2,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from models.database import get_db, DBWrapper
 from utils.model_metrics import get_model_metrics
+from routers.auth import get_optional_current_user
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
@@ -10,8 +11,15 @@ def dashboard_stats(
     user_id: Optional[str] = Query(None, alias="userId"),
     user_id_alt: Optional[str] = Query(None, alias="user_id"),
     department: Optional[str] = Query(None),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
+    # Enforce strict department isolation for department-scoped admins
+    if current_user and current_user.get("role") == "admin":
+        user_dept = current_user.get("department")
+        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
+            department = user_dept
+
     metrics = get_model_metrics()
     target_user_id = user_id or user_id_alt
     if target_user_id:
@@ -81,7 +89,16 @@ def dashboard_stats(
     }
 
 @router.get("/monthly")
-def dashboard_monthly(department: Optional[str] = Query(None), db: DBWrapper = Depends(get_db)):
+def dashboard_monthly(
+    department: Optional[str] = Query(None),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
+    db: DBWrapper = Depends(get_db)
+):
+    if current_user and current_user.get("role") == "admin":
+        user_dept = current_user.get("department")
+        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
+            department = user_dept
+
     dept_clause = " WHERE LOWER(department) = LOWER(?)" if department else ""
     dept_params = (department,) if department else ()
     # Group complaints by month if possible, otherwise provide structured monthly stats
@@ -103,7 +120,16 @@ def dashboard_monthly(department: Optional[str] = Query(None), db: DBWrapper = D
     ]
 
 @router.get("/category-distribution")
-def category_distribution(department: Optional[str] = Query(None), db: DBWrapper = Depends(get_db)):
+def category_distribution(
+    department: Optional[str] = Query(None),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
+    db: DBWrapper = Depends(get_db)
+):
+    if current_user and current_user.get("role") == "admin":
+        user_dept = current_user.get("department")
+        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
+            department = user_dept
+
     dept_clause = " WHERE LOWER(department) = LOWER(?)" if department else ""
     dept_params = (department,) if department else ()
     rows = db.execute(f"SELECT category, COUNT(*) as count FROM complaints{dept_clause} GROUP BY category", dept_params).fetchall()

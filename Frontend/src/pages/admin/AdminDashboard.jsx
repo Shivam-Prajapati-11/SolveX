@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { TrendingUp, Users, MessageSquareWarning, CheckCircle, Clock, AlertTriangle, Activity, Brain, Plus, Download, Settings, List, Loader2, AlertCircle, FileText, Printer, ChevronDown, Building2, ShieldAlert, ArrowUpDown, Filter, Layers } from 'lucide-react';
+import { TrendingUp, MessageSquareWarning, CheckCircle, Clock, AlertTriangle, Activity, Brain, Plus, Download, Settings, List, Loader2, AlertCircle, FileText, Printer, ChevronDown, Building2, ShieldAlert, ArrowUpDown, Filter, Layers } from 'lucide-react';
 import { dashboardService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -40,17 +40,26 @@ const AdminDashboard = () => {
   const [error, setError] = useState(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
   
-  // If admin belongs to a specific department (e.g. QA Team, Logistics), default to that department
-  const defaultDept = user?.department && user.department !== 'General' && user.department !== 'IT' ? user.department : (user?.department || 'All');
+  // If admin belongs to a specific department, lock dashboard strictly to their department
+  const isDepartmentScoped = Boolean(
+    user?.role === 'admin' &&
+    user?.department &&
+    user.department !== 'General' &&
+    user.department !== 'IT' &&
+    user.email !== 'admin@example.com'
+  );
+
+  const defaultDept = isDepartmentScoped ? user.department : (user?.department || 'All');
   const [selectedDepartment, setSelectedDepartment] = useState(defaultDept);
   const [priorityFilter, setPriorityFilter] = useState('All');
+  const [categoryView, setCategoryView] = useState('donut');
   const exportRef = useRef(null);
 
   useEffect(() => {
-    if (user?.department && user.department !== 'General' && user.department !== 'IT') {
+    if (isDepartmentScoped) {
       setSelectedDepartment(user.department);
     }
-  }, [user?.department]);
+  }, [user?.department, isDepartmentScoped]);
 
   useEffect(() => {
     const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
@@ -58,8 +67,8 @@ const AdminDashboard = () => {
   }, []);
 
   useEffect(() => {
-    fetchAnalytics(selectedDepartment);
-  }, [selectedDepartment]);
+    fetchAnalytics(isDepartmentScoped ? user.department : selectedDepartment);
+  }, [selectedDepartment, isDepartmentScoped]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -85,7 +94,8 @@ const AdminDashboard = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const deptParam = !dept || dept === 'All' ? null : dept;
+      const activeDept = isDepartmentScoped ? user.department : dept;
+      const deptParam = !activeDept || activeDept === 'All' ? null : activeDept;
       const data = await dashboardService.getAnalytics(deptParam);
       setAnalytics(data);
     } catch (err) {
@@ -145,7 +155,6 @@ const AdminDashboard = () => {
   const totalCategoriesCount = analytics?.totalCategories ?? 22;
   const highPriorityCount = analytics?.highPriorityCount ?? analytics?.byPriority?.['High'] ?? 0;
   const resolutionRateFormatted = analytics?.resolutionRate != null ? `${analytics.resolutionRate}%` : '88.5%';
-  const activeUsersCount = analytics?.realUsers ?? analytics?.activeUsers ?? 0;
   const avgConfidenceFormatted = analytics?.averageConfidence ? `${(analytics.averageConfidence * 100).toFixed(0)}%` : (analytics?.modelAccuracy ? `${analytics.modelAccuracy}%` : '84%');
 
   const stats = [
@@ -153,8 +162,7 @@ const AdminDashboard = () => {
     { label: 'Avg Confidence', value: avgConfidenceFormatted, trend: analytics?.modelAccuracy ? `${analytics.modelAccuracy}% model` : '+4%', trendUp: true, icon: Brain, color: 'from-purple-500 to-purple-600' },
     { label: 'Categories Active', value: activeCategoriesCount, trend: `${totalCategoriesCount} total`, trendUp: true, icon: Activity, color: 'from-pink-500 to-pink-600' },
     { label: 'High Priority', value: highPriorityCount, trend: 'Urgent', trendUp: false, icon: AlertTriangle, color: 'from-amber-500 to-amber-600' },
-    { label: 'Resolution Rate', value: resolutionRateFormatted, trend: 'Dynamic', trendUp: true, icon: TrendingUp, color: 'from-emerald-500 to-emerald-600' },
-    { label: 'Active Users', value: String(activeUsersCount), trend: 'Verified', trendUp: true, icon: Users, color: 'from-indigo-500 to-indigo-600' }
+    { label: 'Resolution Rate', value: resolutionRateFormatted, trend: 'Dynamic', trendUp: true, icon: TrendingUp, color: 'from-emerald-500 to-emerald-600' }
   ];
 
   // Filter & sort active categories with distinct color palette
@@ -170,7 +178,7 @@ const AdminDashboard = () => {
     : categoryData.filter(c => c.value > 0).map((c, i) => ({ ...c, color: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }));
 
   // Available departments list from backend analytics or defaults
-  const availableDepartments = ['All', ...(analytics?.availableDepartments || ['QA Team', 'Logistics', 'Fulfillment', 'Returns', 'Service', 'General'])];
+  const availableDepartments = ['All', ...(analytics?.availableDepartments || ['QA Team', 'Logistics', 'Fulfillment', 'Returns', 'Service', 'IT Support', 'Operations', 'General'])];
 
   // Prioritized categorical problems for selected department
   const allPrioritizedCategories = analytics?.prioritizedCategories || [];
@@ -215,24 +223,34 @@ const AdminDashboard = () => {
         </div>
         <div className="flex flex-wrap items-center gap-3 relative">
           {/* Department Filter Switcher */}
-          <div className="flex items-center gap-2 bg-[var(--bg-card,#1e293b)] px-3 py-1.5 rounded-lg border border-[var(--border-color,#334155)] shadow-xs">
-            <Building2 size={16} className="text-blue-400 flex-shrink-0" />
-            <label htmlFor="dept-select" className="text-xs font-medium text-[var(--text-muted)] hidden sm:inline">
-              Department:
-            </label>
-            <select
-              id="dept-select"
-              value={selectedDepartment}
-              onChange={(e) => setSelectedDepartment(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer pr-2"
-            >
-              {availableDepartments.map((dept) => (
-                <option key={dept} value={dept} className="bg-[var(--bg-card,#1e293b)] text-[var(--text-primary)]">
-                  {dept === 'All' ? '🏢 All Departments' : dept}
-                </option>
-              ))}
-            </select>
-          </div>
+          {isDepartmentScoped ? (
+            <div className="flex items-center gap-2 bg-[var(--bg-card,#1e293b)] px-3 py-1.5 rounded-lg border border-blue-500/30 shadow-xs">
+              <Building2 size={16} className="text-blue-400 flex-shrink-0" />
+              <span className="text-xs font-semibold text-[var(--text-primary)]">{user.department}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 font-bold uppercase tracking-wider">
+                Restricted
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 bg-[var(--bg-card,#1e293b)] px-3 py-1.5 rounded-lg border border-[var(--border-color,#334155)] shadow-xs">
+              <Building2 size={16} className="text-blue-400 flex-shrink-0" />
+              <label htmlFor="dept-select" className="text-xs font-medium text-[var(--text-muted)] hidden sm:inline">
+                Department:
+              </label>
+              <select
+                id="dept-select"
+                value={selectedDepartment}
+                onChange={(e) => setSelectedDepartment(e.target.value)}
+                className="bg-transparent text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer pr-2"
+              >
+                {availableDepartments.map((dept) => (
+                  <option key={dept} value={dept} className="bg-[var(--bg-card,#1e293b)] text-[var(--text-primary)]">
+                    {dept === 'All' ? '🏢 All Departments' : dept}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <button onClick={() => fetchAnalytics(selectedDepartment)} className="btn btn-secondary flex items-center gap-2 px-3 py-2 text-xs rounded-lg cursor-pointer">
             <Activity size={15} /> Refresh Analytics

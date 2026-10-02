@@ -269,7 +269,7 @@ const Navbar = ({ onMenuToggle, onMobileMenuToggle, role }) => {
                       <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>{user?.email}</p>
                       <div className="mt-1.5 flex items-center gap-1.5">
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 border border-blue-500/20">
-                          {user?.role === 'admin' ? `${user?.department || 'System'} Admin` : (user?.department || 'Standard User')}
+                          {user?.role === 'admin' ? `${user?.department || 'System'} Admin` : 'User'}
                         </span>
                       </div>
                     </div>

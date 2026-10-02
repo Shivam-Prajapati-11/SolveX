@@ -61,8 +61,15 @@ const formatCategory = (cat, index = 0) => ({
 const CategoryManagement = () => {
   const { user } = useAuth();
   
-  // Default to logged-in admin's department if specific
-  const defaultDept = user?.department && user.department !== 'General' && user.department !== 'IT' ? user.department : 'All';
+  const isDepartmentScoped = Boolean(
+    user?.role === 'admin' &&
+    user?.department &&
+    user.department !== 'General' &&
+    user.department !== 'IT' &&
+    user.email !== 'admin@example.com'
+  );
+
+  const defaultDept = isDepartmentScoped ? user.department : 'All';
   const [selectedDepartment, setSelectedDepartment] = useState(defaultDept);
   const [selectedPriority, setSelectedPriority] = useState('All');
   const [search, setSearch] = useState('');
@@ -83,15 +90,16 @@ const CategoryManagement = () => {
   });
 
   useEffect(() => {
-    if (user?.department && user.department !== 'General' && user.department !== 'IT') {
+    if (isDepartmentScoped) {
       setSelectedDepartment(user.department);
     }
-  }, [user?.department]);
+  }, [user?.department, isDepartmentScoped]);
 
   const fetchCategories = async (dept = selectedDepartment) => {
     try {
       setLoading(true);
-      const deptParam = dept !== 'All' ? dept : undefined;
+      const activeDept = isDepartmentScoped ? user.department : dept;
+      const deptParam = activeDept !== 'All' ? activeDept : undefined;
       const data = await categoryService.getAll(deptParam);
       if (data && data.length > 0) {
         const formatted = data.map(formatCategory);
@@ -177,7 +185,7 @@ const CategoryManagement = () => {
     } else {
       setFormData({
         name: '',
-        department: selectedDepartment !== 'All' ? selectedDepartment : (user?.department || 'QA Team'),
+        department: isDepartmentScoped ? user.department : (selectedDepartment !== 'All' ? selectedDepartment : (user?.department || 'QA Team')),
         priority: 'Medium',
         icon: '•',
         color: '#3b82f6',
@@ -197,7 +205,7 @@ const CategoryManagement = () => {
       name: formData.name.trim(),
       description: formData.desc.trim(),
       priority: formData.priority,
-      department: formData.department,
+      department: isDepartmentScoped ? user.department : formData.department,
     };
 
     try {
@@ -259,30 +267,42 @@ const CategoryManagement = () => {
           <div className="flex items-center gap-2">
             <Building2 size={16} className="text-blue-500" />
             <span className="text-sm font-semibold text-[var(--text-primary)]">Department:</span>
-            <div className="flex flex-wrap gap-1.5 items-center">
-              {DEPARTMENTS.map(dept => {
-                const isSelected = selectedDepartment === dept;
-                const isUserDept = user?.department === dept;
-                return (
-                  <button
-                    key={dept}
-                    onClick={() => setSelectedDepartment(dept)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                      isSelected 
-                        ? 'bg-blue-600 text-white shadow-sm' 
-                        : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)]'
-                    }`}
-                  >
-                    {dept}
-                    {isUserDept && (
-                      <span className={`text-[9px] px-1 rounded-full ${isSelected ? 'bg-blue-800 text-white' : 'bg-blue-500/20 text-blue-400'}`}>
-                        mine
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            {isDepartmentScoped ? (
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm flex items-center gap-1.5">
+                  <Building2 size={12} />
+                  {user.department}
+                </span>
+                <span className="text-[11px] text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 rounded-full font-medium">
+                  Your Department (Restricted)
+                </span>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-1.5 items-center">
+                {DEPARTMENTS.map(dept => {
+                  const isSelected = selectedDepartment === dept;
+                  const isUserDept = user?.department === dept;
+                  return (
+                    <button
+                      key={dept}
+                      onClick={() => setSelectedDepartment(dept)}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                        isSelected 
+                          ? 'bg-blue-600 text-white shadow-sm' 
+                          : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)]'
+                      }`}
+                    >
+                      {dept}
+                      {isUserDept && (
+                        <span className={`text-[9px] px-1 rounded-full ${isSelected ? 'bg-blue-800 text-white' : 'bg-blue-500/20 text-blue-400'}`}>
+                          mine
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] bg-[var(--bg-secondary)] px-3 py-1.5 rounded-lg border border-[var(--border-color)]">
@@ -422,18 +442,25 @@ const CategoryManagement = () => {
                   <div className="flex-1">
                     <label className="block text-sm text-[var(--text-secondary)] mb-1">Department</label>
                     <select 
-                      value={formData.department} 
+                      disabled={isDepartmentScoped}
+                      value={isDepartmentScoped ? user.department : formData.department} 
                       onChange={e => setFormData({ ...formData, department: e.target.value })}
-                      className="form-input w-full bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-primary)] rounded-lg p-2.5 text-sm"
+                      className={`form-input w-full bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-primary)] rounded-lg p-2.5 text-sm ${isDepartmentScoped ? 'opacity-70 cursor-not-allowed' : ''}`}
                     >
-                      <option>QA Team</option>
-                      <option>Logistics</option>
-                      <option>Fulfillment</option>
-                      <option>Returns</option>
-                      <option>Service</option>
-                      <option>IT Support</option>
-                      <option>Operations</option>
-                      <option>General</option>
+                      {isDepartmentScoped ? (
+                        <option value={user.department}>{user.department}</option>
+                      ) : (
+                        <>
+                          <option>QA Team</option>
+                          <option>Logistics</option>
+                          <option>Fulfillment</option>
+                          <option>Returns</option>
+                          <option>Service</option>
+                          <option>IT Support</option>
+                          <option>Operations</option>
+                          <option>General</option>
+                        </>
+                      )}
                     </select>
                   </div>
                   <div className="flex-1">

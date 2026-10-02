@@ -39,7 +39,7 @@ export default function Profile({ defaultTab }) {
     name: user?.name || '',
     email: user?.email || '',
     phone: user?.phone || '',
-    department: user?.department || 'IT',
+    department: user?.department || '',
   });
 
   // Password / Security Form
@@ -102,7 +102,7 @@ export default function Profile({ defaultTab }) {
         name: user.name || '',
         email: user.email || '',
         phone: user.phone || '',
-        department: user.department || 'IT',
+        department: user.department || '',
       });
       if (user.twoFactorEnabled !== undefined || user.two_factor_enabled !== undefined) {
         setTwoFactorAuth(Boolean(user.twoFactorEnabled ?? user.two_factor_enabled));
@@ -154,7 +154,11 @@ export default function Profile({ defaultTab }) {
     setLoading(true);
     try {
       if (updateProfile) {
-        await updateProfile(formData);
+        const payload = {
+          ...formData,
+          department: user?.role === 'admin' ? (formData.department || null) : null
+        };
+        await updateProfile(payload);
       }
       Swal.fire({
         icon: 'success',
@@ -334,7 +338,7 @@ export default function Profile({ defaultTab }) {
         <div className="text-center md:text-left z-10 flex-1">
           <h1 className="text-3xl font-bold mb-1">{user?.name || 'User Name'}</h1>
           <p className="font-medium" style={{ color: 'var(--info)' }}>
-            {user?.role ? user.role.toUpperCase() : 'USER'} • {formData.department} Department
+            {user?.role === 'admin' && formData.department ? `ADMIN • ${formData.department} Department` : (user?.role ? user.role.toUpperCase() : 'USER')}
           </p>
           <div className="flex flex-wrap gap-4 mt-3 justify-center md:justify-start">
             <span className="bg-[var(--bg-subtle)] px-3 py-1 rounded-full text-xs text-[var(--text-muted)] border border-[var(--border)]">
@@ -417,27 +421,29 @@ export default function Profile({ defaultTab }) {
                       className="form-input w-full"
                     />
                   </div>
-                  <div>
-                    <label className="block text-sm text-[var(--text-muted)] mb-1.5">Department</label>
-                    <select
-                      name="department"
-                      value={formData.department}
-                      onChange={handleProfileChange}
-                      className="form-input w-full"
-                    >
-                      <option value="QA Team">QA Team (Quality & Hardware)</option>
-                      <option value="Logistics">Logistics (Shipping & Packaging)</option>
-                      <option value="Fulfillment">Fulfillment (Orders & Variants)</option>
-                      <option value="Returns">Returns (Refunds & Exchanges)</option>
-                      <option value="Service">Service (Warranty & Repairs)</option>
-                      <option value="General">General Support</option>
-                      <option value="IT">IT & Network</option>
-                      <option value="HR">Human Resources</option>
-                      <option value="Facilities">Facilities</option>
-                      <option value="Finance">Finance</option>
-                      <option value="Operations">Operations</option>
-                    </select>
-                  </div>
+                  {user?.role === 'admin' && (
+                    <div>
+                      <label className="block text-sm text-[var(--text-muted)] mb-1.5">Department</label>
+                      <select
+                        name="department"
+                        value={formData.department}
+                        onChange={handleProfileChange}
+                        className="form-input w-full"
+                      >
+                        <option value="QA Team">QA Team (Quality & Hardware)</option>
+                        <option value="Logistics">Logistics (Shipping & Packaging)</option>
+                        <option value="Fulfillment">Fulfillment (Orders & Variants)</option>
+                        <option value="Returns">Returns (Refunds & Exchanges)</option>
+                        <option value="Service">Service (Warranty & Repairs)</option>
+                        <option value="General">General Support</option>
+                        <option value="IT">IT & Network</option>
+                        <option value="HR">Human Resources</option>
+                        <option value="Facilities">Facilities</option>
+                        <option value="Finance">Finance</option>
+                        <option value="Operations">Operations</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
                 <div className="pt-4">
                   <button type="submit" disabled={loading} className="btn btn-primary flex items-center gap-2 px-6">

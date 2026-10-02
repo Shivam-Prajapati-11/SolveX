@@ -60,13 +60,13 @@ import { supabase, isSupabaseConfigured } from './supabaseClient'
 
 // ─── Auth Services ───────────────────────────────────────
 export const authService = {
-  register: async (name, email, password, department = 'QA Team') => {
+  register: async (name, email, password, department = undefined) => {
     // 1. Direct Supabase Database Auth (if configured)
     if (isSupabaseConfigured()) {
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { name, department } },
+        options: { data: { name, department: department || null } },
       })
       if (authError) throw new Error(authError.message)
 
@@ -75,7 +75,7 @@ export const authService = {
         name: name.trim(),
         email: email.toLowerCase().trim(),
         role: 'user',
-        department: department || 'QA Team',
+        department: department || null,
       }
 
       try {
@@ -91,7 +91,9 @@ export const authService = {
     }
 
     // 2. Local Backend API Auth
-    const { data } = await apiClient.post('/auth/register', { name, email, password, department })
+    const payload = { name, email, password }
+    if (department) payload.department = department
+    const { data } = await apiClient.post('/auth/register', payload)
     return data
   },
 
@@ -584,10 +586,30 @@ export const userService = {
   getAll: async (filters = {}) => {
     const params = new URLSearchParams()
     if (filters.search) params.set('search', filters.search)
-    if (filters.role) params.set('role', filters.role)
-    if (filters.status) params.set('status', filters.status)
+    if (filters.role && filters.role !== 'All') params.set('role', filters.role)
+    if (filters.department && filters.department !== 'All') params.set('department', filters.department)
+    if (filters.status && filters.status !== 'All') params.set('status', filters.status)
     const query = params.toString()
     const { data } = await apiClient.get(`/users${query ? `?${query}` : ''}`)
+    return data
+  },
+  create: async (userData) => {
+    if (isSupabaseConfigured()) {
+      const id = 'usr-' + Date.now()
+      const payload = {
+        id,
+        name: userData.name,
+        email: userData.email.toLowerCase().trim(),
+        role: (userData.role || 'admin').toLowerCase(),
+        department: userData.department || 'General',
+        phone: userData.phone || '',
+        status: 'active',
+        password_hash: '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9',
+      }
+      await supabase.from('users').insert([payload])
+      return { message: 'User created in database', user: payload }
+    }
+    const { data } = await apiClient.post('/users', userData)
     return data
   },
   updateStatus: async (id, status) => {

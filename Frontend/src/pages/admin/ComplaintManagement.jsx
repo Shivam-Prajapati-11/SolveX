@@ -19,8 +19,16 @@ const ComplaintManagement = () => {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState([]);
   
-  // Department filter defaults to logged in admin's department if defined and specific
-  const defaultDept = user?.department && user.department !== 'General' && user.department !== 'IT' ? user.department : 'All';
+  // Department filter is strictly locked to logged in admin's department if scoped
+  const isDepartmentScoped = Boolean(
+    user?.role === 'admin' &&
+    user?.department &&
+    user.department !== 'General' &&
+    user.department !== 'IT' &&
+    user.email !== 'admin@example.com'
+  );
+
+  const defaultDept = isDepartmentScoped ? user.department : (user?.department || 'All');
   const [selectedDepartment, setSelectedDepartment] = useState(defaultDept);
   const [statusFilter, setStatusFilter] = useState('All');
   const [priorityFilter, setPriorityFilter] = useState('All');
@@ -32,22 +40,23 @@ const ComplaintManagement = () => {
   const [agents, setAgents] = useState([]);
 
   useEffect(() => {
-    if (user?.department && user.department !== 'General' && user.department !== 'IT') {
+    if (isDepartmentScoped) {
       setSelectedDepartment(user.department);
     }
-  }, [user?.department]);
+  }, [user?.department, isDepartmentScoped]);
 
   useEffect(() => {
     loadComplaints();
     loadAgents();
-  }, [selectedDepartment]);
+  }, [selectedDepartment, isDepartmentScoped]);
 
   const loadComplaints = async () => {
     setLoading(true);
     try {
       const filters = {};
-      if (selectedDepartment && selectedDepartment !== 'All') {
-        filters.department = selectedDepartment;
+      const activeDept = isDepartmentScoped ? user.department : selectedDepartment;
+      if (activeDept && activeDept !== 'All') {
+        filters.department = activeDept;
       }
       const data = await complaintService.getAll(filters);
       setComplaints(Array.isArray(data) ? data : []);
@@ -63,14 +72,22 @@ const ComplaintManagement = () => {
     try {
       const allUsers = await userService.getAll();
       if (Array.isArray(allUsers)) {
-        // Collect users who can be assigned (admins and agents, or staff)
-        const staff = allUsers.filter(u => u.role?.toLowerCase() === 'agent' || u.role?.toLowerCase() === 'admin');
+        // Collect users who can be assigned: if department scoped, restrict to same department
+        const staff = allUsers.filter(u => {
+          const isStaff = u.role?.toLowerCase() === 'agent' || u.role?.toLowerCase() === 'admin';
+          if (!isStaff) return false;
+          if (isDepartmentScoped) {
+            return (u.department || '').toLowerCase() === user.department.toLowerCase();
+          }
+          return true;
+        });
         setAgents(staff);
       }
     } catch (err) {
       console.warn('Could not load agents:', err);
     }
   };
+
 
   const handleSelectAll = (e) => {
     if (e.target.checked) setSelected(filteredComplaints.map(c => c.id));
@@ -182,7 +199,9 @@ const ComplaintManagement = () => {
                           (c.category || '').toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === 'All' || (c.status || '').toLowerCase() === statusFilter.toLowerCase();
     const matchesPriority = priorityFilter === 'All' || (c.priority || '').toLowerCase() === priorityFilter.toLowerCase();
-    const matchesDept = selectedDepartment === 'All' || (c.department || '').toLowerCase() === selectedDepartment.toLowerCase();
+    const matchesDept = isDepartmentScoped
+      ? (c.department || '').toLowerCase() === user.department.toLowerCase()
+      : (selectedDepartment === 'All' || (c.department || '').toLowerCase() === selectedDepartment.toLowerCase());
 
     return matchesSearch && matchesStatus && matchesPriority && matchesDept;
   });
@@ -194,33 +213,41 @@ const ComplaintManagement = () => {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-bold text-[var(--text-primary)]">Complaint Management</h1>
-            {selectedDepartment !== 'All' && (
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center gap-1">
-                <Building2 size={12} />
-                {selectedDepartment}
-              </span>
-            )}
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center gap-1">
+              <Building2 size={12} />
+              {isDepartmentScoped ? user.department : (selectedDepartment === 'All' ? 'All Departments' : selectedDepartment)}
+            </span>
           </div>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Review, triage, and route issues for {selectedDepartment === 'All' ? 'all departments' : `${selectedDepartment} department`}.
+            Review, triage, and route issues for {isDepartmentScoped ? `${user.department} department (Restricted)` : (selectedDepartment === 'All' ? 'all departments' : `${selectedDepartment} department`)}.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* Department Selector */}
-          <div className="flex items-center gap-1.5 bg-[var(--bg-card,#1e293b)] px-3 py-1.5 rounded-lg border border-[var(--border-color,#334155)] shadow-xs">
-            <Building2 size={15} className="text-blue-400 flex-shrink-0" />
-            <select
-              value={selectedDepartment}
-              onChange={(e) => setSelectedDepartment(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
-            >
-              {availableDepartments.map((dept) => (
-                <option key={dept} value={dept} className="bg-[var(--bg-card,#1e293b)] text-[var(--text-primary)]">
-                  {dept === 'All' ? '🏢 All Departments' : dept}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Department Selector / Locked Badge */}
+          {isDepartmentScoped ? (
+            <div className="flex items-center gap-1.5 bg-[var(--bg-card,#1e293b)] px-3 py-1.5 rounded-lg border border-blue-500/30 shadow-xs">
+              <Building2 size={15} className="text-blue-400 flex-shrink-0" />
+              <span className="text-xs font-semibold text-[var(--text-primary)]">{user.department}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 font-bold uppercase tracking-wider">
+                Restricted
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 bg-[var(--bg-card,#1e293b)] px-3 py-1.5 rounded-lg border border-[var(--border-color,#334155)] shadow-xs">
+              <Building2 size={15} className="text-blue-400 flex-shrink-0" />
+              <select
+                value={selectedDepartment}
+                onChange={(e) => setSelectedDepartment(e.target.value)}
+                className="bg-transparent text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
+              >
+                {availableDepartments.map((dept) => (
+                  <option key={dept} value={dept} className="bg-[var(--bg-card,#1e293b)] text-[var(--text-primary)]">
+                    {dept === 'All' ? '🏢 All Departments' : dept}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <button className="btn btn-secondary flex items-center gap-1.5 text-xs py-1.5 px-3" onClick={() => complaintService.exportCSV(filteredComplaints)}>
             <FileText size={15} /> Export CSV

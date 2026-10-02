@@ -2,6 +2,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from models.database import get_db, DBWrapper
 from utils.model_metrics import get_model_metrics
+from routers.auth import get_optional_current_user
 
 router = APIRouter(prefix="", tags=["analytics"])
 
@@ -9,9 +10,18 @@ router = APIRouter(prefix="", tags=["analytics"])
 @router.get("/stats")
 def get_analytics(
     department: Optional[str] = Query(None, description="Filter analytics by specific department"),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
     """Aggregate statistics & analytics by category, priority, and department for dashboard."""
+    # Enforce strict department isolation for department-scoped admins
+    is_scoped = False
+    if current_user and current_user.get("role") == "admin":
+        user_dept = current_user.get("department")
+        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
+            department = user_dept
+            is_scoped = True
+
     # ML model metrics (dynamic from latest evaluation & metadata)
     metrics = get_model_metrics()
 
@@ -74,11 +84,17 @@ def get_analytics(
         "General": 0,
     }
 
-    # Distinct departments available across system
+    # Distinct departments available across system (from categories, users, or standard departments)
+    std_depts = {"Fulfillment", "General", "IT Support", "Logistics", "Operations", "QA Team", "Returns", "Service"}
     all_depts_rows = db.execute("SELECT DISTINCT department FROM categories WHERE department IS NOT NULL AND department != ''").fetchall()
-    all_departments = sorted(list({r["department"] for r in all_depts_rows if r.get("department")}))
-    if not all_departments:
-        all_departments = ["Fulfillment", "General", "Logistics", "QA Team", "Returns", "Service"]
+    user_depts_rows = db.execute("SELECT DISTINCT department FROM users WHERE department IS NOT NULL AND department != ''").fetchall()
+    found_depts = {r["department"] for r in all_depts_rows if r.get("department")}.union(
+        {r["department"] for r in user_depts_rows if r.get("department")}
+    ).union(std_depts)
+    if is_scoped and department:
+        all_departments = [department]
+    else:
+        all_departments = sorted(list(found_depts))
 
     # High priority count from complaints or predictions
     high_priority_count = by_priority.get("High", 0)

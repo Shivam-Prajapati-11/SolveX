@@ -342,39 +342,47 @@ const Login = () => {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-1.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => applyCredentials('admin.qa@example.com', 'admin123', 'QA Team Admin')}
-                      className="text-left px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border)] hover:border-indigo-500 transition-colors group"
-                    >
-                      <div className="font-bold text-[11px] text-[var(--text-primary)] group-hover:text-indigo-400">QA Team Admin</div>
-                      <div className="text-[10px] text-[var(--text-muted)] truncate">admin.qa@example.com</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applyCredentials('admin.logistics@example.com', 'admin123', 'Logistics Admin')}
-                      className="text-left px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border)] hover:border-indigo-500 transition-colors group"
-                    >
-                      <div className="font-bold text-[11px] text-[var(--text-primary)] group-hover:text-indigo-400">Logistics Admin</div>
-                      <div className="text-[10px] text-[var(--text-muted)] truncate">admin.logistics@example.com</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applyCredentials('admin@example.com', 'admin123', 'System Admin')}
-                      className="text-left px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border)] hover:border-indigo-500 transition-colors group"
-                    >
-                      <div className="font-bold text-[11px] text-[var(--text-primary)] group-hover:text-indigo-400">System Admin</div>
-                      <div className="text-[10px] text-[var(--text-muted)] truncate">admin@example.com</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applyCredentials('abc@demo.com', 'password123', 'Standard User')}
-                      className="text-left px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border)] hover:border-indigo-500 transition-colors group"
-                    >
-                      <div className="font-bold text-[11px] text-[var(--text-primary)] group-hover:text-indigo-400">Standard User</div>
-                      <div className="text-[10px] text-[var(--text-muted)] truncate">abc@demo.com</div>
-                    </button>
+                  <div className="max-h-56 overflow-y-auto pr-1 space-y-1.5 custom-scrollbar pt-1">
+                    <p className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1">
+                      Department-Wise Admins (Pass: <code className="text-indigo-400 font-mono">admin123</code>)
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {[
+                        { name: 'QA Team Admin', email: 'admin.qa@example.com', dept: 'QA Team' },
+                        { name: 'Logistics Admin', email: 'admin.logistics@example.com', dept: 'Logistics' },
+                        { name: 'Fulfillment Admin', email: 'admin.fulfillment@example.com', dept: 'Fulfillment' },
+                        { name: 'Returns Admin', email: 'admin.returns@example.com', dept: 'Returns' },
+                        { name: 'Service Admin', email: 'admin.service@example.com', dept: 'Service' },
+                        { name: 'IT Support Admin', email: 'admin.it@example.com', dept: 'IT Support' },
+                        { name: 'Operations Admin', email: 'admin@demo.com', dept: 'Operations' },
+                        { name: 'System Admin', email: 'admin@example.com', dept: 'General' },
+                      ].map((adm) => (
+                        <button
+                          key={adm.email}
+                          type="button"
+                          onClick={() => applyCredentials(adm.email, 'admin123', adm.name)}
+                          className="text-left px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border)] hover:border-indigo-500 transition-colors group"
+                        >
+                          <div className="font-bold text-[11px] text-[var(--text-primary)] group-hover:text-indigo-400 truncate">{adm.name}</div>
+                          <div className="text-[9px] text-[var(--text-muted)] truncate">{adm.email}</div>
+                          <span className="inline-block text-[8px] px-1 rounded bg-blue-500/10 text-blue-400 mt-0.5">{adm.dept}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="pt-1.5 border-t border-[var(--border)] mt-2">
+                      <button
+                        type="button"
+                        onClick={() => applyCredentials('abc@demo.com', 'password123', 'Standard User')}
+                        className="w-full text-left px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border)] hover:border-indigo-500 transition-colors group flex items-center justify-between"
+                      >
+                        <div>
+                          <div className="font-bold text-[11px] text-[var(--text-primary)] group-hover:text-indigo-400">Standard User</div>
+                          <div className="text-[9px] text-[var(--text-muted)]">abc@demo.com (pass: password123)</div>
+                        </div>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-medium">User</span>
+                      </button>
+                    </div>
                   </div>
                 </motion.div>
               )}

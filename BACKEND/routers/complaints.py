@@ -4,6 +4,7 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException, Depends, Query, status
 from models.database import get_db, DBWrapper
 from utils.predictor import predictor
+from routers.auth import get_optional_current_user
 from schemas.complaint import (
     PredictionRequest, PredictionResponse, BatchPredictionRequest, BatchPredictionResponse,
     SubmitComplaintSchema, StatusUpdateSchema, CommentCreateSchema, ComplaintUpdateSchema
@@ -47,8 +48,15 @@ def get_complaints(
     search: Optional[str] = Query(None),
     user_id: Optional[str] = Query(None, alias="userId"),
     user_id_alt: Optional[str] = Query(None, alias="user_id"),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
+    # Enforce strict department isolation for department-scoped admins
+    if current_user and current_user.get("role") == "admin":
+        user_dept = current_user.get("department")
+        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
+            department = user_dept
+
     query = """
         SELECT c.*, u.name as user_name, u.email as user_email 
         FROM complaints c 

@@ -171,7 +171,7 @@ def init_db():
                 role {text_type} DEFAULT 'user',
                 status {text_type} DEFAULT 'active',
                 phone {text_type},
-                department {text_type} DEFAULT 'IT',
+                department {text_type},
                 two_factor_enabled INTEGER DEFAULT 0,
                 notification_prefs {text_type},
                 app_settings {text_type},
@@ -182,7 +182,7 @@ def init_db():
         # Add missing columns to users table if already created earlier
         user_columns = [
             ("phone", "TEXT", "VARCHAR(50)"),
-            ("department", "TEXT DEFAULT 'IT'", "VARCHAR(100) DEFAULT 'IT'"),
+            ("department", "TEXT", "VARCHAR(100)"),
             ("two_factor_enabled", "INTEGER DEFAULT 0", "INTEGER DEFAULT 0"),
             ("notification_prefs", "TEXT", "TEXT"),
             ("app_settings", "TEXT", "TEXT"),
@@ -198,6 +198,12 @@ def init_db():
                         cursor.execute(f"ALTER TABLE users ADD COLUMN {col_name} {sqlite_def}")
             except Exception:
                 pass
+
+        # Ensure regular users do not have any department assigned
+        try:
+            cursor.execute("UPDATE users SET department = NULL WHERE LOWER(role) = 'user' AND department IS NOT NULL")
+        except Exception:
+            pass
         
         # Complaints table
         cursor.execute(f"""
@@ -325,11 +331,11 @@ def init_db():
                 cursor.execute(insert_sql, (str(uuid.uuid4()), a_name, a_email, admin_pwd_hash, a_role, a_dept, "active"))
             else:
                 update_sql = (
-                    "UPDATE users SET role = %s, department = %s WHERE email = %s"
+                    "UPDATE users SET role = %s, department = %s, password_hash = %s WHERE email = %s"
                     if is_pg else
-                    "UPDATE users SET role = ?, department = ? WHERE email = ?"
+                    "UPDATE users SET role = ?, department = ?, password_hash = ? WHERE email = ?"
                 )
-                cursor.execute(update_sql, (a_role, a_dept, a_email))
+                cursor.execute(update_sql, (a_role, a_dept, admin_pwd_hash, a_email))
 
         # Recalibrate any existing complaints with incorrect or default priorities
         try:

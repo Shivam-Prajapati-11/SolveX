@@ -2,8 +2,16 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from models.database import get_db, DBWrapper
 from utils.model_metrics import get_model_metrics
+from routers.auth import get_optional_current_user
 
 router = APIRouter(prefix="/reports", tags=["reports"])
+
+def enforce_dept_scope(current_user: Optional[dict], requested_dept: Optional[str]) -> Optional[str]:
+    if current_user and current_user.get("role") == "admin":
+        user_dept = current_user.get("department")
+        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
+            return user_dept
+    return requested_dept
 
 def build_filter_clause(from_date: Optional[str], to_date: Optional[str], department: Optional[str] = None, date_col: str = "created_at"):
     clauses = []
@@ -25,8 +33,10 @@ def get_report_summary(
     from_date: Optional[str] = Query(None, alias="from"),
     to_date: Optional[str] = Query(None, alias="to"),
     department: Optional[str] = Query(None),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
+    department = enforce_dept_scope(current_user, department)
     metrics = get_model_metrics()
     where_sql, params = build_filter_clause(from_date, to_date, department)
     
@@ -60,8 +70,10 @@ def get_monthly_report(
     from_date: Optional[str] = Query(None, alias="from"),
     to_date: Optional[str] = Query(None, alias="to"),
     department: Optional[str] = Query(None),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
+    department = enforce_dept_scope(current_user, department)
     where_sql, params = build_filter_clause(from_date, to_date, department)
     query = (
         "SELECT strftime('%Y-%m', created_at) as year_month, "
@@ -101,8 +113,10 @@ def get_category_report(
     from_date: Optional[str] = Query(None, alias="from"),
     to_date: Optional[str] = Query(None, alias="to"),
     department: Optional[str] = Query(None),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
+    department = enforce_dept_scope(current_user, department)
     where_sql, params = build_filter_clause(from_date, to_date, department)
     rows = db.execute(
         f"SELECT category, COUNT(*) as count FROM complaints{where_sql} GROUP BY category ORDER BY count DESC",
@@ -117,8 +131,10 @@ def get_priority_report(
     from_date: Optional[str] = Query(None, alias="from"),
     to_date: Optional[str] = Query(None, alias="to"),
     department: Optional[str] = Query(None),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
+    department = enforce_dept_scope(current_user, department)
     where_sql, params = build_filter_clause(from_date, to_date, department)
     rows = db.execute(
         f"SELECT priority, COUNT(*) as count FROM complaints{where_sql} GROUP BY priority",
@@ -138,8 +154,10 @@ def get_status_report(
     from_date: Optional[str] = Query(None, alias="from"),
     to_date: Optional[str] = Query(None, alias="to"),
     department: Optional[str] = Query(None),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
+    department = enforce_dept_scope(current_user, department)
     where_sql, params = build_filter_clause(from_date, to_date, department)
     rows = db.execute(
         f"SELECT status, COUNT(*) as count FROM complaints{where_sql} GROUP BY status",

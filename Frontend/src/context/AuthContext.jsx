@@ -71,7 +71,7 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
-  const register = async (name, email, password, department = 'QA Team') => {
+  const register = async (name, email, password, department = undefined) => {
     setLoading(true)
     try {
       const data = await authService.register(name, email, password, department)
