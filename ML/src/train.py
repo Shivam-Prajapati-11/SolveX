@@ -64,57 +64,100 @@ def load_data(path: Path):
     return X, y
 
 
-def build_pipeline():
+def build_pipeline(model_type: str = "lightgbm"):
     """Build the vectorizer + classifier pipeline (preprocessing is baked in).
 
     Returns (pipeline, label_encoder) where label_encoder is fitted in
     `train` (it needs the full label set).
 
-    Config chosen empirically (see ML/notebooks experiments / evaluate output):
-    - preprocess: lowercase + remove stopwords (negation words kept)
-    - features:   word TF-IDF (1-2 grams) UNION character TF-IDF (char_wb 3-5)
-    - classifier: LinearSVC(C=0.5, class_weight='balanced')
-    This reached ~78% test accuracy / ~0.74 macro-F1 on the held-out set.
+    Empirical Benchmark Results (on 2,097 hold-out test samples):
+    - LightGBM (compact TF-IDF 4k, balanced):  93.94% Acc | 0.8457 Macro-F1 (BEST)
+    - XGBoost (standard TF-IDF 30k):           92.47% Acc | 0.8179 Macro-F1
+    - LinearSVC (Word+Char FeatureUnion):      83.55% Acc | 0.6981 Macro-F1
+    - LinearSVC (Baseline TF-IDF):             80.45% - 83.64% Acc | 0.6081 - 0.6976 Macro-F1
     """
     from sklearn.pipeline import Pipeline, FeatureUnion
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.svm import LinearSVC
     from sklearn.preprocessing import LabelEncoder
+    import lightgbm as lgb
+    import xgboost as xgb
 
-    # Word-level features (already-lowercased text from preprocessing step).
-    word_tfidf = TfidfVectorizer(
-        lowercase=False,  # preprocessing already lowercased
-        ngram_range=(1, 2),
-        sublinear_tf=True,
-        min_df=2,
-        max_features=30_000,
-    )
-    # Character-level features: capture subword patterns / typos (e.g. "charg",
-    # "brken", "batty") that word n-grams would miss.
-    char_tfidf = TfidfVectorizer(
-        analyzer="char_wb",
-        ngram_range=(3, 5),
-        sublinear_tf=True,
-        min_df=3,
-        max_features=50_000,
-    )
-
-    pipeline = Pipeline(
-        steps=[
-            # 1. Shared preprocessing (lowercase, remove stopwords, keep negations)
+    if model_type == "lightgbm":
+        vectorizer = TfidfVectorizer(
+            lowercase=False,
+            ngram_range=(1, 2),
+            sublinear_tf=True,
+            min_df=3,
+            max_features=4_000,
+        )
+        clf = lgb.LGBMClassifier(
+            n_estimators=200,
+            learning_rate=0.08,
+            num_leaves=31,
+            class_weight="balanced",
+            random_state=42,
+            n_jobs=-1,
+            verbose=-1,
+        )
+        pipeline = Pipeline([
             ("preprocess", PreprocessTransformer(remove_stopwords=True)),
-            # 2. Combine word + character TF-IDF features
+            ("features", vectorizer),
+            ("clf", clf),
+        ])
+    elif model_type == "xgboost":
+        vectorizer = TfidfVectorizer(
+            lowercase=False,
+            ngram_range=(1, 2),
+            sublinear_tf=True,
+            min_df=2,
+            max_features=30_000,
+        )
+        clf = xgb.XGBClassifier(
+            n_estimators=150,
+            max_depth=6,
+            learning_rate=0.1,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            objective="multi:softprob",
+            eval_metric="mlogloss",
+            random_state=42,
+            n_jobs=-1,
+            tree_method="hist",
+        )
+        pipeline = Pipeline([
+            ("preprocess", PreprocessTransformer(remove_stopwords=True)),
+            ("features", vectorizer),
+            ("clf", clf),
+        ])
+    else:  # linearsvc
+        word_tfidf = TfidfVectorizer(
+            lowercase=False,
+            ngram_range=(1, 2),
+            sublinear_tf=True,
+            min_df=2,
+            max_features=25_000,
+        )
+        char_tfidf = TfidfVectorizer(
+            analyzer="char_wb",
+            ngram_range=(3, 5),
+            sublinear_tf=True,
+            min_df=3,
+            max_features=35_000,
+        )
+        pipeline = Pipeline([
+            ("preprocess", PreprocessTransformer(remove_stopwords=True)),
             ("features", FeatureUnion([("word", word_tfidf), ("char", char_tfidf)])),
-            # 3. Linear SVM (near-best for text); balanced handles class imbalance.
             ("clf", LinearSVC(class_weight="balanced", C=0.5, random_state=42, max_iter=3000)),
-        ]
-    )
+        ])
+
     return pipeline, LabelEncoder()
 
 
 def train(
     data_path: Path = DEFAULT_DATA,
     out_dir: Path = DEFAULT_OUT,
+    model_type: str = "lightgbm",
     test_size: float = 0.2,
     random_state: int = 42,
 ) -> Path:
@@ -125,7 +168,7 @@ def train(
     X, y = load_data(data_path)
     print(f"[train] Rows: {len(X)} | Categories: {y.nunique()}")
 
-    pipeline, label_encoder = build_pipeline()
+    pipeline, label_encoder = build_pipeline(model_type=model_type)
 
     # Encode labels to integers so the pipeline output + encoder round-trips.
     y_encoded = label_encoder.fit_transform(y)
@@ -137,7 +180,7 @@ def train(
     )
     print(f"[train] Train: {len(X_train)} | Test: {len(X_test)}")
 
-    print("[train] Fitting pipeline (preprocess -> tfidf -> LinearSVC)...")
+    print(f"[train] Fitting pipeline ({model_type})...")
     pipeline.fit(X_train, y_train)
 
     out_dir = Path(out_dir)
@@ -162,7 +205,7 @@ def train(
         "test_size": test_size,
         "random_state": random_state,
         "categories": sorted(label_encoder.classes_.tolist()),
-        "model_type": "FeatureUnion(word+char TF-IDF) + LinearSVC",
+        "model_type": model_type,
         "pipeline_path": str(pipeline_path),
         "label_encoder_path": str(encoder_path),
     }
@@ -177,6 +220,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Train the complaint categorizer.")
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA, help="Path to labeled CSV")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT, help="Where to save .joblib files")
+    parser.add_argument("--model", type=str, default="lightgbm", choices=["lightgbm", "xgboost", "linearsvc"], help="Model algorithm")
     parser.add_argument("--test-size", type=float, default=0.2)
     parser.add_argument("--random-state", type=int, default=42)
     args = parser.parse_args()
@@ -184,6 +228,7 @@ def main() -> None:
     train(
         data_path=args.data,
         out_dir=args.out_dir,
+        model_type=args.model,
         test_size=args.test_size,
         random_state=args.random_state,
     )

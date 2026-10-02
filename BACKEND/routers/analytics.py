@@ -16,7 +16,7 @@ def get_analytics(
     """Aggregate statistics & analytics by category, priority, and department for dashboard."""
     # Enforce strict department isolation for department-scoped admins
     is_scoped = False
-    if current_user and current_user.get("role") == "admin":
+    if isinstance(current_user, dict) and current_user.get("role") == "admin":
         user_dept = current_user.get("department")
         if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
             department = user_dept
