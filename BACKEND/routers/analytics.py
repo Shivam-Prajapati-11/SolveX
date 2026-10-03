@@ -39,14 +39,14 @@ def get_analytics(
     by_category_raw = {}
     for r in cat_rows:
         raw_cat = str(r["category"]).strip()
-        norm_cat = "Irrelevant or Unclear" if raw_cat in ("Irrelevant/Unclear", "Irrelevant or Unclear") else raw_cat
+        norm_cat = "Needs Review" if raw_cat in ("Irrelevant/Unclear", "Irrelevant or Unclear", "Needs Review") else raw_cat
         by_category_raw[norm_cat] = by_category_raw.get(norm_cat, 0) + r["count"]
 
     if not by_category_raw:
         c_rows = db.execute(f"SELECT category, COUNT(*) as count FROM complaints{dept_clause} GROUP BY category", dept_params).fetchall()
         for r in c_rows:
             raw_cat = str(r["category"]).strip()
-            norm_cat = "Irrelevant or Unclear" if raw_cat in ("Irrelevant/Unclear", "Irrelevant or Unclear") else raw_cat
+            norm_cat = "Needs Review" if raw_cat in ("Irrelevant/Unclear", "Irrelevant or Unclear", "Needs Review") else raw_cat
             by_category_raw[norm_cat] = by_category_raw.get(norm_cat, 0) + r["count"]
 
     # Sort categories descending by volume
@@ -75,22 +75,17 @@ def get_analytics(
         if p_key not in by_priority:
             by_priority[p_key] = 0
 
-    # Department counts from predictions
+    # Department counts from predictions and complaints
     d_rows = db.execute("SELECT department, COUNT(*) as count FROM predictions GROUP BY department").fetchall()
-    by_department = {r["department"]: r["count"] for r in d_rows} if d_rows else {
-        "QA Team": 0,
-        "Logistics": 0,
-        "Fulfillment": 0,
-        "General": 0,
-    }
+    by_department = {r["department"]: r["count"] for r in d_rows if r.get("department")} if d_rows else {}
+    for d_name in ("Technical Support", "Product Support", "Order / Delivery Team", "Needs Manual Review"):
+        if d_name not in by_department:
+            by_department[d_name] = 0
 
-    # Distinct departments available across system (from categories, users, or standard departments)
-    std_depts = {"Fulfillment", "General", "IT Support", "Logistics", "Operations", "QA Team", "Returns", "Service"}
+    # Distinct departments available across system
+    std_depts = {"Technical Support", "Product Support", "Order / Delivery Team", "Needs Manual Review"}
     all_depts_rows = db.execute("SELECT DISTINCT department FROM categories WHERE department IS NOT NULL AND department != ''").fetchall()
-    user_depts_rows = db.execute("SELECT DISTINCT department FROM users WHERE department IS NOT NULL AND department != ''").fetchall()
-    found_depts = {r["department"] for r in all_depts_rows if r.get("department")}.union(
-        {r["department"] for r in user_depts_rows if r.get("department")}
-    ).union(std_depts)
+    found_depts = {r["department"] for r in all_depts_rows if r.get("department")}.union(std_depts)
     if is_scoped and department:
         all_departments = [department]
     else:

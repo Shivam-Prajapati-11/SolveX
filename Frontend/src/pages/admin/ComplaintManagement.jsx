@@ -3,12 +3,44 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { 
   Search, Filter, Download, FileText, ChevronDown, ChevronUp, 
-  Eye, UserPlus, Edit3, Trash2, CheckSquare, Square, X, AlertCircle, Building2, Layers
+  Eye, UserPlus, Edit3, Trash2, CheckSquare, Square, X, AlertCircle, 
+  Building2, Layers, AlertTriangle, CheckCircle2, Sparkles, HelpCircle, ArrowRight
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 import { complaintService, userService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+
+const DEPT_MAP = {
+  // TECHNICAL SUPPORT (10 categories)
+  "Audio Issue": "Technical Support",
+  "Charging Issue": "Technical Support",
+  "Connectivity Issue": "Technical Support",
+  "Battery Issue": "Technical Support",
+  "Display Issue": "Technical Support",
+  "Software Issue": "Technical Support",
+  "Compatibility Issue": "Technical Support",
+  "Performance Issue": "Technical Support",
+  "Feature Issue": "Technical Support",
+  "Power Issue": "Technical Support",
+
+  // PRODUCT SUPPORT (6 categories)
+  "Defective Product": "Product Support",
+  "Physical Damage": "Product Support",
+  "Build Quality Issue": "Product Support",
+  "Product Quality Issue": "Product Support",
+  "Product Information Issue": "Product Support",
+  "Warranty/Service Issue": "Product Support",
+
+  // ORDER / DELIVERY TEAM (5 categories)
+  "Return/Refund Issue": "Order / Delivery Team",
+  "Packaging Issue": "Order / Delivery Team",
+  "Missing Item": "Order / Delivery Team",
+  "Delivery Issue": "Order / Delivery Team",
+  "Wrong Product": "Order / Delivery Team",
+};
+
+const VALID_CATEGORIES = Object.keys(DEPT_MAP);
 
 const ComplaintManagement = () => {
   const { user } = useAuth();
@@ -23,12 +55,11 @@ const ComplaintManagement = () => {
   const isDepartmentScoped = Boolean(
     user?.role === 'admin' &&
     user?.department &&
-    user.department !== 'General' &&
-    user.department !== 'IT' &&
+    !['General', 'IT', 'Administrator', 'All'].includes(user.department) &&
     user.email !== 'admin@example.com'
   );
 
-  const defaultDept = isDepartmentScoped ? user.department : (user?.department || 'All');
+  const defaultDept = isDepartmentScoped ? user.department : 'All';
   const [selectedDepartment, setSelectedDepartment] = useState(defaultDept);
   const [statusFilter, setStatusFilter] = useState('All');
   const [priorityFilter, setPriorityFilter] = useState('All');
@@ -37,6 +68,15 @@ const ComplaintManagement = () => {
   const [assignModal, setAssignModal] = useState({ open: false, complaintId: null, selectedAgent: '' });
   const [statusModal, setStatusModal] = useState({ open: false, complaintId: null, selectedStatus: 'Pending', note: '' });
   const [viewModal, setViewModal] = useState({ open: false, complaint: null });
+  const [manualReviewModal, setManualReviewModal] = useState({
+    open: false,
+    complaint: null,
+    finalCategory: 'Battery Issue',
+    finalDepartment: 'Technical Support',
+    reviewedBy: user?.name || 'Lead Reviewer',
+    notes: ''
+  });
+
   const [agents, setAgents] = useState([]);
 
   useEffect(() => {
@@ -55,7 +95,7 @@ const ComplaintManagement = () => {
     try {
       const filters = {};
       const activeDept = isDepartmentScoped ? user.department : selectedDepartment;
-      if (activeDept && activeDept !== 'All') {
+      if (activeDept && activeDept !== 'All' && activeDept !== 'Needs Manual Review') {
         filters.department = activeDept;
       }
       const data = await complaintService.getAll(filters);
@@ -72,7 +112,6 @@ const ComplaintManagement = () => {
     try {
       const allUsers = await userService.getAll();
       if (Array.isArray(allUsers)) {
-        // Collect users who can be assigned: if department scoped, restrict to same department
         const staff = allUsers.filter(u => {
           const isStaff = u.role?.toLowerCase() === 'agent' || u.role?.toLowerCase() === 'admin';
           if (!isStaff) return false;
@@ -88,7 +127,6 @@ const ComplaintManagement = () => {
     }
   };
 
-
   const handleSelectAll = (e) => {
     if (e.target.checked) setSelected(filteredComplaints.map(c => c.id));
     else setSelected([]);
@@ -100,46 +138,22 @@ const ComplaintManagement = () => {
 
   const handleDelete = (id) => {
     Swal.fire({
-      title: 'Are you sure?',
-      text: "You won't be able to revert this!",
+      title: 'Delete Complaint?',
+      text: "This record will be permanently deleted from the database.",
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'Yes, delete it!'
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'Yes, delete it'
     }).then(async (result) => {
       if (result.isConfirmed) {
         try {
           await complaintService.delete(id);
           setComplaints(prev => prev.filter(c => c.id !== id));
           setSelected(prev => prev.filter(item => item !== id));
-          Swal.fire('Deleted!', 'The complaint has been deleted.', 'success');
+          Swal.fire('Deleted', 'Complaint deleted successfully', 'success');
         } catch (err) {
           Swal.fire('Error', err.message || 'Failed to delete complaint', 'error');
-        }
-      }
-    });
-  };
-
-  const handleBulkDelete = () => {
-    if (selected.length === 0) return;
-    Swal.fire({
-      title: `Delete ${selected.length} complaints?`,
-      text: "This action cannot be undone.",
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#3085d6',
-      confirmButtonText: 'Yes, delete selected!'
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        try {
-          await Promise.all(selected.map(id => complaintService.delete(id)));
-          setComplaints(prev => prev.filter(c => !selected.includes(c.id)));
-          setSelected([]);
-          Swal.fire('Deleted!', 'Selected complaints have been deleted.', 'success');
-        } catch (err) {
-          Swal.fire('Error', 'Some complaints could not be deleted', 'error');
         }
       }
     });
@@ -152,10 +166,10 @@ const ComplaintManagement = () => {
     }
     try {
       const target = complaints.find(c => c.id === assignModal.complaintId);
-      await complaintService.updateStatus(assignModal.complaintId, target?.status || 'In Progress', '', assignModal.selectedAgent);
+      await complaintService.updateStatus(assignModal.complaintId, target?.status === 'Pending' ? 'In Progress' : (target?.status || 'Assigned'), '', assignModal.selectedAgent);
       setComplaints(prev => prev.map(c => c.id === assignModal.complaintId ? { ...c, assignedTo: assignModal.selectedAgent, status: target?.status === 'Pending' ? 'In Progress' : target?.status } : c));
       setAssignModal({ open: false, complaintId: null, selectedAgent: '' });
-      Swal.fire('Assigned!', `Complaint assigned to ${assignModal.selectedAgent}`, 'success');
+      Swal.fire('Assigned', `Complaint assigned to ${assignModal.selectedAgent}`, 'success');
     } catch (err) {
       Swal.fire('Error', err.message || 'Failed to assign complaint', 'error');
     }
@@ -167,9 +181,70 @@ const ComplaintManagement = () => {
       await complaintService.updateStatus(statusModal.complaintId, statusModal.selectedStatus, statusModal.note);
       setComplaints(prev => prev.map(c => c.id === statusModal.complaintId ? { ...c, status: statusModal.selectedStatus } : c));
       setStatusModal({ open: false, complaintId: null, selectedStatus: 'Pending', note: '' });
-      Swal.fire('Updated!', 'Complaint status updated successfully', 'success');
+      Swal.fire('Updated', 'Status updated successfully', 'success');
     } catch (err) {
       Swal.fire('Error', err.message || 'Failed to update status', 'error');
+    }
+  };
+
+  // Section 11: Save human reviewer manual decision
+  const handleSaveManualDecision = async () => {
+    if (!manualReviewModal.complaint) return;
+    const cid = manualReviewModal.complaint.id;
+    try {
+      const res = await complaintService.manualReviewDecision(cid, {
+        final_category: manualReviewModal.finalCategory,
+        final_department: manualReviewModal.finalDepartment,
+        reviewed_by: manualReviewModal.reviewedBy || user?.name || 'Reviewer'
+      });
+
+      Swal.fire({
+        title: 'Complaint Routed Successfully!',
+        html: `
+          <div style="text-align: left; font-size: 13px; color: #334155; line-height: 1.6;">
+            <p><strong>Complaint ID:</strong> <span style="font-family: monospace; color: #2563eb;">${cid}</span></p>
+            <p><strong>Decided Category:</strong> <strong>${res.finalCategory}</strong></p>
+            <p><strong>Destination Department:</strong> <strong style="color: #2563eb;">${res.finalDepartment || 'Manual Review Queue'}</strong></p>
+            <p><strong>Status:</strong> <span style="color: #16a34a; font-weight: 600;">${res.status}</span></p>
+          </div>
+        `,
+        icon: 'success'
+      });
+
+      setManualReviewModal({ open: false, complaint: null, finalCategory: 'Battery Issue', finalDepartment: 'Technical Support', reviewedBy: '', notes: '' });
+      loadComplaints();
+    } catch (err) {
+      Swal.fire('Error', err.message || 'Failed to apply manual review decision', 'error');
+    }
+  };
+
+  const handleDismissAsIrrelevant = async () => {
+    if (!manualReviewModal.complaint) return;
+    const cid = manualReviewModal.complaint.id;
+    try {
+      await complaintService.manualReviewDecision(cid, {
+        final_category: 'Irrelevant or Unclear',
+        final_department: null,
+        reviewed_by: user?.name || 'Reviewer'
+      });
+
+      Swal.fire({
+        title: 'Review Dismissed / Closed',
+        html: `
+          <div style="text-align: left; font-size: 13px; color: #334155; line-height: 1.6;">
+            <p><strong>Complaint ID:</strong> <span style="font-family: monospace; color: #2563eb;">${cid}</span></p>
+            <p><strong>Decision:</strong> Confirmed Non-Complaint / Irrelevant.</p>
+            <p><strong>Department:</strong> <strong style="color: #dc2626;">NONE (Not Dispatched)</strong></p>
+            <p><strong>Status:</strong> <span style="color: #16a34a; font-weight: 600;">Resolved</span></p>
+          </div>
+        `,
+        icon: 'info'
+      });
+
+      setManualReviewModal({ open: false, complaint: null, finalCategory: 'Battery Issue', finalDepartment: 'Technical Support', reviewedBy: '', notes: '' });
+      loadComplaints();
+    } catch (err) {
+      Swal.fire('Error', err.message || 'Failed to dismiss review', 'error');
     }
   };
 
@@ -179,6 +254,16 @@ const ComplaintManagement = () => {
   };
 
   const getStatusBadge = (status) => {
+    if (status === 'Needs Manual Review') {
+      return (
+        <span className="px-2 py-0.5 rounded text-xs font-bold bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 flex items-center gap-1">
+          <AlertCircle size={11} /> Needs Manual Review
+        </span>
+      );
+    }
+    if (status === 'Assigned') {
+      return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300">Assigned</span>;
+    }
     const colors = { 
       Pending: 'badge-pending', 
       'In Progress': 'badge-progress', 
@@ -188,23 +273,38 @@ const ComplaintManagement = () => {
     return <span className={`px-2 py-0.5 rounded text-xs font-semibold ${colors[status] || 'bg-gray-500 text-white'}`}>{status}</span>;
   };
 
-  // Available departments list
-  const availableDepartments = ['All', 'QA Team', 'Logistics', 'Fulfillment', 'Returns', 'Service', 'IT Support', 'General'];
+  // Official Departments List (Section 7 & 17)
+  const availableDepartments = [
+    'All', 
+    'Technical Support', 
+    'Product Support', 
+    'Order / Delivery Team', 
+    'Needs Manual Review'
+  ];
 
   // Filter complaints in memory
   const filteredComplaints = complaints.filter(c => {
     const matchesSearch = (c.title || '').toLowerCase().includes(search.toLowerCase()) ||
                           (c.id || '').toLowerCase().includes(search.toLowerCase()) ||
                           (c.user || '').toLowerCase().includes(search.toLowerCase()) ||
+                          (c.productName || '').toLowerCase().includes(search.toLowerCase()) ||
                           (c.category || '').toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === 'All' || (c.status || '').toLowerCase() === statusFilter.toLowerCase();
     const matchesPriority = priorityFilter === 'All' || (c.priority || '').toLowerCase() === priorityFilter.toLowerCase();
-    const matchesDept = isDepartmentScoped
-      ? (c.department || '').toLowerCase() === user.department.toLowerCase()
-      : (selectedDepartment === 'All' || (c.department || '').toLowerCase() === selectedDepartment.toLowerCase());
+
+    let matchesDept = true;
+    if (isDepartmentScoped) {
+      matchesDept = (c.department || '').toLowerCase() === user.department.toLowerCase();
+    } else if (selectedDepartment === 'Needs Manual Review') {
+      matchesDept = (c.status === 'Needs Manual Review' || c.status === 'Manual Review Required' || c.department === null || (c.category || '') === 'Needs Review' || (c.category || '') === 'Irrelevant or Unclear');
+    } else if (selectedDepartment !== 'All') {
+      matchesDept = (c.department || '').toLowerCase() === selectedDepartment.toLowerCase();
+    }
 
     return matchesSearch && matchesStatus && matchesPriority && matchesDept;
   });
+
+  const manualReviewCount = complaints.filter(c => c.status === 'Needs Manual Review' || c.status === 'Manual Review Required' || c.department === null || c.category === 'Needs Review' || c.category === 'Irrelevant or Unclear').length;
 
   return (
     <div className="p-6 space-y-6">
@@ -212,24 +312,24 @@ const ComplaintManagement = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-[var(--text-primary)]">Complaint Management</h1>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">Department Complaint Dashboards</h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center gap-1">
               <Building2 size={12} />
               {isDepartmentScoped ? user.department : (selectedDepartment === 'All' ? 'All Departments' : selectedDepartment)}
             </span>
           </div>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Review, triage, and route issues for {isDepartmentScoped ? `${user.department} department (Restricted)` : (selectedDepartment === 'All' ? 'all departments' : `${selectedDepartment} department`)}.
+            Section 17: LightGBM classifies review &rarr; Backend routes to Technical Support, Product Support, Order / Delivery Team, or Manual Review.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* Department Selector / Locked Badge */}
+          {/* Department Selector */}
           {isDepartmentScoped ? (
             <div className="flex items-center gap-1.5 bg-[var(--bg-card,#1e293b)] px-3 py-1.5 rounded-lg border border-blue-500/30 shadow-xs">
               <Building2 size={15} className="text-blue-400 flex-shrink-0" />
               <span className="text-xs font-semibold text-[var(--text-primary)]">{user.department}</span>
               <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 font-bold uppercase tracking-wider">
-                Restricted
+                Department Scoped
               </span>
             </div>
           ) : (
@@ -242,7 +342,7 @@ const ComplaintManagement = () => {
               >
                 {availableDepartments.map((dept) => (
                   <option key={dept} value={dept} className="bg-[var(--bg-card,#1e293b)] text-[var(--text-primary)]">
-                    {dept === 'All' ? '🏢 All Departments' : dept}
+                    {dept === 'All' ? '🏢 All Complaints' : dept === 'Needs Manual Review' ? `⚡ Needs Manual Review (${manualReviewCount})` : `🏢 ${dept}`}
                   </option>
                 ))}
               </select>
@@ -258,37 +358,72 @@ const ComplaintManagement = () => {
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {/* Department Tabs Bar */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {availableDepartments.map(dept => {
+          const count = dept === 'All' 
+            ? complaints.length 
+            : dept === 'Needs Manual Review'
+              ? manualReviewCount
+              : complaints.filter(c => (c.department || '').toLowerCase() === dept.toLowerCase()).length;
+
+          const isActive = selectedDepartment === dept;
+          const isManual = dept === 'Needs Manual Review';
+
+          return (
+            <button
+              key={dept}
+              onClick={() => setSelectedDepartment(dept)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
+                isActive
+                  ? (isManual ? 'bg-amber-600 text-white shadow-md shadow-amber-600/20' : 'bg-blue-600 text-white shadow-md shadow-blue-500/20')
+                  : 'bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] border border-[var(--border-color)]'
+              }`}
+            >
+              <span>{dept === 'All' ? 'All Complaints' : dept}</span>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                isActive 
+                  ? 'bg-white/20 text-white' 
+                  : (isManual && count > 0 ? 'bg-amber-500/20 text-amber-500' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]')
+              }`}>
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {[
-          { label: 'Total', count: filteredComplaints.length, color: 'text-blue-500' },
-          { label: 'Pending', count: filteredComplaints.filter(c => (c.status || '').toLowerCase() === 'pending').length, color: 'text-amber-500' },
-          { label: 'In Progress', count: filteredComplaints.filter(c => ['in progress', 'progress'].includes((c.status || '').toLowerCase())).length, color: 'text-purple-500' },
+          { label: 'Total In View', count: filteredComplaints.length, color: 'text-blue-500' },
+          { label: 'Manual Review Queue', count: manualReviewCount, color: 'text-amber-500' },
+          { label: 'Pending', count: filteredComplaints.filter(c => (c.status || '').toLowerCase() === 'pending').length, color: 'text-sky-500' },
+          { label: 'In Progress / Assigned', count: filteredComplaints.filter(c => ['in progress', 'progress', 'assigned'].includes((c.status || '').toLowerCase())).length, color: 'text-purple-500' },
           { label: 'Resolved', count: filteredComplaints.filter(c => (c.status || '').toLowerCase() === 'resolved').length, color: 'text-emerald-500' }
         ].map((stat, i) => (
-          <div key={i} className="glass p-4 rounded-xl flex flex-col justify-center items-center border border-[var(--glass-border)]">
-            <span className="text-[var(--text-muted)] text-xs font-medium uppercase tracking-wider">{stat.label}</span>
-            <span className={`text-2xl font-bold mt-1 ${stat.color}`}>
+          <div key={i} className="glass p-3.5 rounded-xl flex flex-col justify-center items-center border border-[var(--glass-border)]">
+            <span className="text-[var(--text-muted)] text-[11px] font-medium uppercase tracking-wider">{stat.label}</span>
+            <span className={`text-xl font-bold mt-1 ${stat.color}`}>
               {stat.count}
             </span>
           </div>
         ))}
       </div>
 
-      {/* Toolbar */}
+      {/* Search & Filter Toolbar */}
       <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 bg-[var(--glass-bg)] p-3 rounded-xl border border-[var(--glass-border)]">
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={16} />
           <input 
             type="text" 
-            placeholder="Search by ID, title, user, or category..." 
+            placeholder="Search by ID, review text, customer, or product..." 
             className="form-input pl-9 w-full bg-transparent border-[var(--border-color)] text-[var(--text-primary)] text-xs h-9"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          {/* Status Filter */}
           <select 
             value={statusFilter} 
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -296,11 +431,11 @@ const ComplaintManagement = () => {
           >
             <option value="All">All Statuses</option>
             <option value="Pending">Pending</option>
+            <option value="Needs Manual Review">Needs Manual Review</option>
+            <option value="Assigned">Assigned</option>
             <option value="In Progress">In Progress</option>
             <option value="Resolved">Resolved</option>
           </select>
-
-          {/* Priority Filter */}
           <select 
             value={priorityFilter} 
             onChange={(e) => setPriorityFilter(e.target.value)}
@@ -314,27 +449,8 @@ const ComplaintManagement = () => {
         </div>
       </div>
 
-      {/* Bulk Actions Bar */}
-      <AnimatePresence>
-        {selected.length > 0 && (
-          <motion.div 
-            initial={{ opacity: 0, y: -10 }} 
-            animate={{ opacity: 1, y: 0 }} 
-            exit={{ opacity: 0, y: -10 }}
-            className="bg-blue-500/10 border border-blue-500/20 p-3 rounded-lg flex justify-between items-center"
-          >
-            <span className="text-xs font-semibold text-blue-400">{selected.length} complaints selected</span>
-            <div className="flex gap-2">
-              <button onClick={handleBulkDelete} className="btn bg-red-500/20 text-red-400 hover:bg-red-500/30 text-xs py-1 px-3 border-none flex items-center gap-1.5">
-                <Trash2 size={13} /> Delete Selected
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Table */}
-      <div className="glass rounded-xl overflow-hidden border border-[var(--glass-border)] shadow-xs">
+      {/* Complaints Table */}
+      <div className="glass rounded-xl border border-[var(--glass-border)] overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -348,12 +464,12 @@ const ComplaintManagement = () => {
                   />
                 </th>
                 <th className="p-3">ID</th>
-                <th className="p-3">Title</th>
-                <th className="p-3">Department</th>
+                <th className="p-3">Review Text</th>
+                <th className="p-3">Product</th>
                 <th className="p-3">Category</th>
-                <th className="p-3">Priority</th>
+                <th className="p-3">Conf.</th>
+                <th className="p-3">Department</th>
                 <th className="p-3">Status</th>
-                <th className="p-3">Assigned To</th>
                 <th className="p-3">Date</th>
                 <th className="p-3 text-center">Actions</th>
               </tr>
@@ -372,84 +488,279 @@ const ComplaintManagement = () => {
                   </td>
                 </tr>
               ) : (
-                filteredComplaints.map(complaint => (
-                  <tr key={complaint.id} className="border-b border-[var(--border-color)] hover:bg-[var(--bg-secondary)]/50 transition-colors text-xs">
-                    <td className="p-3">
-                      <input 
-                        type="checkbox" 
-                        checked={selected.includes(complaint.id)} 
-                        onChange={() => handleSelect(complaint.id)} 
-                        className="cursor-pointer"
-                      />
-                    </td>
-                    <td className="p-3 font-mono font-semibold text-blue-500">
-                      {complaint.id}
-                    </td>
-                    <td className="p-3 font-medium text-[var(--text-primary)] max-w-xs truncate" title={complaint.title}>
-                      {complaint.title}
-                    </td>
-                    <td className="p-3 text-[var(--text-secondary)]">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-tertiary,rgba(255,255,255,0.06))] text-[11px] font-medium border border-[var(--border-color)]">
-                        <Building2 size={11} className="text-blue-400" />
-                        {complaint.department || 'General'}
-                      </span>
-                    </td>
-                    <td className="p-3 text-[var(--text-secondary)]">
-                      {complaint.category}
-                    </td>
-                    <td className="p-3">
-                      {getPriorityBadge(complaint.priority)}
-                    </td>
-                    <td className="p-3">
-                      {getStatusBadge(complaint.status)}
-                    </td>
-                    <td className="p-3 text-[var(--text-muted)]">
-                      {complaint.assignedTo || 'Unassigned'}
-                    </td>
-                    <td className="p-3 text-[var(--text-muted)]">
-                      {complaint.date || complaint.createdAt?.slice(0, 10) || 'N/A'}
-                    </td>
-                    <td className="p-3">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <button 
-                          title="View Details"
-                          className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-blue-400 text-[var(--text-muted)] transition-colors"
-                          onClick={() => setViewModal({ open: true, complaint })}
-                        >
-                          <Eye size={15} />
-                        </button>
-                        <button 
-                          title="Assign Agent"
-                          className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-emerald-400 text-[var(--text-muted)] transition-colors"
-                          onClick={() => setAssignModal({ open: true, complaintId: complaint.id, selectedAgent: complaint.assignedTo || '' })}
-                        >
-                          <UserPlus size={15} />
-                        </button>
-                        <button 
-                          title="Update Status"
-                          className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-amber-400 text-[var(--text-muted)] transition-colors"
-                          onClick={() => setStatusModal({ open: true, complaintId: complaint.id, selectedStatus: complaint.status || 'Pending', note: '' })}
-                        >
-                          <Edit3 size={15} />
-                        </button>
-                        <button 
-                          title="Delete Complaint"
-                          className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-red-400 text-[var(--text-muted)] transition-colors"
-                          onClick={() => handleDelete(complaint.id)}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                filteredComplaints.map(complaint => {
+                  const isUnclear = complaint.status === 'Needs Manual Review' || complaint.status === 'Manual Review Required' || complaint.category === 'Needs Review' || complaint.category === 'Irrelevant or Unclear' || complaint.department === null;
+
+                  return (
+                    <tr key={complaint.id} className="border-b border-[var(--border-color)] hover:bg-[var(--bg-secondary)]/50 transition-colors text-xs">
+                      <td className="p-3">
+                        <input 
+                          type="checkbox" 
+                          checked={selected.includes(complaint.id)} 
+                          onChange={() => handleSelect(complaint.id)} 
+                          className="cursor-pointer"
+                        />
+                      </td>
+                      <td className="p-3 font-mono font-semibold text-blue-500">
+                        {complaint.id}
+                      </td>
+                      <td className="p-3 font-medium text-[var(--text-primary)] max-w-xs truncate" title={complaint.description || complaint.title}>
+                        {complaint.description || complaint.title}
+                      </td>
+                      <td className="p-3 text-[var(--text-secondary)] max-w-[120px] truncate" title={complaint.productName || 'Tech Product'}>
+                        {complaint.productName || 'Tech Product'}
+                      </td>
+                      <td className="p-3 text-[var(--text-secondary)] font-medium">
+                        {complaint.category}
+                      </td>
+                      <td className="p-3 text-[var(--text-muted)] font-mono text-[11px]">
+                        {complaint.confidence ? `${Math.round(complaint.confidence * 100)}%` : 'N/A'}
+                      </td>
+                      <td className="p-3">
+                        {isUnclear ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/10 text-rose-500 text-[11px] font-bold border border-rose-500/20">
+                            NONE (Manual Review)
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 text-[11px] font-semibold border border-blue-500/20">
+                            <Building2 size={11} />
+                            {complaint.department}
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        {getStatusBadge(complaint.status)}
+                      </td>
+                      <td className="p-3 text-[var(--text-muted)] whitespace-nowrap">
+                        {complaint.date || complaint.createdAt?.slice(0, 10) || 'N/A'}
+                      </td>
+                      <td className="p-3">
+                        <div className="flex items-center justify-center gap-1.5">
+                          {isUnclear && (
+                            <button
+                              title="Triage in Manual Review Queue"
+                              className="px-2 py-1 rounded bg-amber-500/20 text-amber-500 hover:bg-amber-500/30 text-[11px] font-bold flex items-center gap-1 border border-amber-500/30 transition-all"
+                              onClick={() => {
+                                const initialCat = (complaint.category && complaint.category !== 'Irrelevant or Unclear' && complaint.category !== 'Needs Review') ? complaint.category : 'Battery Issue';
+                                setManualReviewModal({
+                                  open: true,
+                                  complaint,
+                                  finalCategory: initialCat,
+                                  finalDepartment: DEPT_MAP[initialCat] || 'Technical Support',
+                                  reviewedBy: user?.name || 'Lead Reviewer',
+                                  notes: ''
+                                });
+                              }}
+                            >
+                              <AlertCircle size={12} />
+                              <span>Route</span>
+                            </button>
+                          )}
+                          <button 
+                            title="View Details"
+                            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-blue-400 text-[var(--text-muted)] transition-colors"
+                            onClick={() => setViewModal({ open: true, complaint })}
+                          >
+                            <Eye size={15} />
+                          </button>
+                          <button 
+                            title="Assign Agent"
+                            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-emerald-400 text-[var(--text-muted)] transition-colors"
+                            onClick={() => setAssignModal({ open: true, complaintId: complaint.id, selectedAgent: complaint.assignedTo || '' })}
+                          >
+                            <UserPlus size={15} />
+                          </button>
+                          <button 
+                            title="Update Status"
+                            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-amber-400 text-[var(--text-muted)] transition-colors"
+                            onClick={() => setStatusModal({ open: true, complaintId: complaint.id, selectedStatus: complaint.status || 'Pending', note: '' })}
+                          >
+                            <Edit3 size={15} />
+                          </button>
+                          <button 
+                            title="Delete Complaint"
+                            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-red-400 text-[var(--text-muted)] transition-colors"
+                            onClick={() => handleDelete(complaint.id)}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* View Details Modal */}
+      {/* Section 11: Dedicated Manual Review Queue Modal */}
+      <AnimatePresence>
+        {manualReviewModal.open && manualReviewModal.complaint && (
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          >
+            <motion.div 
+              initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }}
+              className="glass p-6 rounded-2xl w-full max-w-lg border border-[var(--glass-border)] shadow-2xl"
+            >
+              <div className="flex justify-between items-center pb-3 border-b border-[var(--border-color)] mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-500">
+                    <AlertTriangle size={18} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-[var(--text-primary)]">
+                      Manual Review Queue & Decision
+                    </h3>
+                    <span className="text-[11px] text-[var(--text-muted)]">
+                      Complaint ID: {manualReviewModal.complaint.id} &bull; Section 11 Workflow
+                    </span>
+                  </div>
+                </div>
+                <button onClick={() => setManualReviewModal({ open: false, complaint: null, finalCategory: 'Battery Issue', finalDepartment: 'Technical Support', reviewedBy: '', notes: '' })}>
+                  <X size={18} className="text-[var(--text-muted)]" />
+                </button>
+              </div>
+
+              <div className="space-y-4 text-xs">
+                {/* Review Text */}
+                <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+                    Submitted Review Text
+                  </span>
+                  <p className="text-[var(--text-primary)] italic leading-relaxed">
+                    "{manualReviewModal.complaint.description || manualReviewModal.complaint.title}"
+                  </p>
+                </div>
+
+                {/* Metadata Row */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)]">
+                    <span className="text-[10px] font-semibold text-[var(--text-muted)] block">Customer & Order</span>
+                    <span className="font-bold text-[var(--text-primary)] block truncate">{manualReviewModal.complaint.user || 'Customer'}</span>
+                    <span className="font-mono text-[11px] text-blue-400">{manualReviewModal.complaint.orderId || 'ORD-7001'}</span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)]">
+                    <span className="text-[10px] font-semibold text-[var(--text-muted)] block">Purchased Product</span>
+                    <span className="font-bold text-[var(--text-primary)] block truncate">{manualReviewModal.complaint.productName || 'Tech Product'}</span>
+                    <span className="text-[11px] text-[var(--text-muted)]">{manualReviewModal.complaint.date || 'Recent'}</span>
+                  </div>
+                </div>
+
+                {/* ML Prediction Snapshot */}
+                <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">LightGBM Prediction:</span>
+                    <span className="font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">
+                      {manualReviewModal.complaint.category} ({Math.round(manualReviewModal.complaint.confidence * 100)}%)
+                    </span>
+                  </div>
+                  <span className="text-[11px] opacity-80 block mt-1">
+                    Flagged for manual review because review was predicted as rejection class or confidence was below threshold.
+                  </span>
+                </div>
+
+                {/* Human Manual Decision */}
+                <div className="space-y-2 pt-1">
+                  <label className="block font-bold text-[var(--text-primary)]">
+                    1. Select Final Categorization (Manual Decision)
+                  </label>
+                  <select
+                    value={manualReviewModal.finalCategory}
+                    onChange={(e) => {
+                      const newCat = e.target.value;
+                      const newDept = DEPT_MAP[newCat] || 'Technical Support';
+                      setManualReviewModal(prev => ({
+                        ...prev,
+                        finalCategory: newCat,
+                        finalDepartment: newDept
+                      }));
+                    }}
+                    className="form-input w-full bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-primary)] rounded-lg p-2.5 text-xs font-semibold"
+                  >
+                    <optgroup label="Technical Support">
+                      <option value="Audio Issue">Audio Issue</option>
+                      <option value="Charging Issue">Charging Issue</option>
+                      <option value="Connectivity Issue">Connectivity Issue</option>
+                      <option value="Battery Issue">Battery Issue</option>
+                      <option value="Display Issue">Display Issue</option>
+                      <option value="Software Issue">Software Issue</option>
+                      <option value="Compatibility Issue">Compatibility Issue</option>
+                      <option value="Performance Issue">Performance Issue</option>
+                      <option value="Feature Issue">Feature Issue</option>
+                      <option value="Power Issue">Power Issue</option>
+                    </optgroup>
+                    <optgroup label="Product Support">
+                      <option value="Defective Product">Defective Product</option>
+                      <option value="Physical Damage">Physical Damage</option>
+                      <option value="Build Quality Issue">Build Quality Issue</option>
+                      <option value="Product Quality Issue">Product Quality Issue</option>
+                      <option value="Product Information Issue">Product Information Issue</option>
+                      <option value="Warranty/Service Issue">Warranty/Service Issue</option>
+                    </optgroup>
+                    <optgroup label="Order / Delivery Team">
+                      <option value="Return/Refund Issue">Return/Refund Issue</option>
+                      <option value="Packaging Issue">Packaging Issue</option>
+                      <option value="Missing Item">Missing Item</option>
+                      <option value="Delivery Issue">Delivery Issue</option>
+                      <option value="Wrong Product">Wrong Product</option>
+                    </optgroup>
+                  </select>
+                </div>
+
+                {/* Destination Department Live Preview */}
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider block text-emerald-500/80">
+                      Destination Department
+                    </span>
+                    <span className="font-extrabold text-sm text-emerald-400">
+                      {manualReviewModal.finalDepartment}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 text-[11px] font-semibold bg-emerald-500/20 px-2.5 py-1 rounded-md">
+                    <CheckCircle2 size={13} />
+                    <span>Auto-Mapped</span>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-color)]">
+                  <button
+                    type="button"
+                    onClick={handleDismissAsIrrelevant}
+                    className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 text-xs font-bold flex items-center gap-1.5 transition-all"
+                  >
+                    <X size={14} />
+                    <span>Dismiss as Irrelevant (Close)</span>
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    <button 
+                      className="btn btn-secondary text-xs py-2 px-3" 
+                      onClick={() => setManualReviewModal({ open: false, complaint: null, finalCategory: 'Battery Issue', finalDepartment: 'Technical Support', reviewedBy: '', notes: '' })}
+                    >
+                      Cancel
+                    </button>
+                    <button 
+                      className="btn btn-primary text-xs py-2 px-4 flex items-center gap-1.5" 
+                      onClick={handleSaveManualDecision}
+                    >
+                      <span>Route to {manualReviewModal.finalDepartment}</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* View Modal */}
       <AnimatePresence>
         {viewModal.open && viewModal.complaint && (
           <motion.div 
@@ -458,55 +769,52 @@ const ComplaintManagement = () => {
           >
             <motion.div 
               initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }}
-              className="glass p-6 rounded-2xl max-w-lg w-full border border-[var(--glass-border)] space-y-4"
+              className="glass p-6 rounded-2xl w-[500px] border border-[var(--glass-border)]"
             >
-              <div className="flex justify-between items-start border-b border-[var(--border-color)] pb-3">
-                <div>
-                  <span className="text-xs font-mono font-bold text-blue-500">{viewModal.complaint.id}</span>
-                  <h3 className="text-lg font-bold text-[var(--text-primary)] mt-0.5">{viewModal.complaint.title}</h3>
-                </div>
-                <button onClick={() => setViewModal({ open: false, complaint: null })} className="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-                  <X size={20} />
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-base font-bold text-[var(--text-primary)]">Complaint Details</h3>
+                <button onClick={() => setViewModal({ open: false, complaint: null })}>
+                  <X size={18} className="text-[var(--text-muted)]" />
                 </button>
               </div>
-
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)]">
-                  <span className="text-[var(--text-muted)] block text-[10px] uppercase font-semibold">Department</span>
-                  <span className="font-semibold text-[var(--text-primary)] mt-0.5 block">{viewModal.complaint.department}</span>
+              <div className="space-y-3 text-xs">
+                <div>
+                  <span className="font-semibold text-[var(--text-secondary)]">ID:</span>
+                  <span className="ml-2 font-mono text-blue-500">{viewModal.complaint.id}</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)]">
-                  <span className="text-[var(--text-muted)] block text-[10px] uppercase font-semibold">Category</span>
-                  <span className="font-semibold text-[var(--text-primary)] mt-0.5 block">{viewModal.complaint.category}</span>
+                <div>
+                  <span className="font-semibold text-[var(--text-secondary)]">Review / Description:</span>
+                  <p className="mt-1 p-3 bg-[var(--bg-secondary)] rounded-lg text-[var(--text-primary)] leading-relaxed">
+                    {viewModal.complaint.description || viewModal.complaint.title}
+                  </p>
                 </div>
-                <div className="p-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)]">
-                  <span className="text-[var(--text-muted)] block text-[10px] uppercase font-semibold">Priority</span>
-                  <div className="mt-1">{getPriorityBadge(viewModal.complaint.priority)}</div>
-                </div>
-                <div className="p-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)]">
-                  <span className="text-[var(--text-muted)] block text-[10px] uppercase font-semibold">Status</span>
-                  <div className="mt-1">{getStatusBadge(viewModal.complaint.status)}</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <span className="font-semibold text-[var(--text-secondary)]">Category:</span>
+                    <p className="text-[var(--text-primary)]">{viewModal.complaint.category}</p>
+                  </div>
+                  <div>
+                    <span className="font-semibold text-[var(--text-secondary)]">Confidence:</span>
+                    <p className="text-[var(--text-primary)]">
+                      {viewModal.complaint.confidence ? `${Math.round(viewModal.complaint.confidence * 100)}%` : 'N/A'}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="font-semibold text-[var(--text-secondary)]">Department:</span>
+                    <p className="text-[var(--text-primary)]">{viewModal.complaint.department || 'NONE (Manual Review)'}</p>
+                  </div>
+                  <div>
+                    <span className="font-semibold text-[var(--text-secondary)]">Status:</span>
+                    <p className="text-[var(--text-primary)]">{viewModal.complaint.status}</p>
+                  </div>
                 </div>
               </div>
-
-              <div>
-                <span className="text-xs text-[var(--text-muted)] font-semibold uppercase block mb-1">Description</span>
-                <div className="p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-secondary)] whitespace-pre-wrap max-h-40 overflow-y-auto">
-                  {viewModal.complaint.description || 'No description provided.'}
-                </div>
-              </div>
-
-              <div className="flex justify-between items-center pt-2 text-xs text-[var(--text-muted)] border-t border-[var(--border-color)]">
-                <span>Submitted by: <strong>{viewModal.complaint.user || 'User'}</strong></span>
+              <div className="flex justify-end gap-2 pt-4 border-t border-[var(--border-color)] mt-4">
                 <button 
-                  onClick={() => {
-                    const c = viewModal.complaint;
-                    setViewModal({ open: false, complaint: null });
-                    navigate(`/complaint/${c.id}`, { state: { complaint: c } });
-                  }} 
-                  className="btn btn-primary text-xs py-1.5 px-3"
+                  onClick={() => setViewModal({ open: false, complaint: null })} 
+                  className="btn btn-secondary text-xs py-1.5 px-3"
                 >
-                  Full View & Activity
+                  Close
                 </button>
               </div>
             </motion.div>
@@ -534,7 +842,7 @@ const ComplaintManagement = () => {
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-                    Select Agent or Department Officer
+                    Select Agent or Officer
                   </label>
                   <select 
                     value={assignModal.selectedAgent}
@@ -547,9 +855,9 @@ const ComplaintManagement = () => {
                         {ag.name} ({ag.department || 'General'})
                       </option>
                     ))}
-                    <option value="QA Support Lead">QA Support Lead</option>
-                    <option value="Logistics Coordinator">Logistics Coordinator</option>
-                    <option value="Customer Care Specialist">Customer Care Specialist</option>
+                    <option value="Technical Support Specialist">Technical Support Specialist</option>
+                    <option value="Product Support Lead">Product Support Lead</option>
+                    <option value="Order & Logistics Coordinator">Order & Logistics Coordinator</option>
                   </select>
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
@@ -594,13 +902,15 @@ const ComplaintManagement = () => {
                     className="form-input w-full bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-primary)] rounded-lg p-2 text-xs"
                   >
                     <option value="Pending">Pending</option>
+                    <option value="Needs Manual Review">Needs Manual Review</option>
+                    <option value="Assigned">Assigned</option>
                     <option value="In Progress">In Progress</option>
                     <option value="Resolved">Resolved</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-                    Resolution / Progress Note (Optional)
+                    Resolution Note (Optional)
                   </label>
                   <textarea 
                     value={statusModal.note}

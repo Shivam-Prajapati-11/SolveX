@@ -342,6 +342,21 @@ export const complaintService = {
     return data
   },
 
+  predictComplaint: async (review) => {
+    const { data } = await apiClient.post('/predict-complaint', { review })
+    return data
+  },
+
+  getManualReviewQueue: async () => {
+    const { data } = await apiClient.get('/complaints/manual-review')
+    return data
+  },
+
+  manualReviewDecision: async (id, decisionData) => {
+    const { data } = await apiClient.post(`/complaints/${id}/manual-decision`, decisionData)
+    return data
+  },
+
   predictBatch: async (texts) => {
     const { data } = await apiClient.post('/complaints/predict/batch', { texts })
     return data
@@ -622,6 +637,10 @@ export const categoryService = {
     const { data } = await apiClient.get(`/categories${params}`)
     return data
   },
+  getMapping: async () => {
+    const { data } = await apiClient.get('/categories/mapping')
+    return data
+  },
   sync: async () => {
     const { data } = await apiClient.post('/categories/sync')
     return data
@@ -636,6 +655,31 @@ export const categoryService = {
   },
   delete: async (id) => {
     const { data } = await apiClient.delete(`/categories/${id}`)
+    return data
+  },
+}
+
+// ─── Product Services ───────────────────────────────────
+export const productService = {
+  getAll: async () => {
+    const { data } = await apiClient.get('/products')
+    return data
+  },
+  getById: async (id) => {
+    const { data } = await apiClient.get(`/products/${id}`)
+    return data
+  },
+}
+
+// ─── Order Services ─────────────────────────────────────
+export const orderService = {
+  getAll: async (userId) => {
+    const params = userId ? `?userId=${userId}` : ''
+    const { data } = await apiClient.get(`/orders${params}`)
+    return data
+  },
+  create: async (orderData) => {
+    const { data } = await apiClient.post('/orders', orderData)
     return data
   },
 }

@@ -150,7 +150,7 @@ export default function Dashboard() {
     { name:'Product Information Issue', value:0 },
     { name:'Return/Refund Issue', value:0 },
     { name:'Warranty/Service Issue', value:0 },
-    { name:'Irrelevant or Unclear', value:0 },
+    { name:'Needs Review', value:0 },
   ]
 
   const STATS = [
