@@ -1,0 +1,48 @@
+======================================================================
+21-CLASS LIGHTGBM COMPLAINT CLASSIFIER - EVALUATION REPORT
+======================================================================
+Model Pipeline       : C:\Users\shiva\OneDrive\Documents\CSPIT(1)\SGP\ML\models\complaint_pipeline_21class.joblib
+Label Encoder        : C:\Users\shiva\OneDrive\Documents\CSPIT(1)\SGP\ML\models\label_encoder_21class.joblib
+Number of Categories : 21
+Approved Threshold   : 0.70
+
+1. HOLDOUT VALID COMPLAINT PERFORMANCE:
+   Holdout Test Samples : 1382
+   Raw Accuracy         : 92.62%
+   Coverage at >= 0.70 : 96.02% (1327 / 1382)
+   Precision on Covered : 94.50%
+
+2. UNCLEAR / VAGUE REVIEWS REJECTION EFFICACY:
+   Total Unclear Samples: 3573
+   Sent to 'Needs Review': 2821 (78.95%)
+
+3. DETAILED PER-CLASS CLASSIFICATION REPORT:
+                           precision    recall  f1-score   support
+
+              Audio Issue     0.9556    0.9627    0.9591       134
+            Battery Issue     0.9718    0.9718    0.9718        71
+      Build Quality Issue     1.0000    0.8333    0.9091        12
+           Charging Issue     0.9667    0.9831    0.9748       118
+      Compatibility Issue     0.8333    0.4688    0.6000        32
+       Connectivity Issue     0.8864    0.9750    0.9286        80
+        Defective Product     0.7788    0.9529    0.8571        85
+           Delivery Issue     0.9000    0.5294    0.6667        17
+            Display Issue     0.8889    0.9180    0.9032        61
+            Feature Issue     0.7273    0.6154    0.6667        13
+             Missing Item     0.9200    0.8846    0.9020        26
+          Packaging Issue     0.9138    0.9815    0.9464        54
+        Performance Issue     0.8125    0.6190    0.7027        21
+          Physical Damage     0.9739    0.8889    0.9295       126
+              Power Issue     0.5000    0.6000    0.5455         5
+Product Information Issue     0.9074    0.9245    0.9159        53
+    Product Quality Issue     0.8182    0.9000    0.8571        10
+      Return/Refund Issue     0.9735    0.9973    0.9853       369
+           Software Issue     0.8864    0.8667    0.8764        45
+   Warranty/Service Issue     0.9697    0.8889    0.9275        36
+            Wrong Product     0.6667    0.5714    0.6154        14
+
+                 accuracy                         0.9262      1382
+                macro avg     0.8691    0.8254    0.8400      1382
+             weighted avg     0.9270    0.9262    0.9234      1382
+
+======================================================================

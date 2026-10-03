@@ -43,7 +43,8 @@ class PredictionResponse(BaseModel):
     category: str
     confidence: float
     priority: str
-    department: str
+    department: Optional[str] = None
+    status: Optional[str] = "Pending"
     needsReview: bool = False
 
 class BatchPredictionResponse(BaseModel):
@@ -51,14 +52,43 @@ class BatchPredictionResponse(BaseModel):
     total: int
     flaggedForReviewCount: int = 0
 
+# Endpoint required specifically in Section 18:
+# POST /api/predict-complaint
+# Request: {"review": "The battery drains very quickly."}
+# Response: {"category": "Battery Issue", "confidence": 0.94, "department": "Technical Support", "status": "Pending"}
+class PredictComplaintRequest(BaseModel):
+    review: str = Field(..., description="Customer review text to classify")
+
+    @field_validator("review")
+    @classmethod
+    def validate_review(cls, v: str) -> str:
+        if not isinstance(v, str):
+            raise ValueError("Review must be a string")
+        v_stripped = v.strip()
+        if not v_stripped:
+            raise ValueError("Review cannot be empty or whitespace only")
+        if len(v) > 5000:
+            raise ValueError("Review exceeds maximum allowed length of 5000 characters")
+        return v
+
+class PredictComplaintResponse(BaseModel):
+    category: str
+    confidence: float
+    department: Optional[str] = None
+    status: str
+
 class SubmitComplaintSchema(BaseModel):
-    title: Optional[str] = "Complaint Issue"
+    title: Optional[str] = "Customer Review"
     description: Optional[str] = ""
     text: Optional[str] = None
+    review: Optional[str] = None
     userId: Optional[str] = None
     user_id: Optional[str] = None
     userEmail: Optional[str] = None
     userName: Optional[str] = None
+    order_id: Optional[str] = None
+    product_id: Optional[str] = None
+    product_name: Optional[str] = None
     priority: Optional[str] = None
     category: Optional[str] = None
     department: Optional[str] = None
@@ -67,20 +97,33 @@ class SubmitComplaintSchema(BaseModel):
 class ComplaintResponse(BaseModel):
     id: str
     userId: Optional[str] = None
+    order_id: Optional[str] = None
+    product_id: Optional[str] = None
+    product_name: Optional[str] = None
     title: str
     description: str
     category: str
     confidence: float
     priority: str
-    department: str
+    department: Optional[str] = None
     status: str
     assignedTo: Optional[str] = "Unassigned"
     createdAt: str
+    reviewed_by: Optional[str] = None
+    final_category: Optional[str] = None
+    final_department: Optional[str] = None
+    resolved_at: Optional[str] = None
 
 class StatusUpdateSchema(BaseModel):
     status: str
     note: Optional[str] = None
     assignedTo: Optional[str] = None
+
+class ManualReviewDecisionSchema(BaseModel):
+    final_category: str = Field(..., description="Manually chosen category for the unclear/low-confidence review")
+    final_department: Optional[str] = Field(None, description="Department (auto-mapped if omitted)")
+    reviewed_by: Optional[str] = Field(None, description="Name or ID of reviewer")
+    notes: Optional[str] = Field(None, description="Optional reviewer notes")
 
 class CommentCreateSchema(BaseModel):
     text: str

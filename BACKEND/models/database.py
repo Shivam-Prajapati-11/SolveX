@@ -16,7 +16,6 @@ from typing import Optional, Any, List, Dict
 
 try:
     from dotenv import load_dotenv
-    # Load .env from BACKEND/.env or root
     backend_env = Path(__file__).resolve().parent.parent / ".env"
     if backend_env.exists():
         load_dotenv(backend_env)
@@ -36,37 +35,97 @@ except ImportError:
 DEFAULT_SQLITE_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "app.db")
 DB_PATH = DEFAULT_SQLITE_PATH
 
+# Synchronized with Section 7 Official Department Mapping
 DEFAULT_ML_CATEGORIES = [
-    {"id": "cat-1", "name": "Battery Issue", "description": "Battery life or condition problems", "priority": "High", "department": "QA Team"},
-    {"id": "cat-2", "name": "Charging Issue", "description": "Charging or charger problems", "priority": "Medium", "department": "QA Team"},
-    {"id": "cat-3", "name": "Power Issue", "description": "Powering on, off, or staying powered", "priority": "Medium", "department": "QA Team"},
-    {"id": "cat-4", "name": "Performance Issue", "description": "Slow, lagging, or freezing performance", "priority": "Medium", "department": "QA Team"},
-    {"id": "cat-5", "name": "Connectivity Issue", "description": "Network or device connection problems", "priority": "Medium", "department": "QA Team"},
-    {"id": "cat-6", "name": "Software Issue", "description": "Software, firmware, or application problems", "priority": "Medium", "department": "QA Team"},
-    {"id": "cat-7", "name": "Display Issue", "description": "Screen or display problems", "priority": "Medium", "department": "QA Team"},
-    {"id": "cat-8", "name": "Audio Issue", "description": "Speaker, microphone, or sound problems", "priority": "Medium", "department": "QA Team"},
-    {"id": "cat-9", "name": "Physical Damage", "description": "Physical damage to the product", "priority": "High", "department": "QA Team"},
-    {"id": "cat-10", "name": "Defective Product", "description": "Unspecified product failure", "priority": "High", "department": "QA Team"},
-    {"id": "cat-11", "name": "Build Quality Issue", "description": "Construction or durability problems", "priority": "Medium", "department": "QA Team"},
-    {"id": "cat-12", "name": "Product Quality Issue", "description": "General product quality complaints", "priority": "Medium", "department": "QA Team"},
-    {"id": "cat-13", "name": "Packaging Issue", "description": "Packaging or protection problems", "priority": "Medium", "department": "Logistics"},
-    {"id": "cat-14", "name": "Delivery Issue", "description": "Shipping or delivery problems", "priority": "Medium", "department": "Logistics"},
-    {"id": "cat-15", "name": "Wrong Product", "description": "Received a different product or variant", "priority": "Medium", "department": "Fulfillment"},
-    {"id": "cat-16", "name": "Missing Item", "description": "Expected item or accessory is missing", "priority": "High", "department": "Logistics"},
-    {"id": "cat-17", "name": "Compatibility Issue", "description": "Product does not work with another system", "priority": "Medium", "department": "QA Team"},
-    {"id": "cat-18", "name": "Feature Issue", "description": "Specific advertised feature does not work", "priority": "Medium", "department": "QA Team"},
-    {"id": "cat-19", "name": "Product Information Issue", "description": "Listing or specification information is incorrect", "priority": "Medium", "department": "General"},
-    {"id": "cat-20", "name": "Return/Refund Issue", "description": "Return or refund problems", "priority": "Medium", "department": "Returns"},
-    {"id": "cat-21", "name": "Warranty/Service Issue", "description": "Warranty, repair, or service problems", "priority": "Medium", "department": "Service"},
-    {"id": "cat-22", "name": "Irrelevant or Unclear", "description": "Positive, unclear, or unclassifiable review", "priority": "Low", "department": "General"},
+    # TECHNICAL SUPPORT (10 categories)
+    {"id": "cat-tech-1", "name": "Audio Issue", "description": "Speaker, microphone, or sound problems", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-2", "name": "Charging Issue", "description": "Charging or charger port problems", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-3", "name": "Connectivity Issue", "description": "Bluetooth, Wi-Fi, pairing, or connection problems", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-4", "name": "Battery Issue", "description": "Battery life, drain, or battery failure", "priority": "High", "department": "Technical Support"},
+    {"id": "cat-tech-5", "name": "Display Issue", "description": "Screen, pixels, flickering, or display problems", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-6", "name": "Software Issue", "description": "Software, firmware, app, or freezing issues", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-7", "name": "Compatibility Issue", "description": "Device does not work with other systems or OS", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-8", "name": "Performance Issue", "description": "Slow, lagging, or sluggish responsiveness", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-9", "name": "Feature Issue", "description": "Advertised feature or sensor not functioning", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-10", "name": "Power Issue", "description": "Will not power on, random shutoffs, dead", "priority": "Medium", "department": "Technical Support"},
+
+    # PRODUCT SUPPORT (6 categories)
+    {"id": "cat-prod-1", "name": "Defective Product", "description": "General defect or dead-on-arrival product", "priority": "High", "department": "Product Support"},
+    {"id": "cat-prod-2", "name": "Physical Damage", "description": "Cracked, scratched, shattered, or broken hardware", "priority": "High", "department": "Product Support"},
+    {"id": "cat-prod-3", "name": "Build Quality Issue", "description": "Loose parts, cheap materials, poor durability", "priority": "Medium", "department": "Product Support"},
+    {"id": "cat-prod-4", "name": "Product Quality Issue", "description": "Overall product craftsmanship or finish quality", "priority": "Medium", "department": "Product Support"},
+    {"id": "cat-prod-5", "name": "Product Information Issue", "description": "Specs or description misleading / incorrect", "priority": "Medium", "department": "Product Support"},
+    {"id": "cat-prod-6", "name": "Warranty/Service Issue", "description": "Warranty claim, repair, or service center problems", "priority": "Medium", "department": "Product Support"},
+
+    # ORDER / DELIVERY TEAM (5 categories)
+    {"id": "cat-order-1", "name": "Return/Refund Issue", "description": "Refund delays, return process, money back", "priority": "Medium", "department": "Order / Delivery Team"},
+    {"id": "cat-order-2", "name": "Packaging Issue", "description": "Torn package, dented box, poor shipping pack", "priority": "Medium", "department": "Order / Delivery Team"},
+    {"id": "cat-order-3", "name": "Missing Item", "description": "Missing accessory, cable, part, or empty parcel", "priority": "High", "department": "Order / Delivery Team"},
+    {"id": "cat-order-4", "name": "Delivery Issue", "description": "Late delivery, courier delay, shipment tracking", "priority": "Medium", "department": "Order / Delivery Team"},
+    {"id": "cat-order-5", "name": "Wrong Product", "description": "Received incorrect model, color, or item", "priority": "Medium", "department": "Order / Delivery Team"},
+]
+
+# Seed sample products for Customer Website Flow
+DEFAULT_PRODUCTS = [
+    {
+        "id": "prod-101",
+        "name": "AcousticPro ANC Wireless Headphones",
+        "category": "Audio",
+        "price": 149.99,
+        "description": "Active Noise Cancelling over-ear Bluetooth headphones with 40-hour battery life and deep bass.",
+        "rating": 4.5,
+        "stock": 42
+    },
+    {
+        "id": "prod-102",
+        "name": "VoltFast 65W GaN Fast Charger",
+        "category": "Accessories",
+        "price": 34.99,
+        "description": "Compact dual USB-C GaN wall charger supporting fast charging for laptops, tablets, and phones.",
+        "rating": 4.8,
+        "stock": 85
+    },
+    {
+        "id": "prod-103",
+        "name": "PulseFit Pro Smartwatch",
+        "category": "Wearables",
+        "price": 199.99,
+        "description": "Fitness tracking smartwatch with AMOLED display, heart rate sensor, sleep tracking, and 7-day battery.",
+        "rating": 4.3,
+        "stock": 30
+    },
+    {
+        "id": "prod-104",
+        "name": "StreamLine 4K UHD Gaming Monitor",
+        "category": "Display",
+        "price": 379.99,
+        "description": "27-inch 4K HDR 144Hz IPS display with 1ms response time and ultra-thin bezels.",
+        "rating": 4.7,
+        "stock": 18
+    },
+    {
+        "id": "prod-105",
+        "name": "BassWave Waterproof Bluetooth Speaker",
+        "category": "Audio",
+        "price": 59.99,
+        "description": "IPX7 waterproof portable speaker with 360-degree surround sound and 12-hour playtime.",
+        "rating": 4.6,
+        "stock": 64
+    },
+    {
+        "id": "prod-106",
+        "name": "PowerCore 20,000mAh Ultra Power Bank",
+        "category": "Charging",
+        "price": 49.99,
+        "description": "High-capacity external battery pack with Power Delivery fast charging and LED battery display.",
+        "rating": 4.4,
+        "stock": 50
+    },
 ]
 
 
-
 def get_database_url() -> str:
-    """Return cleaned DATABASE_URL or empty string."""
     url = os.getenv("DATABASE_URL", "").strip()
-    # If it's a Supabase URL and sslmode is not set, append sslmode=require
     if ("supabase.co" in url or "pooler.supabase.com" in url) and "sslmode=" not in url:
         sep = "&" if "?" in url else "?"
         url = f"{url}{sep}sslmode=require"
@@ -74,14 +133,11 @@ def get_database_url() -> str:
 
 
 def is_postgres() -> bool:
-    """Return True if DATABASE_URL points to a PostgreSQL database."""
     url = get_database_url()
     return bool(url and (url.startswith("postgresql://") or url.startswith("postgres://")))
 
 
 class DBWrapper:
-    """Unified wrapper around SQLite or PostgreSQL connection cursor."""
-
     def __init__(self, conn, is_pg: bool = False):
         self.conn = conn
         self.is_pg = is_pg
@@ -91,7 +147,6 @@ class DBWrapper:
             self._cursor = conn.cursor()
 
     def _convert_sql(self, sql: str) -> str:
-        """Convert SQLite parameter placeholder (?) to PostgreSQL placeholder (%s)."""
         if self.is_pg:
             return sql.replace("?", "%s")
         return sql
@@ -126,14 +181,13 @@ class DBWrapper:
 
 
 def get_db_connection():
-    """Return an active connection object for PostgreSQL or SQLite."""
     url = get_database_url()
     if is_postgres() and _PSYCOPG2_AVAILABLE:
         try:
             conn = psycopg2.connect(url)
             return conn, True
         except Exception as exc:
-            print(f"[Database] PostgreSQL connection to {url.split('@')[-1] if '@' in url else 'host'} failed: {exc}. Falling back to SQLite...")
+            print(f"[Database] PostgreSQL connection failed: {exc}. Falling back to SQLite...")
     
     conn = sqlite3.connect(DEFAULT_SQLITE_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -141,7 +195,6 @@ def get_db_connection():
 
 
 def get_db():
-    """FastAPI Dependency yielding a DBWrapper connection cursor."""
     conn, is_pg = get_db_connection()
     wrapper = DBWrapper(conn, is_pg=is_pg)
     try:
@@ -151,17 +204,15 @@ def get_db():
 
 
 def init_db():
-    """Initialize database tables for PostgreSQL or SQLite on startup."""
     conn, is_pg = get_db_connection()
     cursor = conn.cursor()
-    
-    # Auto-mapping data types for SQLite vs PostgreSQL
+
     id_type = "VARCHAR(64)" if is_pg else "TEXT"
     text_type = "TEXT"
     timestamp_type = "TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP" if is_pg else "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
 
     try:
-        # Users table
+        # 1. Users table
         cursor.execute(f"""
             CREATE TABLE IF NOT EXISTS users (
                 id {id_type} PRIMARY KEY,
@@ -179,61 +230,104 @@ def init_db():
             )
         """)
 
-        # Add missing columns to users table if already created earlier
-        user_columns = [
-            ("phone", "TEXT", "VARCHAR(50)"),
-            ("department", "TEXT", "VARCHAR(100)"),
-            ("two_factor_enabled", "INTEGER DEFAULT 0", "INTEGER DEFAULT 0"),
-            ("notification_prefs", "TEXT", "TEXT"),
-            ("app_settings", "TEXT", "TEXT"),
-        ]
-        for col_name, sqlite_def, pg_def in user_columns:
-            try:
-                if is_pg:
-                    cursor.execute(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {col_name} {pg_def}")
-                else:
-                    cursor.execute("PRAGMA table_info(users)")
-                    existing = [r[1] for r in cursor.fetchall()]
-                    if col_name not in existing:
-                        cursor.execute(f"ALTER TABLE users ADD COLUMN {col_name} {sqlite_def}")
-            except Exception:
-                pass
-
-        # Ensure regular users do not have any department assigned
-        try:
-            cursor.execute("UPDATE users SET department = NULL WHERE LOWER(role) = 'user' AND department IS NOT NULL")
-        except Exception:
-            pass
-        
-        # Complaints table
+        # 2. Complaints table (conforming to Section 16 requirements)
         cursor.execute(f"""
             CREATE TABLE IF NOT EXISTS complaints (
                 id {id_type} PRIMARY KEY,
                 user_id {text_type},
+                order_id {text_type},
+                product_id {text_type},
+                product_name {text_type},
                 title {text_type} NOT NULL,
                 description {text_type} NOT NULL,
                 category {text_type} NOT NULL,
                 confidence REAL DEFAULT 0.85,
                 priority {text_type} NOT NULL,
-                department {text_type} NOT NULL,
+                department {text_type},
                 status {text_type} DEFAULT 'Pending',
                 assigned_to {text_type} DEFAULT 'Unassigned',
+                reviewed_by {text_type},
+                final_category {text_type},
+                final_department {text_type},
+                resolved_at {timestamp_type},
                 created_at {timestamp_type}
             )
         """)
-        
-        # Categories table
+
+        # Ensure department column is nullable (for Irrelevant or Unclear and Low Confidence)
+        try:
+            if is_pg:
+                cursor.execute("ALTER TABLE complaints ALTER COLUMN department DROP NOT NULL")
+            else:
+                cursor.execute("PRAGMA table_info(complaints)")
+                cols = cursor.fetchall()
+                dept_col = next((c for c in cols if c[1] == 'department'), None)
+                if dept_col and dept_col[3] == 1:
+                    cursor.execute("ALTER TABLE complaints RENAME TO complaints_old")
+                    cursor.execute("""
+                        CREATE TABLE complaints (
+                            id TEXT PRIMARY KEY,
+                            user_id TEXT,
+                            order_id TEXT,
+                            product_id TEXT,
+                            product_name TEXT,
+                            title TEXT NOT NULL,
+                            description TEXT NOT NULL,
+                            category TEXT NOT NULL,
+                            confidence REAL DEFAULT 0.85,
+                            priority TEXT NOT NULL,
+                            department TEXT,
+                            status TEXT DEFAULT 'Pending',
+                            assigned_to TEXT DEFAULT 'Unassigned',
+                            reviewed_by TEXT,
+                            final_category TEXT,
+                            final_department TEXT,
+                            resolved_at TIMESTAMP,
+                            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                        )
+                    """)
+                    old_col_names = [c[1] for c in cols]
+                    common_cols = [c for c in ["id", "user_id", "title", "description", "category", "confidence", "priority", "department", "status", "assigned_to", "created_at"] if c in old_col_names]
+                    cols_str = ", ".join(common_cols)
+                    cursor.execute(f"INSERT INTO complaints ({cols_str}) SELECT {cols_str} FROM complaints_old")
+                    cursor.execute("DROP TABLE complaints_old")
+        except Exception as e:
+            print(f"[Database] Migration note: {e}")
+
+        # Add missing columns to complaints table if upgrading existing schema
+        complaint_cols = [
+            ("order_id", "TEXT", "VARCHAR(64)"),
+            ("product_id", "TEXT", "VARCHAR(64)"),
+            ("product_name", "TEXT", "VARCHAR(255)"),
+            ("reviewed_by", "TEXT", "VARCHAR(100)"),
+            ("final_category", "TEXT", "VARCHAR(100)"),
+            ("final_department", "TEXT", "VARCHAR(100)"),
+            ("resolved_at", "TIMESTAMP", "TIMESTAMP WITH TIME ZONE"),
+        ]
+        for col_name, sqlite_def, pg_def in complaint_cols:
+            try:
+                if is_pg:
+                    cursor.execute(f"ALTER TABLE complaints ADD COLUMN IF NOT EXISTS {col_name} {pg_def}")
+                else:
+                    cursor.execute("PRAGMA table_info(complaints)")
+                    existing = [r[1] for r in cursor.fetchall()]
+                    if col_name not in existing:
+                        cursor.execute(f"ALTER TABLE complaints ADD COLUMN {col_name} {sqlite_def}")
+            except Exception:
+                pass
+
+        # 3. Categories table
         cursor.execute(f"""
             CREATE TABLE IF NOT EXISTS categories (
                 id {id_type} PRIMARY KEY,
                 name {text_type} UNIQUE NOT NULL,
                 description {text_type},
                 priority {text_type} DEFAULT 'Medium',
-                department {text_type} DEFAULT 'General'
+                department {text_type}
             )
         """)
 
-        # Auto-sync ML Categories into categories table
+        # Sync categories table with official 22 ML Categories and mappings
         for cat in DEFAULT_ML_CATEGORIES:
             if is_pg:
                 cat_sql = """
@@ -255,10 +349,88 @@ def init_db():
                 """
             try:
                 cursor.execute(cat_sql, (cat["id"], cat["name"], cat["description"], cat["priority"], cat["department"]))
-            except Exception as e:
+            except Exception:
                 pass
 
-        # Predictions history table
+        # 4. Products table (Section 8: Customer Website Flow)
+        cursor.execute(f"""
+            CREATE TABLE IF NOT EXISTS products (
+                id {id_type} PRIMARY KEY,
+                name {text_type} NOT NULL,
+                category {text_type} NOT NULL,
+                price REAL NOT NULL,
+                description {text_type},
+                rating REAL DEFAULT 4.5,
+                stock INTEGER DEFAULT 50,
+                created_at {timestamp_type}
+            )
+        """)
+
+        # Seed initial products
+        for p in DEFAULT_PRODUCTS:
+            if is_pg:
+                p_sql = """
+                    INSERT INTO products (id, name, category, price, description, rating, stock)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (id) DO UPDATE SET
+                        name = EXCLUDED.name,
+                        price = EXCLUDED.price,
+                        description = EXCLUDED.description
+                """
+            else:
+                p_sql = """
+                    INSERT INTO products (id, name, category, price, description, rating, stock)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET
+                        name = excluded.name,
+                        price = excluded.price,
+                        description = excluded.description
+                """
+            try:
+                cursor.execute(p_sql, (p["id"], p["name"], p["category"], p["price"], p["description"], p["rating"], p["stock"]))
+            except Exception:
+                pass
+
+        # 5. Orders table (Section 8: Customer Website Flow)
+        cursor.execute(f"""
+            CREATE TABLE IF NOT EXISTS orders (
+                id {id_type} PRIMARY KEY,
+                customer_id {text_type} NOT NULL,
+                customer_name {text_type},
+                product_id {text_type} NOT NULL,
+                product_name {text_type} NOT NULL,
+                quantity INTEGER DEFAULT 1,
+                total_amount REAL NOT NULL,
+                status {text_type} DEFAULT 'Delivered',
+                created_at {timestamp_type}
+            )
+        """)
+
+        # Seed sample delivered orders for user-1 so customer review flow works right away
+        sample_orders = [
+            ("ORD-7001", "user-1", "John Customer", "prod-101", "AcousticPro ANC Wireless Headphones", 1, 149.99, "Delivered"),
+            ("ORD-7002", "user-1", "John Customer", "prod-102", "VoltFast 65W GaN Fast Charger", 1, 34.99, "Delivered"),
+            ("ORD-7003", "user-1", "John Customer", "prod-103", "PulseFit Pro Smartwatch", 1, 199.99, "Delivered"),
+        ]
+        for o_id, c_id, c_name, p_id, p_name, qty, amt, st in sample_orders:
+            if is_pg:
+                o_sql = """
+                    INSERT INTO orders (id, customer_id, customer_name, product_id, product_name, quantity, total_amount, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (id) DO NOTHING
+                """
+            else:
+                o_sql = """
+                    INSERT INTO orders (id, customer_id, customer_name, product_id, product_name, quantity, total_amount, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(id) DO NOTHING
+                """
+            try:
+                cursor.execute(o_sql, (o_id, c_id, c_name, p_id, p_name, qty, amt, st))
+            except Exception:
+                pass
+
+        # 6. Predictions history table
         cursor.execute(f"""
             CREATE TABLE IF NOT EXISTS predictions (
                 id {id_type} PRIMARY KEY,
@@ -266,13 +438,13 @@ def init_db():
                 category {text_type} NOT NULL,
                 confidence REAL NOT NULL,
                 priority {text_type} NOT NULL,
-                department {text_type} NOT NULL,
+                department {text_type},
                 needs_review INTEGER DEFAULT 0,
                 created_at {timestamp_type}
             )
         """)
 
-        # Notifications table
+        # 7. Notifications table
         cursor.execute(f"""
             CREATE TABLE IF NOT EXISTS notifications (
                 id {id_type} PRIMARY KEY,
@@ -285,7 +457,7 @@ def init_db():
             )
         """)
 
-        # Settings table
+        # 8. Settings table
         cursor.execute(f"""
             CREATE TABLE IF NOT EXISTS system_settings (
                 key {id_type} PRIMARY KEY,
@@ -294,28 +466,13 @@ def init_db():
             )
         """)
 
-        # Add missing type column to notifications table if created earlier
-        try:
-            if is_pg:
-                cursor.execute("ALTER TABLE notifications ADD COLUMN IF NOT EXISTS type VARCHAR(50) DEFAULT 'info'")
-            else:
-                cursor.execute("PRAGMA table_info(notifications)")
-                cols = [r[1] for r in cursor.fetchall()]
-                if "type" not in cols:
-                    cursor.execute("ALTER TABLE notifications ADD COLUMN type TEXT DEFAULT 'info'")
-        except Exception:
-            pass
-        
-        # Default admin and department admin accounts
+        # 9. Default accounts for departments & testing
         default_admins = [
-            ("Admin User", "admin@example.com", "admin", "General"),
-            ("Sarah Admin", "admin@demo.com", "admin", "Operations"),
-            ("QA Admin", "admin.qa@example.com", "admin", "QA Team"),
-            ("Logistics Admin", "admin.logistics@example.com", "admin", "Logistics"),
-            ("Fulfillment Admin", "admin.fulfillment@example.com", "admin", "Fulfillment"),
-            ("Returns Admin", "admin.returns@example.com", "admin", "Returns"),
-            ("Service Admin", "admin.service@example.com", "admin", "Service"),
-            ("IT Support Admin", "admin.it@example.com", "admin", "IT Support"),
+            ("General Admin", "admin@example.com", "admin", "General"),
+            ("Technical Support Admin", "admin.tech@example.com", "admin", "Technical Support"),
+            ("Product Support Admin", "admin.product@example.com", "admin", "Product Support"),
+            ("Order Delivery Admin", "admin.delivery@example.com", "admin", "Order / Delivery Team"),
+            ("Manual Review Admin", "admin.review@example.com", "admin", "Manual Review"),
         ]
         admin_pwd_hash = hashlib.sha256("admin123".encode()).hexdigest()
         for a_name, a_email, a_role, a_dept in default_admins:
@@ -337,34 +494,27 @@ def init_db():
                 )
                 cursor.execute(update_sql, (a_role, a_dept, admin_pwd_hash, a_email))
 
-        # Recalibrate any existing complaints with incorrect or default priorities
-        try:
-            select_sql = "SELECT id, title, description, category, priority FROM complaints"
-            cursor.execute(select_sql)
-            rows = cursor.fetchall()
-            high_cats = ("Battery Issue", "Physical Damage", "Defective Product", "Missing Item")
-            low_cats = ("Irrelevant/Unclear", "Irrelevant or Unclear")
-            for r in rows:
-                if is_pg:
-                    c_id, c_title, c_desc, c_cat, c_prio = r["id"], r.get("title", ""), r.get("description", ""), r.get("category", ""), r.get("priority", "")
-                else:
-                    c_id, c_title, c_desc, c_cat, c_prio = r[0], r[2], r[3], r[4], r[6]
-                
-                combined = f"{c_title or ''} {c_desc or ''}".lower()
-                new_prio = "Medium"
-                if c_cat in high_cats or any(k in combined for k in ["battery", "overheat", "fire", "spark", "burn", "smoke", "shock", "shatter", "crack", "broken", "dead", "defective", "stolen", "missing", "hazard", "urgent", "emergency"]):
-                    new_prio = "High"
-                elif c_cat in low_cats or (any(k in combined for k in ["inquiry", "question", "feedback", "suggestion", "just asking"]) and c_cat not in high_cats):
-                    new_prio = "Low"
-                else:
-                    new_prio = "Medium"
+        # Ensure regular user exists
+        user_pwd_hash = hashlib.sha256("user123".encode()).hexdigest()
+        check_user_sql = "SELECT id FROM users WHERE email = %s" if is_pg else "SELECT id FROM users WHERE email = ?"
+        cursor.execute(check_user_sql, ("user@example.com",))
+        if not cursor.fetchone():
+            insert_user = (
+                "INSERT INTO users (id, name, email, password_hash, role, department, status) VALUES (%s, %s, %s, %s, %s, %s, %s)"
+                if is_pg else
+                "INSERT INTO users (id, name, email, password_hash, role, department, status) VALUES (?, ?, ?, ?, ?, ?, ?)"
+            )
+            cursor.execute(insert_user, ("user-1", "John Customer", "user@example.com", user_pwd_hash, "user", None, "active"))
 
-                if new_prio != c_prio:
-                    update_sql = "UPDATE complaints SET priority = %s WHERE id = %s" if is_pg else "UPDATE complaints SET priority = ? WHERE id = ?"
-                    cursor.execute(update_sql, (new_prio, c_id))
+        # Re-align any old complaints to official departments & status
+        try:
+            cursor.execute("UPDATE complaints SET category = 'Needs Review', department = NULL, status = 'Manual Review Required' WHERE category IN ('Irrelevant or Unclear', 'Needs Review')")
+            cursor.execute("UPDATE complaints SET department = 'Technical Support' WHERE category IN ('Battery Issue', 'Charging Issue', 'Audio Issue', 'Connectivity Issue', 'Display Issue', 'Software Issue', 'Compatibility Issue', 'Performance Issue', 'Feature Issue', 'Power Issue') AND (department IS NULL OR department IN ('QA Team', 'General', 'IT Support', 'Service'))")
+            cursor.execute("UPDATE complaints SET department = 'Product Support' WHERE category IN ('Defective Product', 'Physical Damage', 'Build Quality Issue', 'Product Quality Issue', 'Product Information Issue', 'Warranty/Service Issue') AND (department IS NULL OR department IN ('QA Team', 'General', 'IT Support', 'Service'))")
+            cursor.execute("UPDATE complaints SET department = 'Order / Delivery Team' WHERE category IN ('Return/Refund Issue', 'Packaging Issue', 'Missing Item', 'Delivery Issue', 'Wrong Product') AND (department IS NULL OR department IN ('Logistics', 'Fulfillment', 'Returns', 'General'))")
         except Exception:
             pass
-            
+
         conn.commit()
         db_type_str = "Supabase PostgreSQL" if is_pg else "SQLite"
         print(f"[Database] Successfully initialized {db_type_str} database tables.")

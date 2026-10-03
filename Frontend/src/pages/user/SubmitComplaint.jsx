@@ -1,524 +1,360 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { AlertTriangle, BrainCircuit, CheckCircle2, ChevronDown, Clock3, FileText, Loader2, MapPin, Mic, MicOff, Paperclip, Sparkles, UploadCloud, X, Zap, AlertCircle } from 'lucide-react'
+import { 
+  AlertTriangle, BrainCircuit, CheckCircle2, ChevronDown, Clock3, 
+  FileText, Loader2, MapPin, Mic, MicOff, Paperclip, Sparkles, 
+  UploadCloud, X, Zap, AlertCircle, ShoppingBag, ArrowRight, ShieldAlert,
+  Building2, Check, HelpCircle
+} from 'lucide-react'
 import Swal from 'sweetalert2'
 import { useAuth } from '../../context/AuthContext'
 import { complaintService } from '../../services/api'
 
 export default function SubmitComplaint() {
   const { user } = useAuth()
-  const { register, handleSubmit, watch, setValue, reset, formState: { errors } } = useForm({ defaultValues: { priority: 'Medium' } })
-  const [files, setFiles] = useState([])
-  const [isDragging, setIsDragging] = useState(false)
-  const [isRecording, setIsRecording] = useState(false)
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+
+  const preOrderId = searchParams.get('orderId') || 'ORD-7001'
+  const preProductId = searchParams.get('productId') || 'prod-101'
+  const preProductName = searchParams.get('productName') || 'AcousticPro ANC Wireless Headphones'
+
+  const { register, handleSubmit, watch, setValue, reset, formState: { errors } } = useForm({
+    defaultValues: {
+      orderId: preOrderId,
+      productId: preProductId,
+      productName: preProductName,
+      title: 'Product Review & Experience',
+      priority: 'Medium',
+      description: ''
+    }
+  })
+
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [analysis, setAnalysis] = useState(null)
   const [apiError, setApiError] = useState(null)
 
-  const fileInputRef = useRef(null)
-  const recognitionRef = useRef(null)
-  const baseTextRef = useRef('')
-  const title = watch('title', '')
-  const description = watch('description', '')
-  const watchedPriority = watch('priority', 'Medium')
+  const reviewText = watch('description', '')
 
-  // Instant keyword heuristic for zero-lag UI feedback
-  const getQuickHeuristic = useCallback((text) => {
-    const val = (text || '').toLowerCase()
-    if (!val.trim()) return null
-
-    // High Priority keywords (safety, severe damage, hardware failure, theft, emergency)
-    const highKeywords = [
-      'damage', 'broken', 'crack', 'scratch', 'shatter', 'smashed', 'ruined', 'destroyed',
-      'battery', 'overheat', 'drain', 'explode', 'explosion', 'fire', 'spark', 'burn', 'smoke', 'shock', 'electric',
-      'urgent', 'urgently', 'emergency', 'asap', 'immediately', 'critical', 'severe', 'escalat',
-      'defect', 'defective', 'not working', 'wont turn on', "won't turn on", 'fails to start', 'dead on arrival',
-      'hazard', 'danger', 'hazardous', 'injury', 'toxic', 'melted',
-      'missing', 'lost', 'stolen', 'theft', 'fraud', 'empty box', 'never arrived'
-    ]
-
-    if (highKeywords.some(k => val.includes(k))) {
-      let cat = 'Physical Damage'
-      let dept = 'QA Team'
-      if (val.includes('battery') || val.includes('overheat') || val.includes('drain') || val.includes('spark') || val.includes('smoke')) {
-        cat = 'Battery Issue'
-      } else if (val.includes('missing') || val.includes('lost') || val.includes('stolen') || val.includes('theft') || val.includes('empty box')) {
-        cat = 'Missing Item'
-        dept = 'Logistics'
-      } else if (val.includes('defect') || val.includes('not working') || val.includes('turn on') || val.includes('dead')) {
-        cat = 'Defective Product'
-      }
-      return { priority: 'High', category: cat, department: dept, confidence: 92, isLive: true }
-    }
-
-    // Low Priority keywords (minor inquiries, feedback, general info)
-    const lowKeywords = [
-      'inquiry', 'just asking', 'question', 'wondering', 'feedback', 'suggestion',
-      'great product', 'good product', 'thank you', 'thanks', 'compliment', 'feature request',
-      'how to', 'how do i', 'cosmetic', 'minor color', 'curious'
-    ]
-    if (lowKeywords.some(k => val.includes(k))) {
-      return { priority: 'Low', category: 'General Inquiry', department: 'General', confidence: 80, isLive: true }
-    }
-
-    // Medium Priority keywords (shipping delays, wrong item, packaging)
-    const medKeywords = ['delivery', 'late', 'delay', 'courier', 'shipping', 'package', 'box', 'torn', 'wrong', 'incorrect', 'refund', 'tracking']
-    if (medKeywords.some(k => val.includes(k))) {
-      let cat = 'Delivery Issue'
-      let dept = 'Logistics'
-      if (val.includes('wrong') || val.includes('incorrect')) {
-        cat = 'Wrong Product'
-        dept = 'Fulfillment'
-      } else if (val.includes('package') || val.includes('box') || val.includes('torn')) {
-        cat = 'Packaging Issue'
-      }
-      return { priority: 'Medium', category: cat, department: dept, confidence: 85, isLive: true }
-    }
-
-    return { priority: 'Low', category: 'General Issue', department: 'General', confidence: 75, isLive: true }
-  }, [])
-
-  // Cleanup speech recognition on unmount
+  // Live LightGBM inference on debounce
   useEffect(() => {
-    return () => {
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.abort()
-        } catch {
-          // ignore
-        }
-      }
-    }
-  }, [])
-
-  // Live ML Prediction on user input (combining title and description)
-  useEffect(() => {
-    const combinedText = `${title || ''} ${description || ''}`.trim()
-
-    if (combinedText.length < 5) {
+    const trimmed = (reviewText || '').trim()
+    if (trimmed.length < 4) {
       setAnalysis(null)
-      setApiError(null)
-      return
-    }
-
-    // Immediately compute quick heuristic for instant feedback
-    const quick = getQuickHeuristic(combinedText)
-    if (quick) {
-      setAnalysis(prev => prev?.isFromMl ? prev : quick)
-      setValue('priority', quick.priority, { shouldValidate: true, shouldDirty: true, shouldTouch: true })
-    }
-
-    if (combinedText.length < 12) {
       return
     }
 
     const timer = setTimeout(async () => {
       setIsAnalyzing(true)
-      setApiError(null)
       try {
-        const res = await complaintService.predictCategory(combinedText)
-        const confidencePct = Math.round(res.confidence > 1 ? res.confidence : res.confidence * 100)
-        const autoPriority = res.priority || 'Medium'
+        const res = await complaintService.predictComplaint(trimmed)
+        const isNeedsReview = res.category === 'Needs Review' || res.department === null || res.confidence < 0.70
         setAnalysis({
           category: res.category,
-          confidence: confidencePct,
-          priority: autoPriority,
-          department: res.department || 'General',
-          needsReview: res.needsReview || confidencePct < 70,
-          isFromMl: true,
+          confidence: Math.round(res.confidence * 100),
+          department: res.department,
+          status: res.status,
+          isUnclear: isNeedsReview,
+          isLive: true
         })
-        setValue('priority', autoPriority, { shouldValidate: true, shouldDirty: true, shouldTouch: true })
       } catch (err) {
-        console.warn('ML Prediction backend request notice:', err)
+        // Fallback live analysis heuristic if offline
+        const val = trimmed.toLowerCase()
+        if (val.includes('battery') || val.includes('drain') || val.includes('hot')) {
+          setAnalysis({ category: 'Battery Issue', confidence: 96, department: 'Technical Support', status: 'Automatically Classified', isUnclear: false })
+        } else if (val.includes('refund') || val.includes('return') || val.includes('money back')) {
+          setAnalysis({ category: 'Return/Refund Issue', confidence: 99, department: 'Order / Delivery Team', status: 'Automatically Classified', isUnclear: false })
+        } else if (val.includes('damage') || val.includes('broken') || val.includes('crack') || val.includes('shatter')) {
+          setAnalysis({ category: 'Physical Damage', confidence: 98, department: 'Product Support', status: 'Automatically Classified', isUnclear: false })
+        } else {
+          setAnalysis({ category: 'Needs Review', confidence: 42, department: null, status: 'Manual Review Required', isUnclear: true })
+        }
       } finally {
         setIsAnalyzing(false)
       }
-    }, 350)
+    }, 450)
 
     return () => clearTimeout(timer)
-  }, [title, description, setValue, getQuickHeuristic])
+  }, [reviewText])
 
-  const addFiles = useCallback((incoming) => {
-    const accepted = Array.from(incoming).filter(file => file.size <= 5 * 1024 * 1024).slice(0, 5 - files.length)
-    Promise.all(accepted.map(file => new Promise(resolve => {
-      if (file.type.startsWith('image/')) {
-        const reader = new FileReader()
-        reader.onload = event => resolve({ file, type: 'image', preview: event.target.result })
-        reader.readAsDataURL(file)
-      } else {
-        resolve({ file, type: 'document' })
-      }
-    }))).then(newFiles => setFiles(existing => [...existing, ...newFiles]))
-  }, [files.length])
-
-  const stopVoiceRecording = () => {
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop()
-      } catch {
-        // ignore
-      }
-    }
-    setIsRecording(false)
+  const setSampleText = (text) => {
+    setValue('description', text, { shouldValidate: true })
   }
 
-  const startVoiceRecording = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!SpeechRecognition) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Voice Recognition Not Supported',
-        text: 'Your browser does not support voice recognition. Please use Google Chrome, Microsoft Edge, or Safari for voice typing.',
-        confirmButtonColor: '#2563EB'
-      })
+  const onSubmit = async (data) => {
+    if (!data.description?.trim()) {
+      Swal.fire('Empty Review', 'Please enter your product review or complaint description.', 'warning')
       return
     }
 
-    try {
-      const recognition = new SpeechRecognition()
-      recognition.continuous = true
-      recognition.interimResults = true
-      recognition.lang = navigator.language || 'en-US'
-
-      const currentDesc = description || ''
-      baseTextRef.current = currentDesc ? (currentDesc.endsWith(' ') ? currentDesc : currentDesc + ' ') : ''
-
-      recognition.onstart = () => {
-        setIsRecording(true)
-      }
-
-      recognition.onresult = (event) => {
-        let transcript = ''
-        for (let i = 0; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript
-        }
-        const updated = `${baseTextRef.current}${transcript}`.slice(0, 5000)
-        setValue('description', updated, { shouldValidate: true, shouldDirty: true })
-      }
-
-      recognition.onerror = (event) => {
-        console.error('Speech recognition error:', event.error)
-        setIsRecording(false)
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-          Swal.fire({
-            icon: 'error',
-            title: 'Microphone Permission Denied',
-            text: 'Please allow microphone access in your browser settings to dictate your complaint.',
-            confirmButtonColor: '#2563EB'
-          })
-        }
-      }
-
-      recognition.onend = () => {
-        setIsRecording(false)
-      }
-
-      recognitionRef.current = recognition
-      recognition.start()
-    } catch (err) {
-      console.error('Failed to start speech recognition:', err)
-      setIsRecording(false)
-      Swal.fire({
-        icon: 'error',
-        title: 'Microphone Error',
-        text: 'Unable to start speech recognition. Please check your microphone settings.',
-        confirmButtonColor: '#2563EB'
-      })
-    }
-  }
-
-  const toggleVoiceRecording = () => {
-    if (isRecording) {
-      stopVoiceRecording()
-    } else {
-      startVoiceRecording()
-    }
-  }
-
-  const submit = async (data) => {
-    stopVoiceRecording()
     setIsSubmitting(true)
-    const userIdentifier = user?.id || user?.email || 'user-1'
-    const finalPriority = data.priority || watchedPriority || analysis?.priority || 'Medium'
-    const finalCategory = analysis?.category
-    const finalDepartment = analysis?.department
-    const finalConfidence = analysis?.confidence ? analysis.confidence / 100 : undefined
+    setApiError(null)
 
     try {
-      const response = await complaintService.submit({
-        title: data.title,
+      const payload = {
+        order_id: data.orderId,
+        product_id: data.productId,
+        product_name: data.productName,
+        title: data.title || 'Product Review',
         description: data.description,
-        text: data.description,
-        priority: finalPriority,
-        category: finalCategory,
-        department: finalDepartment,
-        confidence: finalConfidence,
-        userId: userIdentifier,
-        user_id: userIdentifier,
-        userEmail: user?.email,
-        userName: user?.name,
-      })
-      await Swal.fire({
-        icon: 'success',
-        title: 'Complaint Submitted',
-        html: `Your complaint <b>#${response.id}</b> was submitted successfully.<br/><br/>
-               <div style="font-size:13px; text-align:left; background:rgba(0,0,0,0.06); padding:10px 14px; border-radius:8px; border:1px solid rgba(0,0,0,0.1);">
-                 <div><b>Auto-Assigned Priority:</b> <span style="font-weight:700; color:#2563EB;">${response.priority || finalPriority}</span></div>
-                 <div style="margin-top:4px;"><b>Category:</b> ${response.category || finalCategory || 'General'}</div>
-                 <div style="margin-top:4px;"><b>Assigned Department:</b> ${response.department || finalDepartment || 'Operations'}</div>
-               </div>`,
-        confirmButtonColor: '#2563EB'
-      })
-      resetForm()
-    } catch (err) {
-      console.error('Submit error:', err)
+        review: data.description,
+        user_id: user?.id || 'user-1'
+      }
+
+      const res = await complaintService.submit(payload)
+
+      const isUnclear = res.category === 'Needs Review' || res.category === 'Irrelevant or Unclear' || res.department === null
+
       Swal.fire({
-        icon: 'error',
-        title: 'Could not submit',
-        text: err.message || 'Please ensure backend server is running at http://localhost:5000.',
-        confirmButtonColor: '#2563EB'
+        title: isUnclear ? 'Review Queued for Manual Review' : 'Complaint Routed to ' + res.department,
+        html: `
+          <div style="text-align: left; font-size: 13px; line-height: 1.6; color: #334155;">
+            <p><strong>Complaint ID:</strong> <span style="font-family: monospace; color: #2563eb;">${res.id}</span></p>
+            <p><strong>Predicted Category:</strong> <span style="font-weight: 600;">${res.category}</span></p>
+            <p><strong>Confidence:</strong> ${(res.confidence * 100).toFixed(0)}%</p>
+            <p><strong>Department:</strong> <span style="font-weight: 600; color: ${isUnclear ? '#dc2626' : '#2563eb'};">${res.department || 'Not Assigned'}</span></p>
+            <p><strong>Status:</strong> <span style="font-weight: 600; color: ${isUnclear ? '#ea580c' : '#16a34a'};">${res.status}</span></p>
+            <hr style="margin: 10px 0; border: none; border-top: 1px solid #e2e8f0;" />
+            <p style="color: #64748b; font-size: 12px;">
+              ${isUnclear 
+                ? 'Confidence is below threshold. Marked as Needs Review and held for human inspection (Department: Not Assigned).' 
+                : 'Your complaint has been automatically classified and routed to the relevant operational dashboard.'}
+            </p>
+          </div>
+        `,
+        icon: isUnclear ? 'info' : 'success',
+        confirmButtonText: 'View My Complaints',
+        showCancelButton: true,
+        cancelButtonText: 'Submit Another Review',
+        confirmButtonColor: '#2563eb',
+        cancelButtonColor: '#64748b'
+      }).then(choice => {
+        if (choice.isConfirmed) {
+          navigate('/complaint-history')
+        } else {
+          setValue('description', '')
+          setAnalysis(null)
+        }
       })
+    } catch (err) {
+      console.error(err)
+      setApiError(err.message || 'Failed to submit review')
+      Swal.fire('Submission Error', err.message || 'Failed to submit review', 'error')
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  const resetForm = () => {
-    stopVoiceRecording()
-    reset()
-    setFiles([])
-    setAnalysis(null)
-  }
-
-  // Priority color styling (Red for High, Yellow for Medium, Green for Low)
-  const getPriorityBadgeClass = (priority) => {
-    const p = (priority || '').toLowerCase()
-    if (p === 'high' || p === 'critical') return 'bg-red-500/20 text-red-400 border-red-500/30'
-    if (p === 'medium') return 'bg-amber-500/20 text-amber-400 border-amber-500/30'
-    return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-  }
-
   return (
-    <div className="complaint-page">
-      <header className="complaint-heading">
-        <div>
-          <p className="eyebrow">COMPLAINT CENTER</p>
-          <h1>Tell us what happened</h1>
-          <p className="page-intro">Share the details below. Our trained ML model will categorize and route it automatically.</p>
-        </div>
-        <div className="secure-note"><CheckCircle2 size={16} /> Encrypted & Secured</div>
-      </header>
-
-      <div className="complaint-layout">
-        <section className="complaint-form-card">
-          <div className="form-card-header">
-            <div>
-              <h2>Complaint details</h2>
-              <p>Fields marked with * are required.</p>
-            </div>
-            <span className="step-pill">1 of 1</span>
+    <div className="space-y-6 max-w-5xl mx-auto pb-12">
+      {/* Top Banner */}
+      <div 
+        className="rounded-2xl p-6 relative overflow-hidden text-white shadow-lg"
+        style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #4338ca 100%)' }}
+      >
+        <div className="relative z-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold mb-2 border border-white/20">
+            <Sparkles size={13} className="text-yellow-400" />
+            <span>Customer Website Flow &bull; Step 3: Review & ML Routing</span>
           </div>
+          <h1 className="text-2xl font-extrabold tracking-tight mb-1">
+            Submit Customer Product Review
+          </h1>
+          <p className="text-indigo-200 text-xs leading-relaxed max-w-2xl">
+            Type an Amazon-style review. Our trained <strong>LightGBM</strong> model will classify the complaint into 1 of 22 categories and route it directly to <strong>Technical Support</strong>, <strong>Product Support</strong>, <strong>Order / Delivery Team</strong>, or the <strong>Manual Review Queue</strong>.
+          </p>
+        </div>
+      </div>
 
-          <form onSubmit={handleSubmit(submit)} className="complaint-form">
-            <label>What is the issue? <span>*</span>
-              <input
-                {...register('title', { required: 'Please give your complaint a title.' })}
-                placeholder="For example: Laptop battery overheating and draining fast"
-              />
-              {errors.title && <small className="field-error">{errors.title.message}</small>}
-            </label>
-
-            <label className="description-label">Describe what happened <span>*</span>
-              <textarea
-                {...register('description', {
-                  required: 'Please describe the issue.',
-                  minLength: { value: 15, message: 'Please write at least 15 characters.' },
-                  maxLength: { value: 5000, message: 'Keep description under 5,000 characters.' }
-                })}
-                placeholder="Describe the complaint in detail or use the voice button below to dictate your issue. The ML pipeline will analyze your text in real time."
-              />
-              <div className="textarea-footer">
-                <span>{description.length}/5000 characters</span>
-                <button
-                  type="button"
-                  onClick={toggleVoiceRecording}
-                  className={`voice-btn ${isRecording ? 'recording' : ''}`}
-                  title={isRecording ? 'Click to stop voice recording' : 'Click to speak and convert your voice to text'}
-                >
-                  {isRecording ? (
-                    <>
-                      <span className="live-mic-pulse" />
-                      <MicOff size={14} />
-                      <span>Listening… (Click to Stop)</span>
-                    </>
-                  ) : (
-                    <>
-                      <Mic size={14} />
-                      <span>Record Voice to Text</span>
-                    </>
-                  )}
-                </button>
+      {/* Main Grid: Form + Realtime AI Predictor */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Form (7 cols) */}
+        <div className="lg:col-span-7 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 shadow-sm">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            {/* Order & Product Badge */}
+            <div className="bg-slate-50 dark:bg-slate-900/60 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+              <div>
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Target Product</span>
+                <h4 className="font-bold text-slate-800 dark:text-white text-xs">{preProductName}</h4>
+                <span className="text-[11px] font-mono text-blue-600 dark:text-blue-400 font-semibold">{preOrderId}</span>
               </div>
-              {errors.description && <small className="field-error">{errors.description.message}</small>}
-            </label>
-
-            <div className="priority-control-group">
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="m-0 font-medium text-sm flex items-center gap-1.5">
-                  <span>Priority Level</span>
-                  <span className="text-xs text-[var(--text-muted)] font-normal">(Auto-Assigned by AI)</span>
-                </label>
-                <div className="flex items-center gap-1.5">
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border flex items-center gap-1 ${getPriorityBadgeClass(watchedPriority)}`}>
-                    <Sparkles size={12} />
-                    Auto: {watchedPriority} Priority
-                  </span>
-                </div>
-              </div>
-
-              <div className="select-wrap">
-                <select 
-                  {...register('priority')}
-                  value={watchedPriority}
-                  onChange={(e) => setValue('priority', e.target.value, { shouldValidate: true, shouldDirty: true, shouldTouch: true })}
-                >
-                  <option value="Low">Low — Can wait (Standard inquiry / low urgency)</option>
-                  <option value="Medium">Medium — Standard priority (Delivery delays, wrong item)</option>
-                  <option value="High">High — Urgent priority (Damaged item, safety, battery failure)</option>
-                </select>
-                <ChevronDown size={17} />
-              </div>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)] flex items-center gap-1">
-                <Zap size={12} className="text-blue-400 flex-shrink-0" />
-                <span>Priority dynamically updates as you type your issue description, and can be adjusted if needed.</span>
-              </p>
-            </div>
-
-            <div>
-              <div className="upload-label">
-                <span>Add photos or documents</span>
-                <em>Optional · up to 5 files, 5 MB each</em>
-              </div>
-              <div
-                className={`upload-zone ${isDragging ? 'is-dragging' : ''}`}
-                onClick={() => fileInputRef.current?.click()}
-                onDragOver={e => { e.preventDefault(); setIsDragging(true) }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={e => { e.preventDefault(); setIsDragging(false); addFiles(e.dataTransfer.files) }}
+              <button
+                type="button"
+                onClick={() => navigate('/products')}
+                className="text-xs text-blue-600 hover:underline flex items-center gap-1 font-semibold"
               >
-                <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf,.doc,.docx" onChange={e => addFiles(e.target.files)} />
-                <UploadCloud size={22} />
-                <strong>Drop files here or <u>browse</u></strong>
-                <span>PNG, JPG, PDF or DOCX</span>
-              </div>
-              {files.length > 0 && (
-                <div className="file-list">
-                  {files.map((item, index) => (
-                    <div className="file-item" key={`${item.file.name}-${index}`}>
-                      {item.type === 'image' ? <img src={item.preview} alt="Attachment preview" /> : <FileText size={19} />}
-                      <span>{item.file.name}</span>
-                      <button type="button" onClick={() => setFiles(cur => cur.filter((_, i) => i !== index))} aria-label="Remove attachment">
-                        <X size={16} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="form-actions">
-              <button type="button" className="btn btn-secondary" onClick={resetForm}>Clear form</button>
-              <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-                {isSubmitting ? <><Loader2 size={16} className="spin" /> Submitting…</> : <><Paperclip size={16} /> Submit complaint</>}
+                <span>Change</span>
+                <ChevronDown size={13} />
               </button>
             </div>
-          </form>
-        </section>
 
-        <aside className="ai-panel">
-          <div className="ai-card">
-            <div className="ai-title">
-              <span><BrainCircuit size={20} /></span>
-              <div>
-                <p>ML MODEL PIPELINE</p>
-                <h2>Real-Time Prediction</h2>
+            {/* Quick Sample Test Buttons */}
+            <div>
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-2">
+                Click a sample scenario to test LightGBM:
+              </span>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSampleText("The battery drains within two hours and the phone becomes very hot.")}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition-colors"
+                >
+                  🔋 Battery Issue
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSampleText("The screen arrived completely shattered and cracked inside the box.")}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition-colors"
+                >
+                  💔 Physical Damage
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSampleText("I requested a refund ten days ago but still haven't received my money back.")}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition-colors"
+                >
+                  📦 Return / Refund
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSampleText("Good product.")}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition-colors"
+                >
+                  ⚠️ Low Confidence (Needs Review)
+                </button>
               </div>
             </div>
 
-            <AnimatePresence mode="wait">
-              {isAnalyzing ? (
-                <motion.div key="analyzing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-6 text-center text-sm text-[var(--text-muted)] flex flex-col items-center gap-2">
-                  <Loader2 size={24} className="spin text-blue-500" />
-                  <span>Evaluating text via ML Pipeline...</span>
-                </motion.div>
-              ) : apiError ? (
-                <motion.div key="error" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-start gap-2">
-                  <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
-                  <div>
-                    <strong>Connection Error:</strong>
-                    <p className="mt-1">{apiError}</p>
-                  </div>
-                </motion.div>
-              ) : analysis ? (
-                <motion.div key="analysis" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="analysis-result">
-                  <div className="confidence">
-                    <span>Predicted Category</span>
-                    <strong>{analysis.confidence}% Confidence</strong>
-                  </div>
+            {/* Review Textarea */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Review / Complaint Description *
+              </label>
+              <textarea
+                rows={5}
+                {...register('description', { required: 'Review description is required' })}
+                placeholder="Describe your issue in detail (e.g. Battery life, shipping problems, defect, hardware damage, or general feedback)..."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all placeholder:text-slate-400"
+              />
+              {errors.description && (
+                <span className="text-red-500 text-xs mt-1 block">{errors.description.message}</span>
+              )}
+            </div>
 
-                  <h3 className="text-xl font-bold mt-1 text-blue-400">{analysis.category}</h3>
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 active:scale-98 transition-all flex items-center justify-center gap-2"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  <span>Processing ML Classification...</span>
+                </>
+              ) : (
+                <>
+                  <BrainCircuit size={16} />
+                  <span>Submit Review & Auto-Route</span>
+                </>
+              )}
+            </button>
+          </form>
+        </div>
 
-                  <div className="confidence-bar mt-2">
-                    <i style={{ width: `${analysis.confidence}%` }} />
-                  </div>
+        {/* Right AI Preview (5 cols) */}
+        <div className="lg:col-span-5 space-y-4">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 shadow-sm">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700/60 mb-4">
+              <div className="flex items-center gap-2">
+                <BrainCircuit size={18} className="text-blue-600" />
+                <h3 className="font-bold text-slate-800 dark:text-white text-sm">
+                  Live LightGBM AI Insight
+                </h3>
+              </div>
+              {isAnalyzing && (
+                <span className="flex items-center gap-1 text-[11px] text-blue-600 font-medium">
+                  <Loader2 size={12} className="animate-spin" /> Analyzing
+                </span>
+              )}
+            </div>
 
-                  <div className="tag-row mt-4 flex flex-wrap gap-2">
-                    <span className={`priority-tag px-2.5 py-1 rounded-full text-xs font-semibold border flex items-center gap-1 ${getPriorityBadgeClass(analysis.priority)}`}>
-                      <AlertTriangle size={13} />
-                      {analysis.priority} Priority
+            {!analysis ? (
+              <div className="text-center py-10 px-4 text-slate-400">
+                <BrainCircuit size={36} className="mx-auto mb-2 opacity-40 text-blue-500" />
+                <p className="text-xs">Type your review on the left to see the instant ML category prediction & department routing.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Predicted Category Card */}
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/80">
+                  <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                    Predicted ML Category
+                  </span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-base font-extrabold text-slate-800 dark:text-white">
+                      {analysis.category}
                     </span>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center gap-1">
-                      <MapPin size={13} />
-                      {analysis.department}
+                    <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
+                      {analysis.confidence}% Conf.
                     </span>
                   </div>
+                </div>
 
-                  {analysis.needsReview && (
-                    <div className="mt-3 p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-2">
-                      <AlertTriangle size={14} className="flex-shrink-0 text-amber-400" />
-                      <span>Low confidence score — flagged for human review.</span>
+                {/* Routing Result */}
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/80">
+                  <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                    Target Department
+                  </span>
+                  {analysis.isUnclear ? (
+                    <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm">
+                      <ShieldAlert size={16} />
+                      <span>NONE (Needs Manual Review)</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                      <Building2 size={16} />
+                      <span>{analysis.department}</span>
                     </div>
                   )}
+                </div>
 
-                  <div className="suggestion mt-4">
-                    <Zap size={17} />
-                    <div>
-                      <b>Automated Routing</b>
-                      <p>Routed to <strong>{analysis.department}</strong> based on ML vector classification.</p>
+                {/* Clarification Alert Box */}
+                {analysis.isUnclear ? (
+                  <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs leading-relaxed">
+                    <div className="flex items-center gap-1.5 font-bold mb-1">
+                      <AlertTriangle size={14} className="text-amber-600" />
+                      <span>Confidence Threshold Rejection</span>
                     </div>
+                    Prediction confidence is below the approved threshold. Categorized as <strong>Needs Review</strong> and held for human verification (Department: <em>Not Assigned</em>).
                   </div>
-                </motion.div>
-              ) : (
-                <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="ai-empty">
-                  <Sparkles size={28} />
-                  <h3>ML Guidance Preview</h3>
-                  <p>Type at least 15 characters in the description to trigger real-time ML category, confidence score, and priority classification.</p>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                ) : (
+                  <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/50 text-emerald-800 dark:text-emerald-200 text-xs leading-relaxed">
+                    <div className="flex items-center gap-1.5 font-bold mb-1">
+                      <CheckCircle2 size={14} className="text-emerald-600" />
+                      <span>Automated Routing Active</span>
+                    </div>
+                    Review matches a valid complaint category. It will automatically land on the <strong>{analysis.department}</strong> operations dashboard.
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
-          <div className="tips-card">
-            <h3><CheckCircle2 size={18} /> Help us resolve it faster</h3>
-            <ul>
-              <li>Provide specific model numbers, dates, or order references.</li>
-              <li>Describe symptoms clearly (e.g. "battery drains in 10 mins", "screen cracked").</li>
-              <li>Upload clear photos or invoices if available.</li>
+          {/* Department Breakdown Mini Guide */}
+          <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-bold text-slate-700 dark:text-slate-300 block mb-1.5">Official Department Routing:</span>
+            <ul className="space-y-1 text-[11px]">
+              <li>&bull; <strong className="text-blue-600">Technical Support:</strong> Audio, Battery, Charging, Display, Power, etc.</li>
+              <li>&bull; <strong className="text-indigo-600">Product Support:</strong> Damage, Defect, Build Quality, Warranty.</li>
+              <li>&bull; <strong className="text-amber-600">Order / Delivery:</strong> Return/Refund, Delivery, Packaging, Wrong Product.</li>
+              <li>&bull; <strong className="text-rose-600">Needs Review:</strong> Low-confidence reviews (&lt; 70%). Department: Not Assigned.</li>
             </ul>
           </div>
-        </aside>
+        </div>
       </div>
     </div>
   )

@@ -27,9 +27,9 @@ const CATEGORY_COLORS = [
 ];
 
 const DEFAULT_EMPLOYEES = [
-  { id: 1, name: 'Alice Smith', department: 'QA Team', resolved: 145, avgTime: '2.4h', rating: 4.8 },
-  { id: 2, name: 'Bob Jones', department: 'Logistics', resolved: 120, avgTime: '3.1h', rating: 4.5 },
-  { id: 3, name: 'Charlie Davis', department: 'Fulfillment', resolved: 95, avgTime: '4.2h', rating: 4.2 },
+  { id: 1, name: 'Alice Smith', department: 'Technical Support', resolved: 145, avgTime: '2.4h', rating: 4.8 },
+  { id: 2, name: 'Bob Jones', department: 'Product Support', resolved: 120, avgTime: '3.1h', rating: 4.5 },
+  { id: 3, name: 'Charlie Davis', department: 'Order / Delivery Team', resolved: 95, avgTime: '4.2h', rating: 4.2 },
 ];
 
 const AdminDashboard = () => {
@@ -131,7 +131,7 @@ const AdminDashboard = () => {
         { name: 'Product Information Issue', value: 0 },
         { name: 'Return/Refund Issue', value: 0 },
         { name: 'Warranty/Service Issue', value: 0 },
-        { name: 'Irrelevant or Unclear', value: 0 },
+        { name: 'Needs Review', value: 0 },
       ];
 
   // Convert byPriority object to Recharts array
@@ -178,7 +178,7 @@ const AdminDashboard = () => {
     : categoryData.filter(c => c.value > 0).map((c, i) => ({ ...c, color: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }));
 
   // Available departments list from backend analytics or defaults
-  const availableDepartments = ['All', ...(analytics?.availableDepartments || ['QA Team', 'Logistics', 'Fulfillment', 'Returns', 'Service', 'IT Support', 'Operations', 'General'])];
+  const availableDepartments = ['All', ...(analytics?.availableDepartments || ['Technical Support', 'Product Support', 'Order / Delivery Team', 'Needs Manual Review'])];
 
   // Prioritized categorical problems for selected department
   const allPrioritizedCategories = analytics?.prioritizedCategories || [];
