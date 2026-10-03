@@ -18,6 +18,8 @@ import Terms from '../pages/Terms'
 
 // User Pages
 import Dashboard from '../pages/user/Dashboard'
+import Products from '../pages/user/Products'
+import Orders from '../pages/user/Orders'
 import SubmitComplaint from '../pages/user/SubmitComplaint'
 import ComplaintHistory from '../pages/user/ComplaintHistory'
 import ComplaintDetails from '../pages/user/ComplaintDetails'
@@ -70,6 +72,9 @@ const AppRoutes = () => {
         {/* User Routes */}
         <Route element={<ProtectedRoute allowedRoles={['user', 'admin', 'agent']}><UserLayout /></ProtectedRoute>}>
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/shop" element={<Products />} />
+          <Route path="/orders" element={<Orders />} />
           <Route path="/submit-complaint" element={<SubmitComplaint />} />
           <Route path="/complaint-history" element={<ComplaintHistory />} />
           <Route path="/complaint/:id" element={<ComplaintDetails />} />

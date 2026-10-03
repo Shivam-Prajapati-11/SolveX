@@ -1,20 +1,44 @@
 import random
+import uuid
 from typing import Optional, List
 from datetime import datetime
 from fastapi import APIRouter, HTTPException, Depends, Query, status
 from models.database import get_db, DBWrapper
 from utils.predictor import predictor
+from utils.department_mapping import get_department_for_category, DEPARTMENT_MAP
 from routers.auth import get_optional_current_user
 from schemas.complaint import (
     PredictionRequest, PredictionResponse, BatchPredictionRequest, BatchPredictionResponse,
-    SubmitComplaintSchema, StatusUpdateSchema, CommentCreateSchema, ComplaintUpdateSchema
+    PredictComplaintRequest, PredictComplaintResponse,
+    SubmitComplaintSchema, StatusUpdateSchema, CommentCreateSchema, ComplaintUpdateSchema,
+    ManualReviewDecisionSchema
 )
 
 router = APIRouter(prefix="/complaints", tags=["complaints"])
 
+@router.post("/predict-complaint", response_model=PredictComplaintResponse)
+def predict_complaint_endpoint(req: PredictComplaintRequest):
+    """Specific Endpoint required in Section 18:
+    POST /api/predict-complaint
+    Request: {"review": "..."}
+    Response: {"category": "...", "confidence": 0.xx, "department": "...", "status": "..."}
+    """
+    try:
+        res = predictor.predict(req.review, save_to_db=True)
+        return {
+            "category": res["category"],
+            "confidence": float(res["confidence"]),
+            "department": res["department"],
+            "status": res["status"]
+        }
+    except ValueError as val_err:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(val_err))
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Prediction error: {exc}")
+
 @router.post("/predict", response_model=PredictionResponse)
 def predict_complaint(req: PredictionRequest):
-    """Real ML Prediction Endpoint using Week 2 TF-IDF + LinearSVC model pipeline."""
+    """ML Prediction Endpoint for complaint text."""
     try:
         result = predictor.predict(req.text, save_to_db=True)
         return result
@@ -48,13 +72,14 @@ def get_complaints(
     search: Optional[str] = Query(None),
     user_id: Optional[str] = Query(None, alias="userId"),
     user_id_alt: Optional[str] = Query(None, alias="user_id"),
+    needs_manual_review: Optional[bool] = Query(None),
     current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
     # Enforce strict department isolation for department-scoped admins
     if current_user and current_user.get("role") == "admin":
         user_dept = current_user.get("department")
-        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
+        if user_dept and user_dept not in ("General", "IT", "Administrator") and current_user.get("email") != "admin@example.com":
             department = user_dept
 
     query = """
@@ -70,21 +95,31 @@ def get_complaints(
         query += " AND c.user_id = ?"
         params.append(target_user_id)
 
-    if status_filter:
+    if needs_manual_review is True:
+        query += " AND (c.status IN ('Needs Manual Review', 'Manual Review Required') OR c.category IN ('Needs Review', 'Irrelevant or Unclear') OR c.department IS NULL)"
+    elif status_filter:
         query += " AND c.status = ?"
         params.append(status_filter)
+
     if category:
         query += " AND c.category = ?"
         params.append(category)
+
     if priority:
         query += " AND c.priority = ?"
         params.append(priority)
+
     if department:
-        query += " AND LOWER(c.department) = LOWER(?)"
-        params.append(department)
+        if department.lower() in ("manual review", "unassigned", "null", "none"):
+            query += " AND (c.department IS NULL OR c.status = 'Needs Manual Review' OR c.department = 'Manual Review')"
+        else:
+            query += " AND LOWER(c.department) = LOWER(?)"
+            params.append(department)
+
     if search:
-        query += " AND (c.title LIKE ? OR c.description LIKE ?)"
-        params.extend([f"%{search}%", f"%{search}%"])
+        query += " AND (c.title LIKE ? OR c.description LIKE ? OR c.product_name LIKE ? OR c.order_id LIKE ?)"
+        s = f"%{search}%"
+        params.extend([s, s, s, s])
         
     query += " ORDER BY c.created_at DESC"
     rows = db.execute(query, tuple(params)).fetchall()
@@ -94,20 +129,65 @@ def get_complaints(
         user_display = r.get("user_name") or r.get("user_email") or r.get("user_id") or "Anonymous"
         result.append({
             "id": r["id"],
-            "userId": r["user_id"],
+            "userId": r.get("user_id"),
+            "orderId": r.get("order_id"),
+            "productId": r.get("product_id"),
+            "productName": r.get("product_name"),
             "user": user_display,
             "userName": r.get("user_name") or user_display,
             "userEmail": r.get("user_email") or "",
-            "title": r["title"],
-            "description": r["description"],
-            "category": r["category"],
-            "confidence": r["confidence"],
-            "priority": r["priority"],
-            "department": r["department"],
-            "status": r["status"],
-            "assignedTo": r["assigned_to"],
-            "createdAt": str(r["created_at"]),
+            "title": r.get("title") or "Customer Complaint",
+            "description": r.get("description") or "",
+            "reviewText": r.get("description") or "",
+            "category": r.get("category"),
+            "confidence": float(r["confidence"]) if r.get("confidence") is not None else 0.85,
+            "priority": r.get("priority") or "Medium",
+            "department": r.get("department"),
+            "status": r.get("status") or "Pending",
+            "assignedTo": r.get("assigned_to") or "Unassigned",
+            "reviewedBy": r.get("reviewed_by"),
+            "finalCategory": r.get("final_category"),
+            "finalDepartment": r.get("final_department"),
+            "resolvedAt": str(r.get("resolved_at")) if r.get("resolved_at") else None,
+            "createdAt": str(r.get("created_at")),
             "date": str(r["created_at"])[:10] if r.get("created_at") else "N/A"
+        })
+    return result
+
+@router.get("/manual-review")
+def get_manual_review_queue(db: DBWrapper = Depends(get_db)):
+    """Fetch all complaints in the Needs Manual Review queue."""
+    query = """
+        SELECT c.*, u.name as user_name, u.email as user_email
+        FROM complaints c
+        LEFT JOIN users u ON c.user_id = u.id
+        WHERE c.status IN ('Needs Manual Review', 'Manual Review Required') OR c.category IN ('Needs Review', 'Irrelevant or Unclear') OR c.department IS NULL
+        ORDER BY c.created_at DESC
+    """
+    rows = db.execute(query).fetchall()
+    result = []
+    for r in rows:
+        user_display = r.get("user_name") or r.get("user_email") or r.get("user_id") or "Anonymous Customer"
+        result.append({
+            "id": r["id"],
+            "userId": r.get("user_id"),
+            "orderId": r.get("order_id") or "N/A",
+            "productId": r.get("product_id") or "N/A",
+            "productName": r.get("product_name") or "General Tech Product",
+            "user": user_display,
+            "userName": user_display,
+            "userEmail": r.get("user_email") or "",
+            "reviewText": r.get("description") or "",
+            "description": r.get("description") or "",
+            "predictedCategory": r.get("category"),
+            "category": r.get("category"),
+            "confidence": float(r["confidence"]) if r.get("confidence") is not None else 0.0,
+            "department": r.get("department"),
+            "status": r.get("status") or "Needs Manual Review",
+            "reviewedBy": r.get("reviewed_by"),
+            "finalCategory": r.get("final_category"),
+            "finalDepartment": r.get("final_department"),
+            "createdAt": str(r.get("created_at")),
         })
     return result
 
@@ -119,50 +199,107 @@ def get_complaint_by_id(complaint_id: str, db: DBWrapper = Depends(get_db)):
     return {
         "id": r["id"],
         "userId": r["user_id"],
+        "orderId": r.get("order_id"),
+        "productId": r.get("product_id"),
+        "productName": r.get("product_name"),
         "title": r["title"],
         "description": r["description"],
         "category": r["category"],
-        "confidence": r["confidence"],
+        "confidence": float(r["confidence"]) if r.get("confidence") is not None else 0.85,
         "priority": r["priority"],
         "department": r["department"],
         "status": r["status"],
         "assignedTo": r["assigned_to"],
+        "reviewedBy": r.get("reviewed_by"),
+        "finalCategory": r.get("final_category"),
+        "finalDepartment": r.get("final_department"),
+        "resolvedAt": str(r.get("resolved_at")) if r.get("resolved_at") else None,
         "createdAt": str(r["created_at"])
     }
 
 @router.post("")
 def submit_complaint(data: SubmitComplaintSchema, db: DBWrapper = Depends(get_db)):
-    desc = data.description or data.text or data.title or ""
+    """Customer Review Submission & Automatic Routing Flow (Section 8)."""
+    desc = data.description or data.review or data.text or data.title or ""
     if not desc.strip():
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Complaint description/text cannot be empty")
-        
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Complaint description/review cannot be empty")
+
     pred = predictor.predict(desc, save_to_db=True)
-    
+
     category = data.category or pred["category"]
     confidence = data.confidence if data.confidence is not None else pred["confidence"]
     priority = data.priority or pred["priority"]
-    department = data.department or pred["department"]
-    
+    department = data.department if data.department is not None else pred["department"]
+    status_val = pred["status"]
+
+    # Enforce rules: "Needs Review" or "Irrelevant or Unclear" NEVER goes to an operational department
+    if category in ("Needs Review", "Irrelevant or Unclear") or department is None:
+        category = "Needs Review"
+        department = None
+        status_val = "Manual Review Required"
+
     user_id = data.user_id or data.userId or "user-1"
-    
     complaint_id = f"CMP-{random.randint(1000, 9999)}"
+
+    order_id = data.order_id or "ORD-7001"
+    product_id = data.product_id or "prod-101"
+    product_name = data.product_name or "Consumer Tech Product"
+
     db.execute(
-        """INSERT INTO complaints (id, user_id, title, description, category, confidence, priority, department)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-        (complaint_id, user_id, data.title or "Complaint Issue", desc, category, confidence, priority, department)
+        """INSERT INTO complaints (id, user_id, order_id, product_id, product_name, title, description, category, confidence, priority, department, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (complaint_id, user_id, order_id, product_id, product_name, data.title or "Product Review", desc, category, confidence, priority, department, status_val)
     )
     db.commit()
+
     return {
         "id": complaint_id,
         "userId": user_id,
-        "title": data.title or "Complaint Issue",
+        "orderId": order_id,
+        "productId": product_id,
+        "productName": product_name,
+        "title": data.title or "Product Review",
         "description": desc,
+        "reviewText": desc,
         "category": category,
         "confidence": confidence,
         "priority": priority,
         "department": department,
-        "status": "Pending",
+        "status": status_val,
         "createdAt": datetime.utcnow().isoformat()
+    }
+
+@router.post("/{complaint_id}/manual-decision")
+def manual_review_decision(complaint_id: str, data: ManualReviewDecisionSchema, db: DBWrapper = Depends(get_db)):
+    """Human Reviewer decision on an unclear or low-confidence complaint (Section 11)."""
+    r = db.execute("SELECT * FROM complaints WHERE id = ?", (complaint_id,)).fetchone()
+    if not r:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+
+    final_cat = data.final_category
+    # Automatically map final category to destination department unless explicitly specified
+    final_dept = data.final_department or get_department_for_category(final_cat)
+    reviewer = data.reviewed_by or "Human Reviewer"
+
+    # Status becomes 'Assigned' or 'Pending' if routed to operational department, or 'Resolved' if confirmed irrelevant
+    new_status = "Assigned" if final_dept else "Resolved"
+
+    db.execute(
+        """UPDATE complaints
+           SET final_category = ?, final_department = ?, department = ?, status = ?, reviewed_by = ?, resolved_at = CURRENT_TIMESTAMP
+           WHERE id = ?""",
+        (final_cat, final_dept, final_dept, new_status, reviewer, complaint_id)
+    )
+    db.commit()
+
+    return {
+        "message": "Manual review decision applied successfully",
+        "id": complaint_id,
+        "finalCategory": final_cat,
+        "finalDepartment": final_dept,
+        "department": final_dept,
+        "status": new_status,
+        "reviewedBy": reviewer
     }
 
 @router.put("/{complaint_id}")

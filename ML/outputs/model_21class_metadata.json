@@ -1,0 +1,32 @@
+{
+  "model_type": "LightGBM",
+  "num_classes": 21,
+  "classes": [
+    "Audio Issue",
+    "Battery Issue",
+    "Build Quality Issue",
+    "Charging Issue",
+    "Compatibility Issue",
+    "Connectivity Issue",
+    "Defective Product",
+    "Delivery Issue",
+    "Display Issue",
+    "Feature Issue",
+    "Missing Item",
+    "Packaging Issue",
+    "Performance Issue",
+    "Physical Damage",
+    "Power Issue",
+    "Product Information Issue",
+    "Product Quality Issue",
+    "Return/Refund Issue",
+    "Software Issue",
+    "Warranty/Service Issue",
+    "Wrong Product"
+  ],
+  "train_samples": 6910,
+  "test_holdout_accuracy": 0.9262,
+  "recommended_confidence_threshold": 0.7,
+  "pipeline_file": "complaint_pipeline_21class.joblib",
+  "encoder_file": "label_encoder_21class.joblib"
+}

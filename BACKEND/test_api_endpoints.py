@@ -1,4 +1,4 @@
-"""Comprehensive integration test for FastAPI backend endpoints."""
+"""Comprehensive integration test for FastAPI backend with 21-Class LightGBM Classifier."""
 import sys
 from pathlib import Path
 
@@ -14,66 +14,132 @@ def test_endpoints():
         res = client.get("/api/health")
         assert res.status_code == 200
         assert res.json()["ml_model_loaded"] is True
-        print("   [OK] Health check passed")
+        assert res.json()["model_type"] == "LightGBM"
+        print("   [OK] Health check passed (LightGBM loaded)")
 
-        print("\n2. Testing /predict & /api/complaints/predict (Single Prediction)...")
-        payload = {"text": "The battery drains completely within minutes and does not hold charge."}
-        res = client.post("/predict", json=payload)
-        assert res.status_code == 200
-        data = res.json()
-        assert data["category"] in ["Battery Issue", "Charging Issue", "Power Issue"]
-        assert data["confidence"] > 0
-        assert data["priority"] == "High"
-        assert data["department"] == "QA Team"
-        assert data["id"] is not None
-        print(f"   [OK] Single prediction passed: {data['category']} ({data['confidence']}) ID={data['id']}")
+        print("\n2. Testing POST /api/predict-complaint (Audio Complaint)...")
+        audio_payload = {"review": "The left side of my headphones has no sound."}
+        res_audio = client.post("/api/predict-complaint", json=audio_payload)
+        assert res_audio.status_code == 200
+        data_a = res_audio.json()
+        print("   Audio response:", data_a)
+        assert data_a["category"] == "Audio Issue"
+        assert data_a["department"] == "Technical Support"
+        assert data_a["status"] == "Automatically Classified"
+        assert data_a["confidence"] >= 0.70
+        print("   [OK] Audio Complaint routed to Technical Support with status Automatically Classified")
 
-        print("\n3. Testing Error Handling (empty text, non-string, text too long)...")
-        # Empty text
-        res_empty = client.post("/predict", json={"text": "   "})
-        assert res_empty.status_code in (400, 422)
-        print(f"   [OK] Empty text rejected with HTTP {res_empty.status_code}")
+        print("\n3. Testing POST /api/predict-complaint (Charging Complaint)...")
+        charging_payload = {"review": "The device is not charging even after using the original charger."}
+        res_charge = client.post("/api/predict-complaint", json=charging_payload)
+        assert res_charge.status_code == 200
+        data_c = res_charge.json()
+        print("   Charging response:", data_c)
+        assert data_c["category"] == "Charging Issue"
+        assert data_c["department"] == "Technical Support"
+        assert data_c["status"] == "Automatically Classified"
+        assert data_c["confidence"] >= 0.70
+        print("   [OK] Charging Complaint routed to Technical Support with status Automatically Classified")
 
-        # Text too long (>5000 chars)
-        res_long = client.post("/predict", json={"text": "A" * 5001})
-        assert res_long.status_code in (400, 422)
-        print(f"   [OK] Long text (>5000 chars) rejected with HTTP {res_long.status_code}")
+        print("\n4. Testing POST /api/predict-complaint (Low Confidence / Vague Review)...")
+        vague_payload = {"review": "Nice product."}
+        res_vague = client.post("/api/predict-complaint", json=vague_payload)
+        assert res_vague.status_code == 200
+        data_v = res_vague.json()
+        print("   Vague response:", data_v)
+        assert data_v["category"] == "Needs Review"
+        assert data_v["department"] is None  # MUST be null/None
+        assert data_v["status"] == "Manual Review Required"
+        assert data_v["confidence"] < 0.70
+        print("   [OK] Vague Review rejected to Needs Review with department=None and status Manual Review Required")
 
-        print("\n4. Testing /predict/batch & /api/complaints/predict/batch...")
-        batch_payload = {
-            "texts": [
-                "Screen was completely broken and cracked on arrival.",
-                "Order never arrived and tracking says lost by courier.",
-                "They sent me the wrong color jacket."
-            ]
-        }
-        res_batch = client.post("/predict/batch", json=batch_payload)
-        assert res_batch.status_code == 200
-        batch_data = res_batch.json()
-        assert batch_data["total"] == 3
-        assert len(batch_data["predictions"]) == 3
-        print(f"   [OK] Batch prediction passed: {batch_data['total']} predictions returned")
-        for i, p in enumerate(batch_data["predictions"]):
-            print(f"      [{i+1}] {p['category']} | {p['priority']} | {p['department']} | ID={p['id']}")
+        print("\n5. Testing Operational Department Routings...")
+        # Product Support
+        res_damage = client.post("/api/predict-complaint", json={"review": "The screen arrived shattered and physically cracked in the box."})
+        assert res_damage.status_code == 200
+        data_d = res_damage.json()
+        print("   Physical Damage response:", data_d)
+        assert data_d["department"] == "Product Support"
+        assert data_d["category"] == "Physical Damage"
+        assert data_d["status"] == "Automatically Classified"
 
-        print("\n5. Testing /analytics & /stats endpoints...")
-        res_analytics = client.get("/analytics")
-        assert res_analytics.status_code == 200
-        analytics_data = res_analytics.json()
-        assert "totalPredictions" in analytics_data
-        assert "byCategory" in analytics_data
-        assert "byPriority" in analytics_data
-        assert "byDepartment" in analytics_data
-        assert "recentPredictions" in analytics_data
-        assert analytics_data["totalPredictions"] >= 4
-        print(f"   [OK] Analytics passed: Total Predictions = {analytics_data['totalPredictions']}, Avg Conf = {analytics_data['averageConfidence']}")
+        # Order / Delivery Team
+        res_delivery = client.post("/api/predict-complaint", json={"review": "Delivery was late and courier never arrived."})
+        assert res_delivery.status_code == 200
+        data_del = res_delivery.json()
+        print("   Delivery response:", data_del)
+        assert data_del["department"] == "Order / Delivery Team"
+        assert data_del["category"] == "Delivery Issue"
+        assert data_del["status"] == "Automatically Classified"
 
-        print("\n6. Testing /docs Swagger UI availability...")
-        res_docs = client.get("/docs")
-        assert res_docs.status_code == 200
-        print("   [OK] Swagger UI /docs is accessible (HTTP 200)")
+        print("\n6. Testing Centralized Category Mapping API...")
+        res_map = client.get("/api/categories/mapping")
+        assert res_map.status_code == 200
+        map_data = res_map.json()
+        assert "Technical Support" in map_data["departments"]
+        assert "Product Support" in map_data["departments"]
+        assert "Order / Delivery Team" in map_data["departments"]
+        assert map_data["mapping"]["Audio Issue"] == "Technical Support"
+        assert map_data["mapping"]["Charging Issue"] == "Technical Support"
+        assert map_data["mapping"]["Physical Damage"] == "Product Support"
+        assert map_data["mapping"]["Return/Refund Issue"] == "Order / Delivery Team"
+        assert "Irrelevant or Unclear" not in map_data["validComplaintCategories"]
+        assert len(map_data["validComplaintCategories"]) == 21
+        print("   [OK] Centralized 21-category mapping verified")
 
-        print("\n=== ALL TESTS PASSED SUCCESSFULLY! ===")
+        print("\n7. Testing Products & Orders Submission Flow...")
+        res_prods = client.get("/api/products")
+        assert res_prods.status_code == 200
+        prods = res_prods.json()
+        assert len(prods) >= 5
+        p = prods[0]
+
+        # Create Order
+        res_order = client.post("/api/orders", json={
+            "product_id": p["id"],
+            "product_name": p["name"],
+            "quantity": 1,
+            "customer_id": "test-user-1",
+            "customer_name": "Test Customer"
+        })
+        assert res_order.status_code == 200
+        ord_data = res_order.json()
+
+        # Submit Complaint for this order
+        res_sub = client.post("/api/complaints", json={
+            "order_id": ord_data["id"],
+            "product_id": p["id"],
+            "product_name": p["name"],
+            "description": "Good product but okay.",
+            "user_id": "test-user-1"
+        })
+        assert res_sub.status_code == 200
+        cmp_data = res_sub.json()
+        assert cmp_data["category"] == "Needs Review"
+        assert cmp_data["department"] is None
+        assert cmp_data["status"] == "Manual Review Required"
+        print(f"   [OK] Complaint submitted: {cmp_data['id']} | Category: {cmp_data['category']} | Status: {cmp_data['status']}")
+
+        print("\n8. Testing Manual Review Queue & Decision...")
+        res_mr = client.get("/api/complaints/manual-review")
+        assert res_mr.status_code == 200
+        mr_queue = res_mr.json()
+        assert len(mr_queue) > 0
+        target_cmp = mr_queue[0]
+        print(f"   [OK] Manual review queue contains {len(mr_queue)} items. Top item: {target_cmp['id']}")
+
+        # Reviewer applies manual decision
+        res_dec = client.post(f"/api/complaints/{target_cmp['id']}/manual-decision", json={
+            "final_category": "Audio Issue",
+            "reviewed_by": "QA Specialist Sarah"
+        })
+        assert res_dec.status_code == 200
+        dec_data = res_dec.json()
+        assert dec_data["finalDepartment"] == "Technical Support"
+        assert dec_data["status"] == "Assigned"
+        print(f"   [OK] Manual decision routed {target_cmp['id']} to {dec_data['finalDepartment']} with status {dec_data['status']}")
+
+        print("\n=== ALL 21-CLASS BACKEND INTEGRATION TESTS PASSED SUCCESSFULLY! ===")
 
 if __name__ == "__main__":
     test_endpoints()

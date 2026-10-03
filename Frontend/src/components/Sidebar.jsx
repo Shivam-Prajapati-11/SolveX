@@ -3,13 +3,15 @@ import { motion } from 'framer-motion'
 import {
   LayoutDashboard, Plus, History, Bell, User, X,
   BarChart3, Users, FolderKanban, FileText, Settings,
-  MessageSquareWarning, Shield, Star
+  MessageSquareWarning, Shield, Star, ShoppingBag, PackageCheck
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 const USER_NAV = [
   { icon: LayoutDashboard, label: 'Dashboard', to: '/dashboard' },
-  { icon: Plus, label: 'Submit Complaint', to: '/submit-complaint' },
+  { icon: ShoppingBag, label: 'Browse Products', to: '/products' },
+  { icon: PackageCheck, label: 'My Orders', to: '/orders' },
+  { icon: Plus, label: 'Submit Review', to: '/submit-complaint' },
   { icon: History, label: 'My Complaints', to: '/complaint-history' },
   { icon: Bell, label: 'Notifications', to: '/notifications' },
   { icon: User, label: 'Profile', to: '/profile' },

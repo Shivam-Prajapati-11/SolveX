@@ -24,7 +24,6 @@ export const CATEGORIES = [
   { id: 19, name: 'Product Information Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Listing or specification information is incorrect' },
   { id: 20, name: 'Return/Refund Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Return or refund problems' },
   { id: 21, name: 'Warranty/Service Issue', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Medium', description: 'Warranty, repair, or service problems' },
-  { id: 22, name: 'Irrelevant or Unclear', department: 'General', color: '#2563EB', icon: '•', totalComplaints: 0, resolved: 0, priority: 'Low', description: 'Positive, unclear, or unclassifiable review' },
 ]
 
 export const USERS = [
