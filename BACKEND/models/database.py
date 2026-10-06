@@ -466,6 +466,35 @@ def init_db():
             )
         """)
 
+        # Add missing type column to notifications table if created earlier
+        try:
+            if is_pg:
+                cursor.execute("ALTER TABLE notifications ADD COLUMN IF NOT EXISTS type VARCHAR(50) DEFAULT 'info'")
+            else:
+                cursor.execute("PRAGMA table_info(notifications)")
+                cols = [r[1] for r in cursor.fetchall()]
+                if "type" not in cols:
+                    cursor.execute("ALTER TABLE notifications ADD COLUMN type TEXT DEFAULT 'info'")
+        except Exception:
+            pass
+        
+        # Department-specific unique admin passwords
+        dept_passwords_map = {
+            'General':               'generalpass123',
+            'Technical Support':     'techpass123',
+            'Product Support':       'productpass123',
+            'Order / Delivery Team': 'deliverypass123',
+            'Manual Review':         'reviewpass123',
+            # Legacy departments
+            'QA Team':               'qateampass123',
+            'Logistics':             'logisticspass123',
+            'Fulfillment':           'fulfillmentpass123',
+            'Returns':               'returnspass123',
+            'Service':               'servicepass123',
+            'IT Support':            'itsupportpass123',
+            'Operations':            'operationspass123',
+        }
+
         # 9. Default accounts for departments & testing
         default_admins = [
             ("General Admin", "admin@example.com", "admin", "General"),
@@ -474,8 +503,10 @@ def init_db():
             ("Order Delivery Admin", "admin.delivery@example.com", "admin", "Order / Delivery Team"),
             ("Manual Review Admin", "admin.review@example.com", "admin", "Manual Review"),
         ]
-        admin_pwd_hash = hashlib.sha256("admin123".encode()).hexdigest()
+
         for a_name, a_email, a_role, a_dept in default_admins:
+            dept_pwd = dept_passwords_map.get(a_dept, "generalpass123")
+            admin_pwd_hash = hashlib.sha256(dept_pwd.encode()).hexdigest()
             check_sql = "SELECT id FROM users WHERE email = %s" if is_pg else "SELECT id FROM users WHERE email = ?"
             cursor.execute(check_sql, (a_email,))
             existing_user = cursor.fetchone()
