@@ -282,6 +282,38 @@ const ComplaintManagement = () => {
     'Needs Manual Review'
   ];
 
+  // Check department compatibility taking aliases into account
+  const isDepartmentMatch = (complaintDept, filterDept) => {
+    if (!filterDept || filterDept === 'All') return true;
+    if (filterDept === 'Needs Manual Review' || filterDept === 'Manual Review') {
+      return !complaintDept || complaintDept === 'Manual Review' || complaintDept === 'Needs Review';
+    }
+    const cDept = (complaintDept || '').toLowerCase().trim();
+    const fDept = filterDept.toLowerCase().trim();
+    if (cDept === fDept) return true;
+
+    const groups = {
+      'technical support': ['technical support', 'qa team', 'it support', 'it'],
+      'product support': ['product support', 'qa team', 'service'],
+      'order / delivery team': ['order / delivery team', 'logistics', 'fulfillment', 'returns', 'delivery'],
+      'qa team': ['qa team', 'technical support', 'product support'],
+      'logistics': ['logistics', 'order / delivery team'],
+      'fulfillment': ['fulfillment', 'order / delivery team'],
+      'returns': ['returns', 'order / delivery team'],
+      'service': ['service', 'product support'],
+      'it support': ['it support', 'technical support', 'it'],
+      'operations': ['technical support', 'product support', 'order / delivery team', 'qa team', 'logistics', 'fulfillment', 'returns', 'service', 'operations'],
+    };
+
+    const targetGroup = groups[fDept];
+    if (targetGroup && targetGroup.includes(cDept)) return true;
+
+    const sourceGroup = groups[cDept];
+    if (sourceGroup && sourceGroup.includes(fDept)) return true;
+
+    return false;
+  };
+
   // Filter complaints in memory
   const filteredComplaints = complaints.filter(c => {
     const matchesSearch = (c.title || '').toLowerCase().includes(search.toLowerCase()) ||
@@ -294,11 +326,11 @@ const ComplaintManagement = () => {
 
     let matchesDept = true;
     if (isDepartmentScoped) {
-      matchesDept = (c.department || '').toLowerCase() === user.department.toLowerCase();
+      matchesDept = isDepartmentMatch(c.department, user.department);
     } else if (selectedDepartment === 'Needs Manual Review') {
       matchesDept = (c.status === 'Needs Manual Review' || c.status === 'Manual Review Required' || c.department === null || (c.category || '') === 'Needs Review' || (c.category || '') === 'Irrelevant or Unclear');
     } else if (selectedDepartment !== 'All') {
-      matchesDept = (c.department || '').toLowerCase() === selectedDepartment.toLowerCase();
+      matchesDept = isDepartmentMatch(c.department, selectedDepartment);
     }
 
     return matchesSearch && matchesStatus && matchesPriority && matchesDept;

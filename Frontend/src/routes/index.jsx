@@ -76,6 +76,7 @@ const AppRoutes = () => {
           <Route path="/shop" element={<Products />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/submit-complaint" element={<SubmitComplaint />} />
+          <Route path="/submit-problem" element={<SubmitComplaint />} />
           <Route path="/complaint-history" element={<ComplaintHistory />} />
           <Route path="/complaint/:id" element={<ComplaintDetails />} />
           <Route path="/complaints/:id" element={<ComplaintDetails />} />

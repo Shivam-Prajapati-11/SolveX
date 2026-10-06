@@ -11,14 +11,19 @@ import { useAuth } from '../../context/AuthContext';
 
 const DEPARTMENTS = [
   'All',
+  'Registered Customers',
+  'Technical Support',
+  'Product Support',
+  'Order / Delivery Team',
+  'Manual Review',
+  'General',
   'QA Team',
   'Logistics',
   'Fulfillment',
   'Returns',
   'Service',
   'IT Support',
-  'Operations',
-  'General'
+  'Operations'
 ];
 
 const DEPT_PASSWORDS = {
@@ -77,7 +82,11 @@ const UserManagement = () => {
   const loadUsers = async () => {
     setIsLoading(true);
     try {
-      const activeDept = isDepartmentScoped ? user.department : (departmentFilter !== 'All' ? departmentFilter : undefined);
+      const activeDept = departmentFilter === 'All' 
+        ? undefined 
+        : departmentFilter === 'Registered Customers'
+        ? 'registered customers'
+        : (departmentFilter !== 'All' ? departmentFilter : (isDepartmentScoped ? user?.department : undefined));
       const data = await userService.getAll({
         role: roleFilter !== 'All' ? roleFilter : undefined,
         department: activeDept,
@@ -202,7 +211,11 @@ const UserManagement = () => {
         (u.email || '').toLowerCase().includes(search.toLowerCase()) ||
         (u.department || '').toLowerCase().includes(search.toLowerCase());
       const matchRole = roleFilter === 'All' || (u.role || '').toLowerCase() === roleFilter.toLowerCase();
-      const matchDept = departmentFilter === 'All' || (u.department || '').toLowerCase() === departmentFilter.toLowerCase();
+      const matchDept = departmentFilter === 'All' 
+        ? true 
+        : departmentFilter === 'Registered Customers'
+        ? ((u.role || '').toLowerCase() === 'user' || !u.department)
+        : (u.department || '').toLowerCase() === departmentFilter.toLowerCase();
       return matchSearch && matchRole && matchDept;
     });
 
@@ -289,15 +302,17 @@ const UserManagement = () => {
         <Building2 size={16} className="text-blue-500 flex-shrink-0 ml-1" />
         <span className="text-xs font-semibold text-[var(--text-secondary)] flex-shrink-0">Department:</span>
         <div className="flex items-center gap-1.5 flex-nowrap">
-          {(isDepartmentScoped ? [user.department] : DEPARTMENTS).map(dept => {
+          {(isDepartmentScoped ? ['All', 'Registered Customers', user.department] : DEPARTMENTS).map(dept => {
             const isSelected = departmentFilter === dept;
             const deptCount = dept === 'All' 
               ? users.length 
+              : dept === 'Registered Customers'
+              ? users.filter(u => (u.role || '').toLowerCase() === 'user' || !u.department).length
               : users.filter(u => (u.department || '').toLowerCase() === dept.toLowerCase()).length;
             return (
               <button
                 key={dept}
-                onClick={() => !isDepartmentScoped && setDepartmentFilter(dept)}
+                onClick={() => setDepartmentFilter(dept)}
                 className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   isSelected 
                     ? 'bg-blue-600 text-white shadow-sm font-semibold' 
@@ -321,8 +336,18 @@ const UserManagement = () => {
             <Users size={18} />
           </div>
           <div>
-            <div className="text-xs text-[var(--text-muted)] font-medium">Total Registered</div>
+            <div className="text-xs text-[var(--text-muted)] font-medium">Total Accounts</div>
             <div className="text-lg font-bold text-[var(--text-primary)]">{users.length}</div>
+          </div>
+        </div>
+
+        <div className="glass p-3 rounded-xl border border-[var(--border-color)] flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+            <Users size={18} />
+          </div>
+          <div>
+            <div className="text-xs text-[var(--text-muted)] font-medium">Registered Customers</div>
+            <div className="text-lg font-bold text-[var(--text-primary)]">{regularCount}</div>
           </div>
         </div>
 
@@ -337,22 +362,12 @@ const UserManagement = () => {
         </div>
 
         <div className="glass p-3 rounded-xl border border-[var(--border-color)] flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+          <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400">
             <CheckCircle size={18} />
           </div>
           <div>
-            <div className="text-xs text-[var(--text-muted)] font-medium">Active Users</div>
+            <div className="text-xs text-[var(--text-muted)] font-medium">Active Accounts</div>
             <div className="text-lg font-bold text-[var(--text-primary)]">{activeCount}</div>
-          </div>
-        </div>
-
-        <div className="glass p-3 rounded-xl border border-[var(--border-color)] flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400">
-            <Clock size={18} />
-          </div>
-          <div>
-            <div className="text-xs text-[var(--text-muted)] font-medium">Suspended</div>
-            <div className="text-lg font-bold text-[var(--text-primary)]">{users.length - activeCount}</div>
           </div>
         </div>
       </div>

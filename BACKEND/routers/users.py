@@ -43,11 +43,14 @@ def get_users(
     current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
-    # Enforce strict department isolation for department-scoped admins
+    # Enforce strict department isolation for staff admins while keeping customer users visible
+    is_scoped_admin = False
+    scoped_dept = None
     if current_user and current_user.get("role") == "admin":
         user_dept = current_user.get("department")
         if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
-            department = user_dept
+            is_scoped_admin = True
+            scoped_dept = user_dept
 
     # Calculate filed and resolved complaints per user dynamically
     user_stats = {}
@@ -70,16 +73,40 @@ def get_users(
 
     where_clauses = []
     params = []
+
+    # Role filter
     if role and role.lower() != "all":
         where_clauses.append("LOWER(role) = ?")
         params.append(role.lower().strip())
-    if department and department.lower() != "all":
-        where_clauses.append("LOWER(department) = ?")
-        params.append(department.lower().strip())
+
+    # Department and scoping filter
+    if is_scoped_admin and scoped_dept:
+        if role and role.lower() == "user":
+            pass  # Already filtered by LOWER(role) = 'user'
+        elif role and role.lower() == "admin":
+            where_clauses.append("LOWER(department) = ?")
+            params.append(scoped_dept.lower().strip())
+        elif department and department.lower() not in ("all", "registered customers", "customers"):
+            where_clauses.append("LOWER(department) = ?")
+            params.append(department.lower().strip())
+        elif department and department.lower() in ("registered customers", "customers"):
+            where_clauses.append("(LOWER(role) = 'user' OR department IS NULL)")
+        else:
+            # Default view: show department admins + all registered customers
+            where_clauses.append("((LOWER(department) = ? AND LOWER(role) = 'admin') OR LOWER(role) = 'user')")
+            params.append(scoped_dept.lower().strip())
+    else:
+        if department and department.lower() != "all":
+            if department.lower() in ("registered customers", "customers", "none", "unassigned"):
+                where_clauses.append("(LOWER(role) = 'user' OR department IS NULL OR department = '')")
+            else:
+                where_clauses.append("LOWER(department) = ?")
+                params.append(department.lower().strip())
+
     if search and search.strip():
-        where_clauses.append("(LOWER(name) LIKE ? OR LOWER(email) LIKE ?)")
+        where_clauses.append("(LOWER(name) LIKE ? OR LOWER(email) LIKE ? OR LOWER(COALESCE(department, '')) LIKE ?)")
         term = f"%{search.lower().strip()}%"
-        params.extend([term, term])
+        params.extend([term, term, term])
 
     where_sql = f" WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
     rows = db.execute(f"SELECT id, name, email, role, status, phone, department, created_at FROM users{where_sql} ORDER BY created_at DESC", tuple(params)).fetchall()

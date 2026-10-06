@@ -5,7 +5,7 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException, Depends, Query, status
 from models.database import get_db, DBWrapper
 from utils.predictor import predictor
-from utils.department_mapping import get_department_for_category, DEPARTMENT_MAP
+from utils.department_mapping import get_department_for_category, DEPARTMENT_MAP, build_department_sql_clause, get_matching_departments
 from routers.auth import get_optional_current_user
 from schemas.complaint import (
     PredictionRequest, PredictionResponse, BatchPredictionRequest, BatchPredictionResponse,
@@ -110,11 +110,9 @@ def get_complaints(
         params.append(priority)
 
     if department:
-        if department.lower() in ("manual review", "unassigned", "null", "none"):
-            query += " AND (c.department IS NULL OR c.status = 'Needs Manual Review' OR c.department = 'Manual Review')"
-        else:
-            query += " AND LOWER(c.department) = LOWER(?)"
-            params.append(department)
+        dept_clause, dept_params = build_department_sql_clause(department, col_name="c.department", is_pg=db.is_pg)
+        query += dept_clause
+        params.extend(dept_params)
 
     if search:
         query += " AND (c.title LIKE ? OR c.description LIKE ? OR c.product_name LIKE ? OR c.order_id LIKE ?)"
@@ -252,6 +250,28 @@ def submit_complaint(data: SubmitComplaintSchema, db: DBWrapper = Depends(get_db
     )
     db.commit()
 
+    # Automatically log notifications to notifications table
+    from routers.notifications import add_notification
+    try:
+        # 1. Customer notification
+        add_notification(
+            db,
+            title=f"Complaint Logged: {complaint_id}",
+            message=f"Your complaint regarding '{product_name}' was received and routed to {department or 'Needs Manual Review'}.",
+            user_id=user_id,
+            type="info"
+        )
+        # 2. Admin broadcast alert
+        add_notification(
+            db,
+            title=f"New Complaint Filed: {complaint_id}",
+            message=f"New {priority} priority complaint '{data.title or 'Product Review'}' logged for {department or 'Manual Review'}.",
+            user_id=None,
+            type="warning" if priority == "High" else "info"
+        )
+    except Exception as notif_err:
+        print(f"[Notifications] Error inserting complaint notifications: {notif_err}")
+
     return {
         "id": complaint_id,
         "userId": user_id,
@@ -292,6 +312,20 @@ def manual_review_decision(complaint_id: str, data: ManualReviewDecisionSchema, 
     )
     db.commit()
 
+    from routers.notifications import add_notification
+    try:
+        user_id = r.get("user_id")
+        if user_id:
+            add_notification(
+                db,
+                title=f"Complaint Reviewed: {complaint_id}",
+                message=f"Your complaint has been reviewed and routed to {final_dept or 'Resolved'}. Status is now {new_status}.",
+                user_id=user_id,
+                type="success" if new_status == "Resolved" else "info"
+            )
+    except Exception as notif_err:
+        print(f"[Notifications] Error inserting review notification: {notif_err}")
+
     return {
         "message": "Manual review decision applied successfully",
         "id": complaint_id,
@@ -322,6 +356,21 @@ def update_complaint(complaint_id: str, data: ComplaintUpdateSchema, db: DBWrapp
         (title, desc, priority, category, department, status_val, complaint_id)
     )
     db.commit()
+
+    from routers.notifications import add_notification
+    try:
+        user_id = r.get("user_id")
+        if user_id and status_val != r["status"]:
+            add_notification(
+                db,
+                title=f"Status Update: {complaint_id}",
+                message=f"Complaint '{title}' status changed to {status_val}.",
+                user_id=user_id,
+                type="success" if status_val.lower() == "resolved" else "info"
+            )
+    except Exception as notif_err:
+        print(f"[Notifications] Error inserting update notification: {notif_err}")
+
     return {"message": "Complaint updated successfully", "id": complaint_id}
 
 @router.put("/{complaint_id}/status")
@@ -352,6 +401,21 @@ def update_complaint_status(
     else:
         db.execute("UPDATE complaints SET status = ? WHERE id = ?", (data.status, complaint_id))
     db.commit()
+
+    from routers.notifications import add_notification
+    try:
+        user_id = complaint.get("user_id")
+        if user_id:
+            add_notification(
+                db,
+                title=f"Status Update: {complaint_id}",
+                message=f"Your complaint '{complaint.get('title', 'Ticket')}' is now marked as {data.status}.",
+                user_id=user_id,
+                type="success" if data.status.lower() == "resolved" else "info"
+            )
+    except Exception as notif_err:
+        print(f"[Notifications] Error inserting status update notification: {notif_err}")
+
     return {"message": "Status updated successfully", "id": complaint_id, "status": data.status}
 
 @router.delete("/{complaint_id}")

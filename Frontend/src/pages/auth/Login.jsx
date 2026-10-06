@@ -172,7 +172,7 @@ const Login = () => {
     }
   };
 
-  const [aiAccuracy, setAiAccuracy] = useState('83.6%');
+  const [aiAccuracy, setAiAccuracy] = useState('93.9%');
 
   React.useEffect(() => {
     dashboardService.getModelMetrics()

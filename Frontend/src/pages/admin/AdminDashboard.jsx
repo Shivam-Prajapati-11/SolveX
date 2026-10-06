@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { TrendingUp, MessageSquareWarning, CheckCircle, Clock, AlertTriangle, Activity, Brain, Plus, Download, Settings, List, Loader2, AlertCircle, FileText, Printer, ChevronDown, Building2, ShieldAlert, ArrowUpDown, Filter, Layers } from 'lucide-react';
+import { TrendingUp, MessageSquareWarning, CheckCircle, Clock, AlertTriangle, Activity, Brain, Plus, Download, Settings, List, Loader2, AlertCircle, FileText, Printer, ChevronDown, Building2, ShieldAlert, ArrowUpDown, Filter, Layers, Users } from 'lucide-react';
 import { dashboardService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -162,7 +162,8 @@ const AdminDashboard = () => {
     { label: 'Avg Confidence', value: avgConfidenceFormatted, trend: analytics?.modelAccuracy ? `${analytics.modelAccuracy}% model` : '+4%', trendUp: true, icon: Brain, color: 'from-purple-500 to-purple-600' },
     { label: 'Categories Active', value: activeCategoriesCount, trend: `${totalCategoriesCount} total`, trendUp: true, icon: Activity, color: 'from-pink-500 to-pink-600' },
     { label: 'High Priority', value: highPriorityCount, trend: 'Urgent', trendUp: false, icon: AlertTriangle, color: 'from-amber-500 to-amber-600' },
-    { label: 'Resolution Rate', value: resolutionRateFormatted, trend: 'Dynamic', trendUp: true, icon: TrendingUp, color: 'from-emerald-500 to-emerald-600' }
+    { label: 'Resolution Rate', value: resolutionRateFormatted, trend: 'Dynamic', trendUp: true, icon: TrendingUp, color: 'from-emerald-500 to-emerald-600' },
+    { label: 'Registered Users', value: analytics?.registeredUsers ?? analytics?.realUsers ?? analytics?.totalUsers ?? '0', trend: `${analytics?.totalUsers ?? 0} in database`, trendUp: true, icon: Users, color: 'from-indigo-500 to-indigo-600' },
   ];
 
   // Filter & sort active categories with distinct color palette

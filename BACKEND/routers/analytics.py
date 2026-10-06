@@ -2,6 +2,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from models.database import get_db, DBWrapper
 from utils.model_metrics import get_model_metrics
+from utils.department_mapping import build_department_sql_clause, get_matching_departments
 from routers.auth import get_optional_current_user
 
 router = APIRouter(prefix="", tags=["analytics"])
@@ -25,29 +26,44 @@ def get_analytics(
     # ML model metrics (dynamic from latest evaluation & metadata)
     metrics = get_model_metrics()
 
-    dept_clause = " WHERE LOWER(department) = LOWER(?)" if department else ""
-    dept_params = (department,) if department else ()
+    dept_and_clause, dept_params_list = build_department_sql_clause(department, col_name="department", is_pg=db.is_pg)
+    dept_clause = (" WHERE 1=1 " + dept_and_clause) if dept_and_clause else ""
+    dept_params = tuple(dept_params_list)
 
     # Check predictions table history
     pred_row = db.execute(f"SELECT COUNT(*) as count, AVG(confidence) as avg_conf FROM predictions{dept_clause}", dept_params).fetchone()
     total_preds = (pred_row["count"] if pred_row else 0) or 0
     raw_conf = pred_row["avg_conf"] if pred_row else None
+
+    # If predictions count is 0 for this department, fall back to complaints count
+    comp_row = db.execute(
+        f"SELECT COUNT(*) as total, "
+        f"SUM(CASE WHEN LOWER(status) = 'resolved' THEN 1 ELSE 0 END) as resolved "
+        f"FROM complaints{dept_clause}",
+        dept_params
+    ).fetchone()
+    comp_total = (comp_row["total"] if comp_row else 0) or 0
+    comp_resolved = (comp_row["resolved"] if comp_row else 0) or 0
+
+    if total_preds == 0:
+        total_preds = comp_total
+
     avg_conf = round(float(raw_conf), 2) if raw_conf is not None else round(metrics["accuracy"] / 100.0, 2)
 
     # Category counts from stored predictions + complaints (normalize variants like Irrelevant/Unclear)
-    cat_rows = db.execute(f"SELECT category, COUNT(*) as count FROM predictions{dept_clause} GROUP BY category", dept_params).fetchall()
     by_category_raw = {}
+    cat_rows = db.execute(f"SELECT category, COUNT(*) as count FROM predictions{dept_clause} GROUP BY category", dept_params).fetchall()
     for r in cat_rows:
         raw_cat = str(r["category"]).strip()
         norm_cat = "Needs Review" if raw_cat in ("Irrelevant/Unclear", "Irrelevant or Unclear", "Needs Review") else raw_cat
         by_category_raw[norm_cat] = by_category_raw.get(norm_cat, 0) + r["count"]
 
-    if not by_category_raw:
-        c_rows = db.execute(f"SELECT category, COUNT(*) as count FROM complaints{dept_clause} GROUP BY category", dept_params).fetchall()
-        for r in c_rows:
-            raw_cat = str(r["category"]).strip()
-            norm_cat = "Needs Review" if raw_cat in ("Irrelevant/Unclear", "Irrelevant or Unclear", "Needs Review") else raw_cat
-            by_category_raw[norm_cat] = by_category_raw.get(norm_cat, 0) + r["count"]
+    # Also merge complaint category counts
+    c_rows = db.execute(f"SELECT category, COUNT(*) as count FROM complaints{dept_clause} GROUP BY category", dept_params).fetchall()
+    for r in c_rows:
+        raw_cat = str(r["category"]).strip()
+        norm_cat = "Needs Review" if raw_cat in ("Irrelevant/Unclear", "Irrelevant or Unclear", "Needs Review") else raw_cat
+        by_category_raw[norm_cat] = by_category_raw.get(norm_cat, 0) + r["count"]
 
     # Sort categories descending by volume
     by_category = dict(sorted(by_category_raw.items(), key=lambda x: x[1], reverse=True))
@@ -56,19 +72,25 @@ def get_analytics(
     active_cats_count = len([c for c, count in by_category.items() if count > 0])
 
     # Total categories in system (from categories table or model metadata)
+    cat_and_clause, cat_dept_params = build_department_sql_clause(department, col_name="department", is_pg=db.is_pg)
     if department:
-        cat_db_row = db.execute("SELECT COUNT(*) as total_cat FROM categories WHERE LOWER(department) = LOWER(?)", (department,)).fetchone()
+        cat_db_row = db.execute(f"SELECT COUNT(*) as total_cat FROM categories WHERE 1=1 {cat_and_clause}", tuple(cat_dept_params)).fetchone()
         total_system_cats = (cat_db_row["total_cat"] if cat_db_row else 0) or len(by_category) or 1
     else:
         cat_db_row = db.execute("SELECT COUNT(*) as total_cat FROM categories").fetchone()
         total_system_cats = (cat_db_row["total_cat"] if cat_db_row else 0) or metrics["totalCategories"]
 
-    # Priority counts from predictions (fallback to complaints if 0)
+    # Priority counts from predictions + complaints
+    by_priority = {}
     p_rows = db.execute(f"SELECT priority, COUNT(*) as count FROM predictions{dept_clause} GROUP BY priority", dept_params).fetchall()
-    by_priority = {r["priority"]: r["count"] for r in p_rows} if p_rows else {}
-    if not by_priority:
-        cp_rows = db.execute(f"SELECT priority, COUNT(*) as count FROM complaints{dept_clause} GROUP BY priority", dept_params).fetchall()
-        by_priority = {r["priority"]: r["count"] for r in cp_rows} if cp_rows else {}
+    for r in p_rows:
+        p_val = (r["priority"] or "Medium").capitalize()
+        by_priority[p_val] = by_priority.get(p_val, 0) + r["count"]
+    
+    cp_rows = db.execute(f"SELECT priority, COUNT(*) as count FROM complaints{dept_clause} GROUP BY priority", dept_params).fetchall()
+    for r in cp_rows:
+        p_val = (r["priority"] or "Medium").capitalize()
+        by_priority[p_val] = by_priority.get(p_val, 0) + r["count"]
     
     # Ensure defaults
     for p_key in ("High", "Medium", "Low"):
@@ -95,37 +117,44 @@ def get_analytics(
     high_priority_count = by_priority.get("High", 0)
 
     # Resolution rate computed from complaints table
-    comp_row = db.execute(
-        f"SELECT COUNT(*) as total, "
-        f"SUM(CASE WHEN LOWER(status) = 'resolved' THEN 1 ELSE 0 END) as resolved "
-        f"FROM complaints{dept_clause}",
-        dept_params
-    ).fetchone()
-    comp_total = (comp_row["total"] if comp_row else 0) or 0
-    comp_resolved = (comp_row["resolved"] if comp_row else 0) or 0
     if comp_total > 0:
         resolution_rate = round((comp_resolved / comp_total) * 100, 1)
     else:
         resolution_rate = 100.0 if total_preds == 0 else 88.5
 
-    # Latest predictions history
+    # Latest predictions history (fallback to complaints if no predictions)
     recent_rows = db.execute(
         f"SELECT id, text, category, confidence, priority, department, created_at FROM predictions{dept_clause} ORDER BY created_at DESC LIMIT 10",
         dept_params
     ).fetchall()
-    recent = [{
-        "id": r["id"],
-        "text": r["text"],
-        "category": r["category"],
-        "confidence": float(r["confidence"]),
-        "priority": r["priority"],
-        "department": r["department"],
-        "createdAt": str(r["created_at"])
-    } for r in recent_rows]
+    if recent_rows:
+        recent = [{
+            "id": r["id"],
+            "text": r["text"],
+            "category": r["category"],
+            "confidence": float(r["confidence"]),
+            "priority": r["priority"],
+            "department": r["department"],
+            "createdAt": str(r["created_at"])
+        } for r in recent_rows]
+    else:
+        c_recent_rows = db.execute(
+            f"SELECT id, description as text, category, confidence, priority, department, created_at FROM complaints{dept_clause} ORDER BY created_at DESC LIMIT 10",
+            dept_params
+        ).fetchall()
+        recent = [{
+            "id": r["id"],
+            "text": r["text"],
+            "category": r["category"],
+            "confidence": float(r["confidence"]) if r.get("confidence") is not None else 0.85,
+            "priority": r["priority"] or "Medium",
+            "department": r["department"],
+            "createdAt": str(r["created_at"])
+        } for r in c_recent_rows]
 
     # Categorical problems for department ordered by priority (High -> Medium -> Low)
-    cat_query_clause = " WHERE LOWER(c.department) = LOWER(?)" if department else ""
-    cat_query_params = (department,) if department else ()
+    cat_query_clause = (" WHERE 1=1 " + cat_and_clause) if cat_and_clause else ""
+    cat_query_params = tuple(cat_dept_params)
     
     # Priority sorting: High (1), Medium (2), Low (3)
     prio_order_sql = """
@@ -169,12 +198,19 @@ def get_analytics(
         "count": r["problemCount"]
     } for r in prioritized_cat_rows]
 
-    # Real users query (filtered by department if requested)
-    if department:
-        u_row = db.execute("SELECT COUNT(*) as u_count FROM users WHERE LOWER(department) = LOWER(?)", (department,)).fetchone()
-    else:
-        u_row = db.execute("SELECT COUNT(*) as u_count FROM users").fetchone()
-    real_users = (u_row["u_count"] if u_row else 0) or 0
+    # Accurately query registered users and customer counts from database
+    total_users_row = db.execute("SELECT COUNT(*) as cnt FROM users").fetchone()
+    total_users = (total_users_row["cnt"] if total_users_row else 0) or 0
+
+    registered_cust_row = db.execute("SELECT COUNT(*) as cnt FROM users WHERE LOWER(role) = 'user'").fetchone()
+    registered_users = (registered_cust_row["cnt"] if registered_cust_row else 0) or 0
+
+    admin_row = db.execute("SELECT COUNT(*) as cnt FROM users WHERE LOWER(role) = 'admin'").fetchone()
+    total_admins = (admin_row["cnt"] if admin_row else 0) or 0
+
+    user_and_clause, user_dept_params = build_department_sql_clause(department, col_name="department", is_pg=db.is_pg)
+    dept_users_row = db.execute(f"SELECT COUNT(*) as cnt FROM users WHERE 1=1 {user_and_clause}", tuple(user_dept_params)).fetchone() if department else None
+    dept_users = (dept_users_row["cnt"] if dept_users_row else 0) if dept_users_row else total_users
 
     return {
         "selectedDepartment": department,
@@ -184,24 +220,20 @@ def get_analytics(
         "modelAccuracy": metrics["accuracy"],
         "modelAccuracyFormatted": metrics["accuracyFormatted"],
         "modelMetrics": metrics,
-        "realUsers": real_users,
-        "activeUsers": real_users,
-        "totalUsers": real_users,
+        "realUsers": total_users,
+        "activeUsers": total_users,
+        "totalUsers": total_users,
+        "registeredUsers": registered_users,
+        "registeredCustomers": registered_users,
+        "totalAdmins": total_admins,
+        "departmentUsers": dept_users,
         "activeCategoriesCount": active_cats_count,
         "totalCategories": total_system_cats,
         "highPriorityCount": high_priority_count,
         "resolutionRate": resolution_rate,
-        "totalComplaints": comp_total,
-        "resolvedComplaints": comp_resolved,
         "byCategory": by_category,
         "byPriority": by_priority,
         "byDepartment": by_department,
-        "prioritizedCategories": prioritized_categories,
-        "recentPredictions": recent
+        "recentPredictions": recent,
+        "prioritizedCategories": prioritized_categories
     }
-
-@router.get("/model-metrics")
-@router.get("/metrics")
-def get_metrics_endpoint():
-    """Endpoint specifically returning dynamic ML model metrics."""
-    return get_model_metrics()
