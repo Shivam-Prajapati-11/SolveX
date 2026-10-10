@@ -212,6 +212,11 @@ def get_analytics(
     dept_users_row = db.execute(f"SELECT COUNT(*) as cnt FROM users WHERE 1=1 {user_and_clause}", tuple(user_dept_params)).fetchone() if department else None
     dept_users = (dept_users_row["cnt"] if dept_users_row else 0) if dept_users_row else total_users
 
+    # Source breakdown (SmartShop vs Solvex Web)
+    src_rows = db.execute(f"SELECT COALESCE(source, 'Solvex Web') as src, COUNT(*) as count FROM complaints{dept_clause} GROUP BY source", dept_params).fetchall()
+    by_source = {r["src"]: r["count"] for r in src_rows} if src_rows else {"Solvex Web": comp_total, "SmartShop": 0}
+    smartshop_count = by_source.get("SmartShop", 0)
+
     return {
         "selectedDepartment": department,
         "availableDepartments": all_departments,
@@ -234,6 +239,8 @@ def get_analytics(
         "byCategory": by_category,
         "byPriority": by_priority,
         "byDepartment": by_department,
+        "bySource": by_source,
+        "smartShopComplaintsCount": smartshop_count,
         "recentPredictions": recent,
         "prioritizedCategories": prioritized_categories
     }

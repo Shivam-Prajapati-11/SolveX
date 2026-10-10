@@ -69,6 +69,7 @@ def get_complaints(
     category: Optional[str] = Query(None),
     priority: Optional[str] = Query(None),
     department: Optional[str] = Query(None),
+    source: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
     user_id: Optional[str] = Query(None, alias="userId"),
     user_id_alt: Optional[str] = Query(None, alias="user_id"),
@@ -111,20 +112,52 @@ def get_complaints(
 
     if department:
         dept_clause, dept_params = build_department_sql_clause(department, col_name="c.department", is_pg=db.is_pg)
-        query += dept_clause
+        # ROOT CAUSE K FIX (scoped-admin-hides-SmartShop-Needs-Review-complaints):
+        # When an admin is scoped to a specific operational department
+        # (Technical Support / Product Support / Order & Delivery / QA /
+        # Logistics / Fulfillment / Returns / Service / IT Support /
+        # Operations), the SQL IN-clause above matches only rows whose
+        # `department` column equals that scope.  But freshly-ingested
+        # SmartShop complaints whose ML confidence falls below the 0.70
+        # threshold are written with `category = 'Needs Review'`,
+        # `department = NULL`, `status = 'Manual Review Required'`.
+        # These rows were 100 % INVISIBLE to every scoped admin (22 of the
+        # 24 admin accounts in this DB) because `NULL` never matches an
+        # IN-list of concrete department names.  Notifications still fired
+        # (broadcast inserts skip department scoping), which matches the
+        # exact reported symptom: "notifications appear, dashboard rows do not".
+        #
+        # Fix: OR-append the canonical "Needs Review triage bucket" to the
+        # scoped department filter so every scoped admin can see
+        # unassigned / not-yet-routed complaints alongside their own
+        # department's work, and can categorise / re-assign them.
+        if dept_clause:
+            triage_clause = """ OR (
+                c.department IS NULL
+                OR LOWER(COALESCE(c.status,'')) IN ('needs manual review','manual review required')
+                OR LOWER(COALESCE(c.category,'')) IN ('needs review','irrelevant or unclear')
+                OR LOWER(COALESCE(c.assigned_to,'unassigned')) = 'unassigned'
+            )"""
+            query += " AND (" + dept_clause[5:] + triage_clause + ")"
+        else:
+            query += dept_clause
         params.extend(dept_params)
 
+    if source and source.lower() != 'all':
+        query += " AND LOWER(c.source) = ?"
+        params.append(source.lower())
+
     if search:
-        query += " AND (c.title LIKE ? OR c.description LIKE ? OR c.product_name LIKE ? OR c.order_id LIKE ?)"
+        query += " AND (c.title LIKE ? OR c.description LIKE ? OR c.product_name LIKE ? OR c.order_id LIKE ? OR c.customer_name LIKE ? OR c.customer_email LIKE ?)"
         s = f"%{search}%"
-        params.extend([s, s, s, s])
+        params.extend([s, s, s, s, s, s])
         
     query += " ORDER BY c.created_at DESC"
     rows = db.execute(query, tuple(params)).fetchall()
     
     result = []
     for r in rows:
-        user_display = r.get("user_name") or r.get("user_email") or r.get("user_id") or "Anonymous"
+        user_display = r.get("customer_name") or r.get("user_name") or r.get("user_email") or r.get("user_id") or "Customer"
         result.append({
             "id": r["id"],
             "userId": r.get("user_id"),
@@ -133,7 +166,12 @@ def get_complaints(
             "productName": r.get("product_name"),
             "user": user_display,
             "userName": r.get("user_name") or user_display,
-            "userEmail": r.get("user_email") or "",
+            "userEmail": r.get("user_email") or r.get("customer_email") or "",
+            "customerName": r.get("customer_name") or r.get("user_name") or user_display,
+            "customerEmail": r.get("customer_email") or r.get("user_email") or "",
+            "source": r.get("source") or "Solvex Web",
+            "rating": r.get("rating"),
+            "issueType": r.get("issue_type"),
             "title": r.get("title") or "Customer Complaint",
             "description": r.get("description") or "",
             "reviewText": r.get("description") or "",
@@ -165,21 +203,27 @@ def get_manual_review_queue(db: DBWrapper = Depends(get_db)):
     rows = db.execute(query).fetchall()
     result = []
     for r in rows:
-        user_display = r.get("user_name") or r.get("user_email") or r.get("user_id") or "Anonymous Customer"
+        user_display = r.get("customer_name") or r.get("user_name") or r.get("user_email") or r.get("user_id") or "Customer"
         result.append({
             "id": r["id"],
             "userId": r.get("user_id"),
             "orderId": r.get("order_id") or "N/A",
             "productId": r.get("product_id") or "N/A",
-            "productName": r.get("product_name") or "General Tech Product",
+            "productName": r.get("product_name") or "Product",
             "user": user_display,
             "userName": user_display,
-            "userEmail": r.get("user_email") or "",
+            "userEmail": r.get("user_email") or r.get("customer_email") or "",
+            "customerName": r.get("customer_name") or r.get("user_name") or user_display,
+            "customerEmail": r.get("customer_email") or r.get("user_email") or "",
+            "source": r.get("source") or "Solvex Web",
+            "rating": r.get("rating"),
+            "issueType": r.get("issue_type"),
             "reviewText": r.get("description") or "",
             "description": r.get("description") or "",
             "predictedCategory": r.get("category"),
             "category": r.get("category"),
             "confidence": float(r["confidence"]) if r.get("confidence") is not None else 0.0,
+            "priority": r.get("priority") or "Medium",
             "department": r.get("department"),
             "status": r.get("status") or "Needs Manual Review",
             "reviewedBy": r.get("reviewed_by"),
@@ -194,14 +238,21 @@ def get_complaint_by_id(complaint_id: str, db: DBWrapper = Depends(get_db)):
     r = db.execute("SELECT * FROM complaints WHERE id = ?", (complaint_id,)).fetchone()
     if not r:
         raise HTTPException(status_code=404, detail="Complaint not found")
+    user_display = r.get("customer_name") or r.get("user_id") or "Customer"
     return {
         "id": r["id"],
         "userId": r["user_id"],
         "orderId": r.get("order_id"),
         "productId": r.get("product_id"),
         "productName": r.get("product_name"),
+        "customerName": r.get("customer_name") or user_display,
+        "customerEmail": r.get("customer_email") or "",
+        "source": r.get("source") or "Solvex Web",
+        "rating": r.get("rating"),
+        "issueType": r.get("issue_type"),
         "title": r["title"],
         "description": r["description"],
+        "reviewText": r["description"],
         "category": r["category"],
         "confidence": float(r["confidence"]) if r.get("confidence") is not None else 0.85,
         "priority": r["priority"],

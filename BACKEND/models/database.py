@@ -250,6 +250,11 @@ def init_db():
                 final_category {text_type},
                 final_department {text_type},
                 resolved_at {timestamp_type},
+                source {text_type} DEFAULT 'Solvex Web',
+                customer_name {text_type},
+                customer_email {text_type},
+                rating REAL,
+                issue_type {text_type},
                 created_at {timestamp_type}
             )
         """)
@@ -283,6 +288,11 @@ def init_db():
                             final_category TEXT,
                             final_department TEXT,
                             resolved_at TIMESTAMP,
+                            source TEXT DEFAULT 'Solvex Web',
+                            customer_name TEXT,
+                            customer_email TEXT,
+                            rating REAL,
+                            issue_type TEXT,
                             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                         )
                     """)
@@ -303,6 +313,11 @@ def init_db():
             ("final_category", "TEXT", "VARCHAR(100)"),
             ("final_department", "TEXT", "VARCHAR(100)"),
             ("resolved_at", "TIMESTAMP", "TIMESTAMP WITH TIME ZONE"),
+            ("source", "TEXT DEFAULT 'Solvex Web'", "VARCHAR(64) DEFAULT 'Solvex Web'"),
+            ("customer_name", "TEXT", "VARCHAR(255)"),
+            ("customer_email", "TEXT", "VARCHAR(255)"),
+            ("rating", "REAL", "NUMERIC"),
+            ("issue_type", "TEXT", "VARCHAR(100)"),
         ]
         for col_name, sqlite_def, pg_def in complaint_cols:
             try:

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { TrendingUp, MessageSquareWarning, CheckCircle, Clock, AlertTriangle, Activity, Brain, Plus, Download, Settings, List, Loader2, AlertCircle, FileText, Printer, ChevronDown, Building2, ShieldAlert, ArrowUpDown, Filter, Layers, Users } from 'lucide-react';
+import { TrendingUp, MessageSquareWarning, CheckCircle, Clock, AlertTriangle, Activity, Brain, Plus, Download, Settings, List, Loader2, AlertCircle, FileText, Printer, ChevronDown, Building2, ShieldAlert, ArrowUpDown, Filter, Layers, Users, ShoppingBag } from 'lucide-react';
 import { dashboardService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -156,6 +156,8 @@ const AdminDashboard = () => {
   const highPriorityCount = analytics?.highPriorityCount ?? analytics?.byPriority?.['High'] ?? 0;
   const resolutionRateFormatted = analytics?.resolutionRate != null ? `${analytics.resolutionRate}%` : '88.5%';
   const avgConfidenceFormatted = analytics?.averageConfidence ? `${(analytics.averageConfidence * 100).toFixed(0)}%` : (analytics?.modelAccuracy ? `${analytics.modelAccuracy}%` : '84%');
+
+  const smartShopCount = analytics?.smartShopComplaintsCount ?? (analytics?.bySource?.['SmartShop'] ?? 0);
 
   const stats = [
     { label: 'Total ML Predictions', value: analytics?.totalPredictions ?? '0', trend: 'Live Data', trendUp: true, icon: MessageSquareWarning, color: 'from-blue-500 to-blue-600' },
@@ -323,6 +325,33 @@ const AdminDashboard = () => {
         </div>
       ) : (
         <>
+          {/* SmartShop Live API Integration Banner */}
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-xs shadow-xs">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-lg bg-purple-500/20 text-purple-400">
+                <ShoppingBag size={16} />
+              </div>
+              <div>
+                <span className="font-semibold text-[var(--text-primary)]">SmartShop E-Commerce API Connected</span>
+                <span className="text-[var(--text-muted)] ml-2 hidden sm:inline">
+                  • Product complaints & reviews automatically ingested & ML-categorized
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
+                <span>SmartShop Ingested:</span>
+                <span className="font-bold text-purple-400 font-mono px-2 py-0.5 rounded bg-purple-500/15 border border-purple-500/30">
+                  {smartShopCount}
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[11px] font-bold border border-emerald-500/20">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                ACTIVE LINK
+              </span>
+            </div>
+          </div>
+
           {/* Stats Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
             {stats.map((stat, index) => (

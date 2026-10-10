@@ -208,23 +208,33 @@ class ModelPredictor:
             raw_prediction = None
             confidence = 0.85
             if hasattr(self.pipeline, "predict_proba"):
-                probs = self.pipeline.predict_proba([text])[0]
-                confidence = round(float(np.max(probs)), 2)
-                pred_idx = int(np.argmax(probs))
-                raw_prediction = str(self.label_encoder.inverse_transform([pred_idx])[0])
-            else:
+                try:
+                    probs = self.pipeline.predict_proba([text])[0]
+                    confidence = round(float(np.max(probs)), 2)
+                    pred_idx = int(np.argmax(probs))
+                    raw_prediction = str(self.label_encoder.inverse_transform([pred_idx])[0])
+                except Exception:
+                    raw_prediction = None
+
+            if raw_prediction is None:
                 pred_encoded = self.pipeline.predict([text])[0]
                 raw_prediction = str(self.label_encoder.inverse_transform([pred_encoded])[0])
                 if hasattr(self.pipeline, "decision_function"):
-                    scores = self.pipeline.decision_function([text])[0]
-                    if isinstance(scores, np.ndarray) and len(scores) > 1:
-                        exp_scores = np.exp(scores - np.max(scores))
-                        probs = exp_scores / np.sum(exp_scores)
-                        confidence = round(float(np.max(probs)), 2)
+                    try:
+                        scores = self.pipeline.decision_function([text])[0]
+                        if isinstance(scores, np.ndarray) and len(scores) > 1:
+                            # Calibrate decision_function margin scores with temperature-scaled softmax (T = 0.5)
+                            scaled = (scores - np.max(scores)) / 0.5
+                            probs = np.exp(scaled) / np.sum(np.exp(scaled))
+                            confidence = round(float(np.max(probs)), 2)
+                    except Exception:
+                        confidence = 0.85
 
             # 2. Confidence-based rejection & Department routing
             category, department, status, needs_review = route_complaint(raw_prediction, confidence, threshold)
             priority = determine_priority(text, category)
+            severity_map = {"High": 0.85, "Medium": 0.50, "Low": 0.20}
+            severity_score = severity_map.get(priority, 0.50)
 
             pred_id = None
             if save_to_db:
@@ -238,6 +248,7 @@ class ModelPredictor:
                 "department": department,
                 "status": status,
                 "needsReview": needs_review,
+                "severity_score": severity_score,
             }
         except Exception as e:
             print(f"[ModelPredictor] Single prediction error: {e}")
@@ -261,17 +272,29 @@ class ModelPredictor:
             confidences = [0.85] * len(texts)
 
             if hasattr(self.pipeline, "predict_proba"):
-                probs_matrix = self.pipeline.predict_proba(texts)
-                for p in probs_matrix:
-                    conf = round(float(np.max(p)), 2)
-                    idx = int(np.argmax(p))
-                    raw_predictions.append(str(self.label_encoder.inverse_transform([idx])[0]))
-                    confidences.append(conf)
-                # slice confidences to match length
-                confidences = [round(float(np.max(p)), 2) for p in probs_matrix]
-            else:
+                try:
+                    probs_matrix = self.pipeline.predict_proba(texts)
+                    for p in probs_matrix:
+                        conf = round(float(np.max(p)), 2)
+                        idx = int(np.argmax(p))
+                        raw_predictions.append(str(self.label_encoder.inverse_transform([idx])[0]))
+                        confidences.append(conf)
+                except Exception:
+                    raw_predictions = []
+
+            if not raw_predictions:
                 preds_encoded = self.pipeline.predict(texts)
                 raw_predictions = [str(c) for c in self.label_encoder.inverse_transform(preds_encoded)]
+                if hasattr(self.pipeline, "decision_function"):
+                    try:
+                        scores_mat = self.pipeline.decision_function(texts)
+                        confidences = []
+                        for scores in scores_mat:
+                            scaled = (scores - np.max(scores)) / 0.5
+                            probs = np.exp(scaled) / np.sum(np.exp(scaled))
+                            confidences.append(round(float(np.max(probs)), 2))
+                    except Exception:
+                        confidences = [0.85] * len(texts)
 
             results = []
             for text, raw_pred, conf in zip(texts, raw_predictions, confidences):

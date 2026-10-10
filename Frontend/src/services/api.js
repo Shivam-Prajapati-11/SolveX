@@ -303,6 +303,7 @@ export const complaintService = {
     if (filters.category) params.set('category', filters.category)
     if (filters.priority) params.set('priority', filters.priority)
     if (filters.department) params.set('department', filters.department)
+    if (filters.source && filters.source !== 'All') params.set('source', filters.source)
     if (filters.search) params.set('search', filters.search)
     if (filters.sort) params.set('sort', filters.sort)
     if (filters.page) params.set('page', filters.page)
@@ -832,6 +833,22 @@ export const settingsService = {
   downloadBackupUrl: () => {
     const baseURL = apiClient.defaults.baseURL || 'http://localhost:5000/api'
     return `${baseURL}/settings/backup/download`
+  },
+}
+
+// ─── Integration Services (SmartShop Sync & Ingest) ────────
+export const integrationService = {
+  syncSmartShop: async () => {
+    const { data } = await apiClient.post('/integrations/smartshop/sync')
+    return data
+  },
+  getSmartShopStatus: async () => {
+    const { data } = await apiClient.get('/integrations/smartshop/status')
+    return data
+  },
+  ingestSmartShopComplaint: async (payload) => {
+    const { data } = await apiClient.post('/integrations/smartshop/ingest', payload)
+    return data
   },
 }
 

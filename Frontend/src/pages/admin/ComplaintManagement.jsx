@@ -4,11 +4,12 @@ import { useNavigate } from 'react-router-dom';
 import { 
   Search, Filter, Download, FileText, ChevronDown, ChevronUp, 
   Eye, UserPlus, Edit3, Trash2, CheckSquare, Square, X, AlertCircle, 
-  Building2, Layers, AlertTriangle, CheckCircle2, Sparkles, HelpCircle, ArrowRight
+  Building2, Layers, AlertTriangle, CheckCircle2, Sparkles, HelpCircle, ArrowRight,
+  ShoppingBag, Globe, RefreshCw
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 
-import { complaintService, userService } from '../../services/api';
+import { complaintService, userService, integrationService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
 const DEPT_MAP = {
@@ -63,6 +64,8 @@ const ComplaintManagement = () => {
   const [selectedDepartment, setSelectedDepartment] = useState(defaultDept);
   const [statusFilter, setStatusFilter] = useState('All');
   const [priorityFilter, setPriorityFilter] = useState('All');
+  const [sourceFilter, setSourceFilter] = useState('All');
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // Modals state
   const [assignModal, setAssignModal] = useState({ open: false, complaintId: null, selectedAgent: '' });
@@ -88,7 +91,7 @@ const ComplaintManagement = () => {
   useEffect(() => {
     loadComplaints();
     loadAgents();
-  }, [selectedDepartment, isDepartmentScoped]);
+  }, [selectedDepartment, isDepartmentScoped, sourceFilter]);
 
   const loadComplaints = async () => {
     setLoading(true);
@@ -98,6 +101,9 @@ const ComplaintManagement = () => {
       if (activeDept && activeDept !== 'All' && activeDept !== 'Needs Manual Review') {
         filters.department = activeDept;
       }
+      if (sourceFilter && sourceFilter !== 'All') {
+        filters.source = sourceFilter;
+      }
       const data = await complaintService.getAll(filters);
       setComplaints(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -105,6 +111,46 @@ const ComplaintManagement = () => {
       setComplaints([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSyncSmartShop = async () => {
+    setIsSyncing(true);
+    try {
+      const res = await integrationService.syncSmartShop();
+      if (res.success) {
+        Swal.fire({
+          title: 'SmartShop Synced Successfully!',
+          html: `
+            <div style="text-align: left; font-size: 13px; color: #334155; line-height: 1.6;">
+              <p><strong>Status:</strong> <span style="color: #16a34a; font-weight: 600;">Active API Link</span></p>
+              <p><strong>New Complaints Imported:</strong> <strong>${res.synced_count}</strong></p>
+              <p class="text-xs text-gray-500 mt-2">${res.message}</p>
+            </div>
+          `,
+          icon: 'success'
+        });
+        loadComplaints();
+      } else {
+        Swal.fire({
+          title: 'SmartShop Sync Notice',
+          text: res.message || 'SmartShop backend did not return new complaints.',
+          icon: 'info'
+        });
+      }
+    } catch (err) {
+      Swal.fire({
+        title: 'SmartShop Connection Notice',
+        html: `
+          <div style="text-align: left; font-size: 13px; color: #334155;">
+            <p>Could not reach SmartShop backend on <code>http://localhost:5001</code>.</p>
+            <p class="mt-2 text-xs text-gray-500">Ensure the SmartShop backend server is running so complaints can be polled automatically.</p>
+          </div>
+        `,
+        icon: 'warning'
+      });
+    } finally {
+      setIsSyncing(false);
     }
   };
 
@@ -319,10 +365,16 @@ const ComplaintManagement = () => {
     const matchesSearch = (c.title || '').toLowerCase().includes(search.toLowerCase()) ||
                           (c.id || '').toLowerCase().includes(search.toLowerCase()) ||
                           (c.user || '').toLowerCase().includes(search.toLowerCase()) ||
+                          (c.userName || '').toLowerCase().includes(search.toLowerCase()) ||
+                          (c.customerName || '').toLowerCase().includes(search.toLowerCase()) ||
+                          (c.customerEmail || '').toLowerCase().includes(search.toLowerCase()) ||
                           (c.productName || '').toLowerCase().includes(search.toLowerCase()) ||
+                          (c.orderId || '').toLowerCase().includes(search.toLowerCase()) ||
+                          (c.source || '').toLowerCase().includes(search.toLowerCase()) ||
                           (c.category || '').toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === 'All' || (c.status || '').toLowerCase() === statusFilter.toLowerCase();
     const matchesPriority = priorityFilter === 'All' || (c.priority || '').toLowerCase() === priorityFilter.toLowerCase();
+    const matchesSource = sourceFilter === 'All' || (c.source || 'Solvex Web').toLowerCase() === sourceFilter.toLowerCase();
 
     let matchesDept = true;
     if (isDepartmentScoped) {
@@ -333,7 +385,7 @@ const ComplaintManagement = () => {
       matchesDept = isDepartmentMatch(c.department, selectedDepartment);
     }
 
-    return matchesSearch && matchesStatus && matchesPriority && matchesDept;
+    return matchesSearch && matchesStatus && matchesPriority && matchesDept && matchesSource;
   });
 
   const manualReviewCount = complaints.filter(c => c.status === 'Needs Manual Review' || c.status === 'Manual Review Required' || c.department === null || c.category === 'Needs Review' || c.category === 'Irrelevant or Unclear').length;
@@ -381,6 +433,15 @@ const ComplaintManagement = () => {
             </div>
           )}
 
+          <button 
+            className="btn btn-secondary flex items-center gap-1.5 text-xs py-1.5 px-3 bg-purple-600/15 text-purple-400 hover:bg-purple-600/25 border border-purple-500/30 transition-all" 
+            onClick={handleSyncSmartShop}
+            disabled={isSyncing}
+            title="Poll and import customer complaints from SmartShop product store"
+          >
+            <RefreshCw size={13} className={isSyncing ? "animate-spin" : ""} />
+            <span>{isSyncing ? "Syncing..." : "Sync SmartShop"}</span>
+          </button>
           <button className="btn btn-secondary flex items-center gap-1.5 text-xs py-1.5 px-3" onClick={() => complaintService.exportCSV(filteredComplaints)}>
             <FileText size={15} /> Export CSV
           </button>
@@ -478,6 +539,15 @@ const ComplaintManagement = () => {
             <option value="Medium">Medium Priority</option>
             <option value="Low">Low Priority</option>
           </select>
+          <select 
+            value={sourceFilter} 
+            onChange={(e) => setSourceFilter(e.target.value)}
+            className="form-input bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-primary)] py-1.5 px-2.5 rounded-lg text-xs font-medium"
+          >
+            <option value="All">🌐 All Sources</option>
+            <option value="SmartShop">🛍️ SmartShop</option>
+            <option value="Solvex Web">🌐 Solvex Web</option>
+          </select>
         </div>
       </div>
 
@@ -496,8 +566,9 @@ const ComplaintManagement = () => {
                   />
                 </th>
                 <th className="p-3">ID</th>
+                <th className="p-3">Source</th>
                 <th className="p-3">Review Text</th>
-                <th className="p-3">Product</th>
+                <th className="p-3">Product / Order</th>
                 <th className="p-3">Category</th>
                 <th className="p-3">Conf.</th>
                 <th className="p-3">Department</th>
@@ -509,13 +580,13 @@ const ComplaintManagement = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="10" className="text-center py-12 text-[var(--text-muted)] text-sm">
+                  <td colSpan="11" className="text-center py-12 text-[var(--text-muted)] text-sm">
                     Loading complaints...
                   </td>
                 </tr>
               ) : filteredComplaints.length === 0 ? (
                 <tr>
-                  <td colSpan="10" className="text-center py-12 text-[var(--text-muted)] text-sm">
+                  <td colSpan="11" className="text-center py-12 text-[var(--text-muted)] text-sm">
                     No complaints found matching the criteria.
                   </td>
                 </tr>
@@ -536,11 +607,34 @@ const ComplaintManagement = () => {
                       <td className="p-3 font-mono font-semibold text-blue-500">
                         {complaint.id}
                       </td>
-                      <td className="p-3 font-medium text-[var(--text-primary)] max-w-xs truncate" title={complaint.description || complaint.title}>
-                        {complaint.description || complaint.title}
+                      <td className="p-3 whitespace-nowrap">
+                        {complaint.source === 'SmartShop' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-400 text-[10px] font-bold border border-purple-500/30">
+                            <ShoppingBag size={11} />
+                            SmartShop
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 text-[10px] font-medium border border-blue-500/20">
+                            <Globe size={11} />
+                            Solvex Web
+                          </span>
+                        )}
                       </td>
-                      <td className="p-3 text-[var(--text-secondary)] max-w-[120px] truncate" title={complaint.productName || 'Tech Product'}>
-                        {complaint.productName || 'Tech Product'}
+                      <td className="p-3 font-medium text-[var(--text-primary)] max-w-xs">
+                        <div className="truncate font-medium" title={complaint.description || complaint.title}>
+                          {complaint.description || complaint.title}
+                        </div>
+                        {(complaint.customerName || complaint.customerEmail) && (
+                          <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
+                            From: {complaint.customerName || 'Customer'} {complaint.customerEmail ? `• ${complaint.customerEmail}` : ''}
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-3 text-[var(--text-secondary)] max-w-[140px]" title={complaint.productName || 'Product'}>
+                        <div className="truncate font-semibold text-[var(--text-primary)]">{complaint.productName || 'Product'}</div>
+                        {complaint.orderId && complaint.orderId !== 'N/A' && (
+                          <div className="text-[10px] text-[var(--text-muted)] font-mono truncate">Order #{complaint.orderId}</div>
+                        )}
                       </td>
                       <td className="p-3 text-[var(--text-secondary)] font-medium">
                         {complaint.category}
@@ -804,40 +898,74 @@ const ComplaintManagement = () => {
               className="glass p-6 rounded-2xl w-[500px] border border-[var(--glass-border)]"
             >
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-base font-bold text-[var(--text-primary)]">Complaint Details</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-bold text-[var(--text-primary)]">Complaint Details</h3>
+                  {viewModal.complaint.source === 'SmartShop' ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-400 text-[10px] font-bold border border-purple-500/30">
+                      <ShoppingBag size={11} /> SmartShop
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 text-[10px] font-medium border border-blue-500/20">
+                      <Globe size={11} /> Solvex Web
+                    </span>
+                  )}
+                </div>
                 <button onClick={() => setViewModal({ open: false, complaint: null })}>
-                  <X size={18} className="text-[var(--text-muted)]" />
+                  <X size={18} className="text-[var(--text-muted)] hover:text-white" />
                 </button>
               </div>
               <div className="space-y-3 text-xs">
-                <div>
-                  <span className="font-semibold text-[var(--text-secondary)]">ID:</span>
-                  <span className="ml-2 font-mono text-blue-500">{viewModal.complaint.id}</span>
+                <div className="flex justify-between items-center p-2 rounded-lg bg-[var(--bg-secondary)]/50">
+                  <div>
+                    <span className="text-[var(--text-muted)] block text-[10px]">TICKET ID</span>
+                    <span className="font-mono font-bold text-blue-500">{viewModal.complaint.id}</span>
+                  </div>
+                  {viewModal.complaint.orderId && viewModal.complaint.orderId !== 'N/A' && (
+                    <div>
+                      <span className="text-[var(--text-muted)] block text-[10px]">ORDER ID</span>
+                      <span className="font-mono font-semibold text-[var(--text-primary)]">#{viewModal.complaint.orderId}</span>
+                    </div>
+                  )}
+                  <div>
+                    <span className="text-[var(--text-muted)] block text-[10px]">PRODUCT</span>
+                    <span className="font-semibold text-[var(--text-primary)]">{viewModal.complaint.productName || 'General Product'}</span>
+                  </div>
                 </div>
+
+                {(viewModal.complaint.customerName || viewModal.complaint.customerEmail) && (
+                  <div className="p-2.5 rounded-lg bg-[var(--bg-secondary)]/40 border border-[var(--border-color)]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">Customer Information</span>
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="font-semibold text-[var(--text-primary)]">{viewModal.complaint.customerName || 'Customer'}</span>
+                      <span className="text-[var(--text-muted)] font-mono">{viewModal.complaint.customerEmail || 'No email provided'}</span>
+                    </div>
+                  </div>
+                )}
+
                 <div>
-                  <span className="font-semibold text-[var(--text-secondary)]">Review / Description:</span>
+                  <span className="font-semibold text-[var(--text-secondary)]">Review / Complaint Description:</span>
                   <p className="mt-1 p-3 bg-[var(--bg-secondary)] rounded-lg text-[var(--text-primary)] leading-relaxed">
                     {viewModal.complaint.description || viewModal.complaint.title}
                   </p>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-[var(--bg-secondary)]/30 border border-[var(--border-color)]">
                   <div>
-                    <span className="font-semibold text-[var(--text-secondary)]">Category:</span>
-                    <p className="text-[var(--text-primary)]">{viewModal.complaint.category}</p>
+                    <span className="text-[10px] font-bold uppercase text-[var(--text-muted)] block">ML Category:</span>
+                    <p className="text-[var(--text-primary)] font-semibold mt-0.5">{viewModal.complaint.category}</p>
                   </div>
                   <div>
-                    <span className="font-semibold text-[var(--text-secondary)]">Confidence:</span>
-                    <p className="text-[var(--text-primary)]">
+                    <span className="text-[10px] font-bold uppercase text-[var(--text-muted)] block">Confidence Score:</span>
+                    <p className="text-[var(--text-primary)] font-semibold mt-0.5">
                       {viewModal.complaint.confidence ? `${Math.round(viewModal.complaint.confidence * 100)}%` : 'N/A'}
                     </p>
                   </div>
                   <div>
-                    <span className="font-semibold text-[var(--text-secondary)]">Department:</span>
-                    <p className="text-[var(--text-primary)]">{viewModal.complaint.department || 'NONE (Manual Review)'}</p>
+                    <span className="text-[10px] font-bold uppercase text-[var(--text-muted)] block">Routed Department:</span>
+                    <p className="text-[var(--text-primary)] font-semibold mt-0.5">{viewModal.complaint.department || 'NONE (Manual Review)'}</p>
                   </div>
                   <div>
-                    <span className="font-semibold text-[var(--text-secondary)]">Status:</span>
-                    <p className="text-[var(--text-primary)]">{viewModal.complaint.status}</p>
+                    <span className="text-[10px] font-bold uppercase text-[var(--text-muted)] block">Status:</span>
+                    <p className="text-[var(--text-primary)] font-semibold mt-0.5">{viewModal.complaint.status}</p>
                   </div>
                 </div>
               </div>
