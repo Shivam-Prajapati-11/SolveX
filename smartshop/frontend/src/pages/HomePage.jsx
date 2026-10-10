@@ -20,8 +20,10 @@ const HomePage = () => {
           productService.getProducts({ sort: 'rating', limit: 8 }),
           categoryService.getCategories(),
         ]);
-        setFeaturedProducts(productsRes.data.data.products || []);
-        setCategories(categoriesRes.data.data || []);
+        const productsList = productsRes?.data?.data?.products || productsRes?.data?.products || (Array.isArray(productsRes?.data) ? productsRes.data : []);
+        const categoriesList = categoriesRes?.data?.data || (Array.isArray(categoriesRes?.data) ? categoriesRes.data : []);
+        setFeaturedProducts(productsList);
+        setCategories(categoriesList);
       } catch (err) {
         console.error('Failed to load homepage data:', err);
       } finally {

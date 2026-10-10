@@ -1,42 +1,36 @@
-from pydantic import BaseModel, Field, field_validator
-from typing import Optional, List
+from typing import Optional, List, Any
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 class PredictionRequest(BaseModel):
-    text: str = Field(..., description="Review or complaint text to classify")
+    text: Optional[str] = None
+    review: Optional[str] = None
+    review_text: Optional[str] = None
+    review_id: Optional[Any] = None
+    product_id: Optional[Any] = None
+    rating: Optional[Any] = None
 
-    @field_validator("text")
+    @model_validator(mode="before")
     @classmethod
-    def validate_text(cls, v: str) -> str:
-        if not isinstance(v, str):
-            raise ValueError("Input text must be a string")
-        v_stripped = v.strip()
-        if not v_stripped:
-            raise ValueError("Complaint text cannot be empty or whitespace only")
-        if len(v) > 5000:
-            raise ValueError("Complaint text exceeds maximum allowed length of 5000 characters")
-        return v
+    def resolve_text_field(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            # Prioritize text, then review, then review_text
+            resolved = data.get("text") or data.get("review") or data.get("review_text")
+            if resolved:
+                data["text"] = str(resolved).strip()
+            elif "text" not in data or data["text"] is None:
+                data["text"] = ""
+        return data
 
 class BatchPredictionRequest(BaseModel):
     texts: List[str] = Field(..., description="List of review or complaint texts to classify")
 
-    @field_validator("texts")
-    @classmethod
-    def validate_texts(cls, v: List[str]) -> List[str]:
-        if not isinstance(v, list) or len(v) == 0:
+    @model_validator(mode="after")
+    def validate_texts(self) -> "BatchPredictionRequest":
+        if not self.texts:
             raise ValueError("texts must be a non-empty list of strings")
-        if len(v) > 100:
+        if len(self.texts) > 100:
             raise ValueError("Batch size exceeds maximum limit of 100 texts per request")
-        validated = []
-        for i, text in enumerate(v):
-            if not isinstance(text, str):
-                raise ValueError(f"Item at index {i} must be a string")
-            text_stripped = text.strip()
-            if not text_stripped:
-                raise ValueError(f"Item at index {i} cannot be empty or whitespace only")
-            if len(text) > 5000:
-                raise ValueError(f"Item at index {i} exceeds maximum allowed length of 5000 characters")
-            validated.append(text)
-        return validated
+        return self
 
 class PredictionResponse(BaseModel):
     id: Optional[str] = None
@@ -46,6 +40,7 @@ class PredictionResponse(BaseModel):
     department: Optional[str] = None
     status: Optional[str] = "Pending"
     needsReview: bool = False
+    severity_score: Optional[float] = None
 
 class BatchPredictionResponse(BaseModel):
     predictions: List[PredictionResponse]
@@ -135,3 +130,30 @@ class ComplaintUpdateSchema(BaseModel):
     category: Optional[str] = None
     department: Optional[str] = None
     status: Optional[str] = None
+
+class SmartShopIngestSchema(BaseModel):
+    type: Optional[str] = "complaint"  # 'complaint' or 'review'
+    order_id: Optional[Any] = None
+    product_id: Optional[Any] = None
+    product_name: Optional[str] = "Product"
+    customer_name: Optional[str] = "SmartShop Customer"
+    customer_email: Optional[str] = None
+    title: Optional[str] = None
+    description: Optional[str] = None
+    text: Optional[str] = None
+    review_text: Optional[str] = None
+    issue_type: Optional[str] = None
+    rating: Optional[Any] = None
+    ticket_id: Optional[str] = None
+
+class SmartShopIngestResponse(BaseModel):
+    success: bool = True
+    complaint_id: str
+    ticket_id: str
+    category: str
+    confidence: float
+    priority: str
+    department: Optional[str] = None
+    status: str
+    source: str = "SmartShop"
+    message: str = "Complaint ingested and categorized successfully"

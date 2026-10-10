@@ -190,7 +190,7 @@ export default function Dashboard() {
         </div>
         <Link to="/submit-complaint" className="btn btn-primary gap-2">
           <Plus size={15} />
-          New Complaint
+          New Problem
         </Link>
       </motion.div>
 
@@ -305,8 +305,8 @@ export default function Dashboard() {
           <div className="py-12 text-center">
             <FileText size={28} className="mx-auto mb-3" style={{ color:'var(--text-4)' }} />
             <p className="text-sm font-medium mb-1" style={{ color:'var(--text-2)' }}>No complaints yet</p>
-            <p className="text-xs mb-4" style={{ color:'var(--text-3)' }}>Submit your first complaint to get started</p>
-            <Link to="/submit-complaint" className="btn btn-primary text-xs">Submit Complaint</Link>
+            <p className="text-xs mb-4" style={{ color:'var(--text-3)' }}>Submit your first problem to get started</p>
+            <Link to="/submit-complaint" className="btn btn-primary text-xs">Submit Problem</Link>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -379,7 +379,7 @@ export default function Dashboard() {
         <h3 className="text-sm font-semibold mb-3" style={{ color:'var(--text-1)' }}>Quick Actions</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label:'Submit Complaint', icon:Plus,         to:'/submit-complaint',   color:'#4F46E5', bg:'#EEF2FF' },
+            { label:'Submit Problem',   icon:Plus,         to:'/submit-complaint',   color:'#4F46E5', bg:'#EEF2FF' },
             { label:'View History',     icon:FileText,      to:'/complaint-history',  color:'#10B981', bg:'#D1FAE5' },
             { label:'Notifications',    icon:Activity,      to:'/notifications',      color:'#F59E0B', bg:'#FEF3C7' },
             { label:'My Profile',       icon:TrendingUp,    to:'/profile',            color:'#8B5CF6', bg:'#EDE9FE' },

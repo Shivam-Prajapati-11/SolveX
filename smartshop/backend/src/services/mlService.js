@@ -25,6 +25,7 @@ const classifyReview = async (reviewData) => {
       review_id: reviewData.review_id,
       product_id: reviewData.product_id,
       rating: reviewData.rating,
+      text: reviewData.review_text,
       review_text: reviewData.review_text,
     }, {
       timeout: 10000, // 10 second timeout

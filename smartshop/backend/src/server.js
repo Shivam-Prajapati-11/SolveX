@@ -15,9 +15,11 @@ const orderRoutes = require('./routes/orderRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const mlRoutes = require('./routes/mlRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const complaintRoutes = require('./routes/complaintRoutes');
+const { exportRecentForSGP } = require('./controllers/complaintController');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 // ============================================================
 // Middleware
@@ -73,6 +75,8 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api', reviewRoutes); // /api/products/:id/reviews
+app.use('/api/complaints', complaintRoutes);
+app.get('/api/external/reviews-and-complaints', exportRecentForSGP);
 app.use('/api/ml', mlRoutes);
 app.use('/api/admin', adminRoutes);
 

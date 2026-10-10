@@ -21,10 +21,11 @@ export const CartProvider = ({ children }) => {
     try {
       setLoading(true);
       const { data } = await cartService.getCart();
-      const items = data.data.items || [];
+      const payload = data?.data || data || {};
+      const items = payload.items || (Array.isArray(payload) ? payload : []);
       setCartItems(items);
-      setCartTotal(data.data.total || 0);
-      setCartCount(items.reduce((sum, item) => sum + item.quantity, 0));
+      setCartTotal(payload.total || payload.subtotal || 0);
+      setCartCount(items.reduce((sum, item) => sum + (item.quantity || 1), 0));
     } catch (err) {
       console.error('Failed to fetch cart:', err);
     } finally {

@@ -33,7 +33,7 @@ const Register = () => {
   const onSubmit = async (data) => {
     setIsLoading(true);
     try {
-      const authData = await registerUser(data.name.trim(), data.email, data.password, 'QA Team');
+      const authData = await registerUser(data.name.trim(), data.email, data.password);
       await Swal.fire({
         icon: 'success',
         title: 'Registration Successful',

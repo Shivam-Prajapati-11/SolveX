@@ -1,0 +1,1109 @@
+{
+  "users": [
+    {
+      "id": "admin-user-001",
+      "name": "Admin User",
+      "email": "admin@example.com",
+      "phone": "9876543210",
+      "password_hash": "$2a$10$r2CfQ.EtqbTiA2hpIsINkeQq5/lY2/.kUk.64MGVh90ixhxpm8cXe",
+      "role": "ADMIN",
+      "created_at": "2026-10-06T16:50:15.339Z",
+      "address": "dbcfcbjeebf"
+    },
+    {
+      "id": "cust-vijay-001",
+      "name": "Vijay Prajapati",
+      "email": "vijaynprajapati10@gmail.com",
+      "phone": "09313729240",
+      "address": "102 Green Park, Sector 4, Gandhinagar, Gujarat",
+      "password_hash": "$2a$12$gMmCiGA9dWsQbsg4mCIQZ.8OlxwoO0Wj9TZos2WaoSe6vyRqytK3u",
+      "role": "CUSTOMER",
+      "created_at": "2026-09-21T18:02:20.543Z"
+    },
+    {
+      "id": "cust-rahul-002",
+      "name": "Rahul Sharma",
+      "email": "rahul.sharma@gmail.com",
+      "phone": "9825123456",
+      "address": "404 Galaxy Heights, Bodakdev, Ahmedabad, Gujarat",
+      "password_hash": "$2a$10$.FjaQRyRUxfpDOh1At2v2.2QdzcciIMLEeulY56sqY.a0Hu1WA4z.",
+      "role": "CUSTOMER",
+      "created_at": "2026-09-24T18:02:20.545Z"
+    },
+    {
+      "id": "cust-priya-003",
+      "name": "Priya Patel",
+      "email": "priya.patel@gmail.com",
+      "phone": "9879543210",
+      "address": "12 Palm Residency, Vesu, Surat, Gujarat",
+      "password_hash": "$2a$10$.FjaQRyRUxfpDOh1At2v2.2QdzcciIMLEeulY56sqY.a0Hu1WA4z.",
+      "role": "CUSTOMER",
+      "created_at": "2026-09-26T18:02:20.545Z"
+    },
+    {
+      "id": "cust-amit-004",
+      "name": "Amit Verma",
+      "email": "amit.verma@outlook.com",
+      "phone": "9426011223",
+      "address": "88 Sun Enclave, Alkapuri, Vadodara, Gujarat",
+      "password_hash": "$2a$10$.FjaQRyRUxfpDOh1At2v2.2QdzcciIMLEeulY56sqY.a0Hu1WA4z.",
+      "role": "CUSTOMER",
+      "created_at": "2026-09-28T18:02:20.545Z"
+    },
+    {
+      "id": "cust-neha-005",
+      "name": "Neha Joshi",
+      "email": "neha.joshi@gmail.com",
+      "phone": "9909988776",
+      "address": "23 Silver Park, Kalawad Road, Rajkot, Gujarat",
+      "password_hash": "$2a$10$.FjaQRyRUxfpDOh1At2v2.2QdzcciIMLEeulY56sqY.a0Hu1WA4z.",
+      "role": "CUSTOMER",
+      "created_at": "2026-09-30T18:02:20.545Z"
+    },
+    {
+      "id": "cust-rajesh-006",
+      "name": "Rajesh Mehta",
+      "email": "rajesh.mehta@gmail.com",
+      "phone": "9824054321",
+      "address": "601 Lotus Towers, Kudasan, Gandhinagar, Gujarat",
+      "password_hash": "$2a$10$.FjaQRyRUxfpDOh1At2v2.2QdzcciIMLEeulY56sqY.a0Hu1WA4z.",
+      "role": "CUSTOMER",
+      "created_at": "2026-10-02T18:02:20.545Z"
+    },
+    {
+      "id": "cust-sneha-007",
+      "name": "Sneha Desai",
+      "email": "sneha.desai@yahoo.com",
+      "phone": "9724567890",
+      "address": "15 Orchid Villa, Anand, Gujarat",
+      "password_hash": "$2a$10$.FjaQRyRUxfpDOh1At2v2.2QdzcciIMLEeulY56sqY.a0Hu1WA4z.",
+      "role": "CUSTOMER",
+      "created_at": "2026-10-03T18:02:20.545Z"
+    },
+    {
+      "name": "Test User",
+      "email": "test@example.com",
+      "phone": null,
+      "password_hash": "$2a$12$b6xstzgj7bmkIm3cSYB14eVncwIPUsbyekXJ9WFss3JDQT3eZvfYO",
+      "role": "CUSTOMER",
+      "id": "180ca761-1ab9-4c34-b373-b3e5a086ee85",
+      "created_at": "2026-10-07T12:55:05.348Z"
+    },
+    {
+      "name": "Prince Patel",
+      "email": "prince@test.com",
+      "phone": "9876543210",
+      "password_hash": "$2a$12$kzVQv.Xj4b.kSh/DB2ybfO8HlD4Gsl5.DRr3oB9nJtT2lj6zNbyUy",
+      "role": "CUSTOMER",
+      "id": "2302325d-acf9-449e-97ce-a6f72c3b4934",
+      "created_at": "2026-10-07T13:00:38.761Z"
+    },
+    {
+      "name": "customer",
+      "email": "customer@example.com",
+      "phone": "1234567890",
+      "password_hash": "$2a$12$4BTZJjDnlK.Y2PERe4MJheFNhPw.uZmg7X3ZWEBTT.xJgnuAkuQSC",
+      "role": "CUSTOMER",
+      "id": "ca7a787f-626f-44e5-8ba3-e90e584122ac",
+      "created_at": "2026-10-07T13:06:58.380Z"
+    },
+    {
+      "name": "PRINCE PATEL",
+      "email": "24ce092@charusat.edu.in",
+      "phone": "1234567890",
+      "password_hash": "$2a$12$9n8ShYiFPPTHWCIkH5HxVOUej1GjQNi38MxkdH.N28pbwetSyzr6i",
+      "role": "CUSTOMER",
+      "id": "0e824da5-aed2-41a7-8539-19ff68fb5e68",
+      "created_at": "2026-10-07T16:29:38.845Z",
+      "address": "eifheubf ebduebd "
+    },
+    {
+      "name": "any",
+      "email": "pro@demo.com",
+      "phone": "1234567890",
+      "password_hash": "$2a$12$J6hhxKZJGC1hijrhzKSo4.Sbm7MoODE3f2bNAKwF2RTM1DnSCLLVe",
+      "role": "CUSTOMER",
+      "id": "dfc7acea-f33b-40fe-a52e-e5175c31e5fa",
+      "created_at": "2026-10-07T18:05:23.429Z",
+      "address": "efbeuh efdbgbd egbbd\n"
+    }
+  ],
+  "categories": [
+    {
+      "id": 5,
+      "name": "Accessories",
+      "description": "Phone cases, chargers, cables, stands, and other mobile accessories",
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpower-wireless-charger/thumbnail.webp",
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 7,
+      "name": "Computer Accessories",
+      "description": "Keyboards, mice, webcams, USB hubs, SSDs, and laptop cooling pads",
+      "image_url": "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/thumbnail.webp",
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 3,
+      "name": "Headphones",
+      "description": "Wired and wireless headphones, earbuds, and noise-cancelling audio gear",
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/thumbnail.webp",
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 2,
+      "name": "Laptops",
+      "description": "Laptops for work, gaming, and everyday use from Lenovo, HP, Dell, ASUS, and Acer",
+      "image_url": "https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/thumbnail.webp",
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 1,
+      "name": "Mobiles",
+      "description": "Smartphones and mobile phones from top brands like Samsung, Vivo, Realme, and more",
+      "image_url": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s8/thumbnail.webp",
+      "created_at": "2026-10-06T16:50:15.149Z"
+    },
+    {
+      "id": 6,
+      "name": "Power Banks",
+      "description": "Portable power banks for charging on the go with fast charging support",
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-magsafe-battery-pack/thumbnail.webp",
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 4,
+      "name": "Smart Watches",
+      "description": "Fitness trackers and smart watches with health monitoring features",
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-watch-series-4-gold/thumbnail.webp",
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 8,
+      "name": "Tablets",
+      "description": "Tablets for entertainment, productivity, and creative work",
+      "image_url": "https://cdn.dummyjson.com/product-images/tablets/ipad-mini-2021-starlight/thumbnail.webp",
+      "created_at": "2026-10-06T16:50:15.150Z"
+    }
+  ],
+  "products": [
+    {
+      "id": 6,
+      "category_id": 1,
+      "name": "iPhone 15",
+      "description": "Apple iPhone 15 with A16 Bionic chip and Dynamic Island. Features a 6.1-inch Super Retina XDR display, 48MP advanced dual-camera system, USB-C connectivity, and Ceramic Shield front.",
+      "price": 79900,
+      "discount_price": 69999,
+      "stock": 20,
+      "image_url": "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp",
+      "rating": 4.7,
+      "review_count": 892,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 14,
+      "category_id": 4,
+      "name": "Apple Watch Series 9",
+      "description": "Apple Watch Series 9 GPS 41mm with S9 SiP chip, double tap gesture, always-on Retina display, and advanced ECG and health sensors.",
+      "price": 41900,
+      "discount_price": 37900,
+      "stock": 12,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-watch-series-4-gold/thumbnail.webp",
+      "rating": 4.7,
+      "review_count": 456,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 21,
+      "category_id": 7,
+      "name": "Samsung 870 EVO 500GB SSD",
+      "description": "Samsung 870 EVO 500GB 2.5-inch SATA III internal SSD with sequential read speeds up to 560 MB/s and V-NAND technology.",
+      "price": 4499,
+      "discount_price": 3499,
+      "stock": 34,
+      "image_url": "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/1.webp",
+      "rating": 4.7,
+      "review_count": 789,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 4,
+      "category_id": 1,
+      "name": "Redmi Note 13 Pro 5G",
+      "description": "Redmi Note 13 Pro 5G with a brilliant 6.67-inch AMOLED display at 120Hz. Qualcomm Snapdragon 7s Gen 2 chipset, 8GB RAM, 256GB storage, 200MP OIS main camera, and 5100mAh battery.",
+      "price": 24999,
+      "discount_price": 21499,
+      "stock": 60,
+      "image_url": "https://cdn.dummyjson.com/product-images/smartphones/realme-c35/thumbnail.webp",
+      "rating": 4.5,
+      "review_count": 456,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 19,
+      "category_id": 6,
+      "name": "Anker PowerCore 20000mAh",
+      "description": "Anker PowerCore 20000mAh portable charger with PowerIQ and MultiProtect safety system for ultra-fast and reliable mobile charging.",
+      "price": 3499,
+      "discount_price": 2799,
+      "stock": 29,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-magsafe-battery-pack/2.webp",
+      "rating": 4.5,
+      "review_count": 2,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 20,
+      "category_id": 7,
+      "name": "Logitech C920 HD Pro Webcam",
+      "description": "Logitech C920 HD Pro webcam with Full HD 1080p video at 30fps and dual stereo microphones with automatic noise reduction.",
+      "price": 8999,
+      "discount_price": 6999,
+      "stock": 19,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/tv-studio-camera-pedestal/thumbnail.webp",
+      "rating": 4.5,
+      "review_count": 345,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 1,
+      "category_id": 1,
+      "name": "Vivo T3x 5G",
+      "description": "Vivo T3x 5G powered by Snapdragon 6 Gen 1 processor with 6GB RAM and 128GB storage. Features a 6.72-inch FHD+ display with 120Hz refresh rate, 50MP dual camera setup, and a massive 6000mAh battery with 44W fast charging.",
+      "price": 12999,
+      "discount_price": 10999,
+      "stock": 50,
+      "image_url": "https://cdn.dummyjson.com/product-images/smartphones/vivo-s1/thumbnail.webp",
+      "rating": 4.5,
+      "review_count": 2,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 3,
+      "category_id": 1,
+      "name": "OnePlus Nord CE 4 Lite 5G",
+      "description": "OnePlus Nord CE 4 Lite 5G featuring a 6.67-inch AMOLED display with 120Hz refresh rate. Snapdragon 695 processor with 8GB RAM, 128GB storage, 50MP AI camera, and 5500mAh battery with 80W fast charging.",
+      "price": 19999,
+      "discount_price": 16999,
+      "stock": 40,
+      "image_url": "https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/thumbnail.webp",
+      "rating": 4.4,
+      "review_count": 312,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 13,
+      "category_id": 3,
+      "name": "OnePlus Buds 3",
+      "description": "OnePlus Buds 3 flagship earbuds with 49dB adaptive noise cancellation, Hi-Res Audio certification, and 44-hour total playtime.",
+      "price": 5499,
+      "discount_price": 4299,
+      "stock": 34,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods/1.webp",
+      "rating": 4.4,
+      "review_count": 345,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 16,
+      "category_id": 5,
+      "name": "Logitech M240 Wireless Mouse",
+      "description": "Logitech M240 Silent Bluetooth wireless mouse with SilentTouch technology, optical 1000 DPI sensor, and 18-month battery life.",
+      "price": 1495,
+      "discount_price": 1095,
+      "stock": 60,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/selfie-stick-monopod/thumbnail.webp",
+      "rating": 4.4,
+      "review_count": 234,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 2,
+      "category_id": 1,
+      "name": "Samsung Galaxy A35 5G",
+      "description": "Samsung Galaxy A35 5G with a stunning 6.6-inch Super AMOLED display running at 120Hz. Powered by Exynos 1380 chipset with 8GB RAM and 128GB internal storage. Sports a versatile 50MP triple camera system with OIS.",
+      "price": 25999,
+      "discount_price": 21999,
+      "stock": 35,
+      "image_url": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s8/thumbnail.webp",
+      "rating": 4.3,
+      "review_count": 245,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 8,
+      "category_id": 2,
+      "name": "HP Pavilion 15",
+      "description": "HP Pavilion 15 with 13th Gen Intel Core i5-1335U, 16GB DDR4 RAM, and 512GB PCIe NVMe SSD. 15.6-inch Full HD IPS display and B&O audio with dual speakers.",
+      "price": 62990,
+      "discount_price": 52990,
+      "stock": 15,
+      "image_url": "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/thumbnail.webp",
+      "rating": 4.3,
+      "review_count": 167,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 15,
+      "category_id": 4,
+      "name": "Noise ColorFit Pro 5",
+      "description": "Noise ColorFit Pro 5 smartwatch with a 1.85-inch AMOLED display, Bluetooth calling, TruSync, SpO2 tracking, and 7-day battery.",
+      "price": 4999,
+      "discount_price": 2999,
+      "stock": 70,
+      "image_url": "https://cdn.dummyjson.com/product-images/mens-watches/brown-leather-belt-watch/thumbnail.webp",
+      "rating": 4.3,
+      "review_count": 567,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 18,
+      "category_id": 6,
+      "name": "Mi Power Bank 3i 10000mAh",
+      "description": "Xiaomi Mi Power Bank 3i with 10000mAh capacity and 22.5W fast charging. Dual USB-A output and 12-layer circuit protection.",
+      "price": 1299,
+      "discount_price": 899,
+      "stock": 80,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-magsafe-battery-pack/thumbnail.webp",
+      "rating": 4.3,
+      "review_count": 456,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 22,
+      "category_id": 8,
+      "name": "Samsung Galaxy Tab S6 Lite",
+      "description": "Samsung Galaxy Tab S6 Lite with a 10.4-inch TFT display, Exynos 1280, S Pen included, and AKG-tuned dual speakers with Dolby Atmos.",
+      "price": 26999,
+      "discount_price": 21999,
+      "stock": 20,
+      "image_url": "https://cdn.dummyjson.com/product-images/tablets/samsung-galaxy-tab-s8-plus-grey/thumbnail.webp",
+      "rating": 4.3,
+      "review_count": 345,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 9,
+      "category_id": 2,
+      "name": "Dell Inspiron 15",
+      "description": "Dell Inspiron 15 powered by 12th Gen Intel Core i5-1235U with 8GB DDR4 RAM and 512GB SSD. 15.6-inch FHD WVA anti-glare display with ComfortView.",
+      "price": 52490,
+      "discount_price": 44990,
+      "stock": 20,
+      "image_url": "https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/thumbnail.webp",
+      "rating": 4.2,
+      "review_count": 198,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 17,
+      "category_id": 5,
+      "name": "Belkin 15W Wireless Charger Pad",
+      "description": "Belkin BoostCharge 15W wireless charging pad compatible with all Qi-enabled devices. LED indicator, non-slip surface, slim profile.",
+      "price": 2499,
+      "discount_price": 1799,
+      "stock": 45,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpower-wireless-charger/thumbnail.webp",
+      "rating": 4.2,
+      "review_count": 312,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 23,
+      "category_id": 8,
+      "name": "Redmi Pad SE",
+      "description": "Redmi Pad SE featuring an 11-inch FHD+ display with 90Hz refresh rate and Dolby Atmos quad speakers. Snapdragon 680 processor, 8000mAh battery.",
+      "price": 14999,
+      "discount_price": 12499,
+      "stock": 45,
+      "image_url": "https://cdn.dummyjson.com/product-images/tablets/ipad-mini-2021-starlight/thumbnail.webp",
+      "rating": 4.2,
+      "review_count": 189,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 5,
+      "category_id": 1,
+      "name": "Motorola Edge 50 Fusion",
+      "description": "Motorola Edge 50 Fusion featuring a 6.7-inch pOLED display with 144Hz refresh rate. Powered by Snapdragon 7s Gen 2, 8GB RAM, 128GB storage, 50MP OIS camera, and 68W TurboPower charging.",
+      "price": 22999,
+      "discount_price": 19999,
+      "stock": 30,
+      "image_url": "https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/thumbnail.webp",
+      "rating": 4.1,
+      "review_count": 89,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 7,
+      "category_id": 2,
+      "name": "Lenovo IdeaPad Slim 3",
+      "description": "Lenovo IdeaPad Slim 3 powered by AMD Ryzen 5 7520U processor with 8GB DDR5 RAM and 512GB SSD. Features a 15.6-inch Full HD IPS display with narrow bezels and Dolby Audio.",
+      "price": 45990,
+      "discount_price": 38990,
+      "stock": 25,
+      "image_url": "https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/thumbnail.webp",
+      "rating": 4.1,
+      "review_count": 234,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 10,
+      "category_id": 2,
+      "name": "ASUS Vivobook 15",
+      "description": "ASUS Vivobook 15 featuring AMD Ryzen 5 5600H processor with 8GB RAM and 512GB SSD. 15.6-inch Full HD display with NanoEdge bezels.",
+      "price": 42990,
+      "discount_price": 36990,
+      "stock": 30,
+      "image_url": "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/thumbnail.webp",
+      "rating": 4,
+      "review_count": 145,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 12,
+      "category_id": 3,
+      "name": "boAt Rockerz 550",
+      "description": "boAt Rockerz 550 over-ear wireless headphones with 50mm dynamic drivers for immersive audio. Features 20-hour playback and dual connectivity modes.",
+      "price": 1999,
+      "discount_price": 1299,
+      "stock": 100,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/beats-flex-wireless-earphones/1.webp",
+      "rating": 4,
+      "review_count": 1245,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 24,
+      "category_id": 8,
+      "name": "OnePlus Pad Go",
+      "description": "OnePlus Pad Go with an 11.35-inch 2.4K IPS display and Dolby Atmos quad speakers. MediaTek Helio G99 processor and 8000mAh battery.",
+      "price": 19999,
+      "discount_price": 16999,
+      "stock": 25,
+      "image_url": "https://cdn.dummyjson.com/product-images/tablets/samsung-galaxy-tab-s8-plus-grey/1.webp",
+      "rating": 4,
+      "review_count": 156,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    },
+    {
+      "id": 11,
+      "category_id": 3,
+      "name": "Sony WH-1000XM5",
+      "description": "Sony WH-1000XM5 industry-leading noise cancelling wireless headphones with Auto NC Optimizer, 30-hour battery life, and exceptional Hi-Res audio quality.",
+      "price": 29990,
+      "discount_price": 24990,
+      "stock": 13,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/thumbnail.webp",
+      "rating": 2,
+      "review_count": 1,
+      "created_at": "2026-10-06T16:50:15.150Z"
+    }
+  ],
+  "orders": [
+    {
+      "user_id": "dfc7acea-f33b-40fe-a52e-e5175c31e5fa",
+      "total_amount": 3499,
+      "shipping_address": "efbeuh efdbgbd egbbd\n",
+      "phone": "1234567890",
+      "payment_method": "Cash on Delivery",
+      "status": "DELIVERED",
+      "id": 216,
+      "created_at": "2026-10-08T03:38:28.684Z"
+    },
+    {
+      "user_id": "dfc7acea-f33b-40fe-a52e-e5175c31e5fa",
+      "total_amount": 6999,
+      "shipping_address": "efbeuh efdbgbd egbbd\n",
+      "phone": "1234567890",
+      "payment_method": "Cash on Delivery",
+      "status": "DELIVERED",
+      "id": 215,
+      "created_at": "2026-10-07T18:05:45.097Z"
+    },
+    {
+      "user_id": "0e824da5-aed2-41a7-8539-19ff68fb5e68",
+      "total_amount": 2799,
+      "shipping_address": "eifheubf ebduebd ",
+      "phone": "1234567890",
+      "payment_method": "Cash on Delivery",
+      "status": "DELIVERED",
+      "id": 214,
+      "created_at": "2026-10-07T17:58:50.379Z"
+    },
+    {
+      "user_id": "admin-user-001",
+      "total_amount": 75800,
+      "shipping_address": "dbcfcbjeebf",
+      "phone": "9876543210",
+      "payment_method": "Cash on Delivery",
+      "status": "DELIVERED",
+      "id": 213,
+      "created_at": "2026-10-07T17:55:25.329Z"
+    },
+    {
+      "user_id": "0e824da5-aed2-41a7-8539-19ff68fb5e68",
+      "total_amount": 10999,
+      "shipping_address": "102 Green Park, Sector 4, Gandhinagar",
+      "phone": "9313729240",
+      "payment_method": "Cash on Delivery",
+      "status": "DELIVERED",
+      "id": 212,
+      "created_at": "2026-10-07T16:29:56.236Z"
+    },
+    {
+      "user_id": "ca7a787f-626f-44e5-8ba3-e90e584122ac",
+      "total_amount": 10999,
+      "shipping_address": "102 Green Park, Sector 4, Gandhinagar",
+      "phone": "9313729240",
+      "payment_method": "Cash on Delivery",
+      "status": "DELIVERED",
+      "id": 211,
+      "created_at": "2026-10-07T13:07:23.355Z"
+    },
+    {
+      "user_id": "2302325d-acf9-449e-97ce-a6f72c3b4934",
+      "total_amount": 10999,
+      "shipping_address": "102 Green Park, Sector 4, Gandhinagar",
+      "phone": "9313729240",
+      "payment_method": "Cash on Delivery",
+      "status": "DELIVERED",
+      "id": 210,
+      "created_at": "2026-10-07T13:03:06.614Z"
+    },
+    {
+      "user_id": "admin-user-001",
+      "total_amount": 4299,
+      "shipping_address": "Aashirvad Hostel,\nGJ SH 139, Changa, Gujarat 388440\nChanga , nadiad",
+      "phone": "9876543210",
+      "payment_method": "Cash on Delivery",
+      "status": "PLACED",
+      "id": 209,
+      "created_at": "2026-10-06T18:51:50.106Z"
+    },
+    {
+      "user_id": "admin-user-001",
+      "total_amount": 24990,
+      "shipping_address": "Aashirvad Hostel,\nGJ SH 139, Changa, Gujarat 388440\nChanga , nadiad",
+      "phone": "9876543210",
+      "payment_method": "Cash on Delivery",
+      "status": "PLACED",
+      "id": 208,
+      "created_at": "2026-10-06T18:51:26.600Z"
+    },
+    {
+      "id": 207,
+      "user_id": "cust-sneha-007",
+      "total_amount": 3499,
+      "shipping_address": "15 Orchid Villa, Anand",
+      "phone": "9724567890",
+      "payment_method": "Credit Card",
+      "status": "DELIVERED",
+      "created_at": "2026-10-05T18:02:20.545Z"
+    },
+    {
+      "id": 206,
+      "user_id": "cust-vijay-001",
+      "total_amount": 2999,
+      "shipping_address": "102 Green Park, Sector 4, Gandhinagar",
+      "phone": "9313729240",
+      "payment_method": "Cash on Delivery",
+      "status": "DELIVERED",
+      "created_at": "2026-10-04T18:02:20.545Z"
+    },
+    {
+      "id": 205,
+      "user_id": "cust-rajesh-006",
+      "total_amount": 21999,
+      "shipping_address": "601 Lotus Towers, Kudasan, Gandhinagar",
+      "phone": "9824054321",
+      "payment_method": "UPI",
+      "status": "DELIVERED",
+      "created_at": "2026-10-03T18:02:20.545Z"
+    },
+    {
+      "id": 204,
+      "user_id": "cust-neha-005",
+      "total_amount": 1299,
+      "shipping_address": "23 Silver Park, Kalawad Road, Rajkot",
+      "phone": "9909988776",
+      "payment_method": "Cash on Delivery",
+      "status": "DELIVERED",
+      "created_at": "2026-10-02T18:02:20.545Z"
+    },
+    {
+      "id": 203,
+      "user_id": "cust-amit-004",
+      "total_amount": 52990,
+      "shipping_address": "88 Sun Enclave, Alkapuri, Vadodara",
+      "phone": "9426011223",
+      "payment_method": "Net Banking",
+      "status": "DELIVERED",
+      "created_at": "2026-10-01T18:02:20.545Z"
+    },
+    {
+      "id": 202,
+      "user_id": "cust-priya-003",
+      "total_amount": 24990,
+      "shipping_address": "12 Palm Residency, Vesu, Surat",
+      "phone": "9879543210",
+      "payment_method": "UPI",
+      "status": "DELIVERED",
+      "created_at": "2026-09-29T18:02:20.545Z"
+    },
+    {
+      "id": 201,
+      "user_id": "cust-rahul-002",
+      "total_amount": 69999,
+      "shipping_address": "404 Galaxy Heights, Bodakdev, Ahmedabad",
+      "phone": "9825123456",
+      "payment_method": "Credit Card",
+      "status": "DELIVERED",
+      "created_at": "2026-09-27T18:02:20.545Z"
+    }
+  ],
+  "order_items": [
+    {
+      "id": 1,
+      "order_id": 201,
+      "product_id": 6,
+      "quantity": 1,
+      "price": 69999,
+      "created_at": "2026-09-27T18:02:20.545Z"
+    },
+    {
+      "id": 2,
+      "order_id": 202,
+      "product_id": 11,
+      "quantity": 1,
+      "price": 24990,
+      "created_at": "2026-09-29T18:02:20.545Z"
+    },
+    {
+      "id": 3,
+      "order_id": 203,
+      "product_id": 8,
+      "quantity": 1,
+      "price": 52990,
+      "created_at": "2026-10-01T18:02:20.545Z"
+    },
+    {
+      "id": 4,
+      "order_id": 204,
+      "product_id": 12,
+      "quantity": 1,
+      "price": 1299,
+      "created_at": "2026-10-02T18:02:20.545Z"
+    },
+    {
+      "id": 5,
+      "order_id": 205,
+      "product_id": 2,
+      "quantity": 1,
+      "price": 21999,
+      "created_at": "2026-10-03T18:02:20.545Z"
+    },
+    {
+      "id": 6,
+      "order_id": 206,
+      "product_id": 15,
+      "quantity": 1,
+      "price": 2999,
+      "created_at": "2026-10-04T18:02:20.545Z"
+    },
+    {
+      "id": 7,
+      "order_id": 207,
+      "product_id": 21,
+      "quantity": 1,
+      "price": 3499,
+      "created_at": "2026-10-05T18:02:20.545Z"
+    },
+    {
+      "product_id": 11,
+      "quantity": 1,
+      "price": 24990,
+      "order_id": 208,
+      "id": 8,
+      "created_at": "2026-10-06T18:51:26.604Z"
+    },
+    {
+      "product_id": 13,
+      "quantity": 1,
+      "price": 4299,
+      "order_id": 209,
+      "id": 9,
+      "created_at": "2026-10-06T18:51:50.109Z"
+    },
+    {
+      "order_id": 210,
+      "product_id": 1,
+      "quantity": 1,
+      "price": 10999,
+      "id": 10,
+      "created_at": "2026-10-07T13:03:06.614Z"
+    },
+    {
+      "order_id": 211,
+      "product_id": 1,
+      "quantity": 1,
+      "price": 10999,
+      "id": 11,
+      "created_at": "2026-10-07T13:07:23.357Z"
+    },
+    {
+      "order_id": 212,
+      "product_id": 1,
+      "quantity": 1,
+      "price": 10999,
+      "id": 12,
+      "created_at": "2026-10-07T16:29:56.239Z"
+    },
+    {
+      "product_id": 14,
+      "quantity": 2,
+      "price": 37900,
+      "order_id": 213,
+      "id": 13,
+      "created_at": "2026-10-07T17:55:25.332Z"
+    },
+    {
+      "product_id": 19,
+      "quantity": 1,
+      "price": 2799,
+      "order_id": 214,
+      "id": 14,
+      "created_at": "2026-10-07T17:58:50.381Z"
+    },
+    {
+      "product_id": 20,
+      "quantity": 1,
+      "price": 6999,
+      "order_id": 215,
+      "id": 15,
+      "created_at": "2026-10-07T18:05:45.099Z"
+    },
+    {
+      "product_id": 21,
+      "quantity": 1,
+      "price": 3499,
+      "order_id": 216,
+      "id": 16,
+      "created_at": "2026-10-08T03:38:28.688Z"
+    }
+  ],
+  "reviews": [
+    {
+      "user_id": "0e824da5-aed2-41a7-8539-19ff68fb5e68",
+      "product_id": 19,
+      "order_id": 214,
+      "rating": 4,
+      "review_text": "dcbebudheid",
+      "id": 8,
+      "created_at": "2026-10-07T18:00:29.105Z",
+      "ml_processed": true,
+      "ml_category": "Needs Review",
+      "ml_confidence": 0.55,
+      "ml_priority": "Low",
+      "ml_department": null
+    },
+    {
+      "user_id": "ca7a787f-626f-44e5-8ba3-e90e584122ac",
+      "product_id": 1,
+      "order_id": 211,
+      "rating": 4,
+      "review_text": "anuscbb wbcb cbw",
+      "id": 7,
+      "created_at": "2026-10-07T13:09:01.752Z"
+    },
+    {
+      "id": 6,
+      "user_id": "cust-vijay-001",
+      "customer_name": "Vijay Prajapati",
+      "customer_email": "vijaynprajapati10@gmail.com",
+      "product_id": 14,
+      "product_name": "Apple Watch Series 9",
+      "order_id": 206,
+      "rating": 4,
+      "review_text": "Double tap gesture is super intuitive. Always-on display is bright even in direct Gujarat sunlight. Battery lasts approx 30 hours per charge.",
+      "created_at": "2026-10-05T18:02:20.545Z"
+    },
+    {
+      "id": 5,
+      "user_id": "cust-rajesh-006",
+      "customer_name": "Rajesh Mehta",
+      "customer_email": "rajesh.mehta@gmail.com",
+      "product_id": 21,
+      "product_name": "Samsung 870 EVO 500GB SSD",
+      "order_id": 205,
+      "rating": 5,
+      "review_text": "Boot time reduced from 55 seconds to 7 seconds! Extremely fast SATA read/write performance. Breathing new life into my desktop PC.",
+      "created_at": "2026-10-04T18:02:20.545Z"
+    },
+    {
+      "id": 4,
+      "user_id": "cust-neha-005",
+      "customer_name": "Neha Joshi",
+      "customer_email": "neha.joshi@gmail.com",
+      "product_id": 19,
+      "product_name": "Anker PowerCore 20000mAh",
+      "order_id": 204,
+      "rating": 5,
+      "review_text": "High quality build with sturdy casing. Charges my iPhone and tablet simultaneously with fast charge. Best travel companion!",
+      "created_at": "2026-10-03T18:02:20.545Z"
+    },
+    {
+      "id": 3,
+      "user_id": "cust-amit-004",
+      "customer_name": "Amit Verma",
+      "customer_email": "amit.verma@outlook.com",
+      "product_id": 20,
+      "product_name": "Logitech C920 HD Pro Webcam",
+      "order_id": 203,
+      "rating": 5,
+      "review_text": "Sharp Full HD video and stereo microphones work remarkably well for daily Google Meet and Zoom conferences. Plug and play on Windows 11.",
+      "created_at": "2026-10-02T18:02:20.545Z"
+    },
+    {
+      "id": 2,
+      "user_id": "cust-priya-003",
+      "customer_name": "Priya Patel",
+      "customer_email": "priya.patel@gmail.com",
+      "product_id": 11,
+      "product_name": "Sony WH-1000XM5",
+      "order_id": 202,
+      "rating": 4,
+      "review_text": "Soundstage is incredible for acoustics and classical audio. ANC is top tier in noisy cafes. Only minor complaint is they don’t fold as compactly as XM4.",
+      "created_at": "2026-10-01T18:02:20.545Z"
+    },
+    {
+      "id": 1,
+      "user_id": "cust-rahul-002",
+      "customer_name": "Rahul Sharma",
+      "customer_email": "rahul.sharma@gmail.com",
+      "product_id": 1,
+      "product_name": "Vivo T3x 5G",
+      "order_id": 201,
+      "rating": 5,
+      "review_text": "Sensational battery life! 6000mAh easily lasts 2 full days with heavy usage. Smooth 120Hz display and solid performance in this price bracket.",
+      "created_at": "2026-09-29T18:02:20.545Z"
+    }
+  ],
+  "cart_items": [
+    {
+      "user_id": "e9b7cdd6-a14e-4c98-88b9-ffcb1c897262",
+      "product_id": 11,
+      "quantity": 1,
+      "id": 1,
+      "created_at": "2026-10-06T17:00:32.655Z"
+    },
+    {
+      "user_id": "2302325d-acf9-449e-97ce-a6f72c3b4934",
+      "product_id": 1,
+      "quantity": 1,
+      "id": 2,
+      "created_at": "2026-10-07T13:02:55.907Z"
+    },
+    {
+      "user_id": "ca7a787f-626f-44e5-8ba3-e90e584122ac",
+      "product_id": 6,
+      "quantity": 6,
+      "id": 3,
+      "created_at": "2026-10-07T13:07:04.664Z"
+    }
+  ],
+  "complaints": [
+    {
+      "id": 1,
+      "ticket_id": "CMP-8101",
+      "order_id": 201,
+      "user_id": "cust-rahul-002",
+      "product_id": 6,
+      "title": "Display Flickering & Overheating During Fast Charging",
+      "description": "The phone screen flickers on the bottom half when brightness is below 30%, and the device reaches abnormal temperatures during charging with the authentic 20W power adapter.",
+      "status": "In Progress",
+      "created_at": "2026-09-30T18:02:20.545Z"
+    },
+    {
+      "id": 2,
+      "ticket_id": "CMP-8102",
+      "order_id": 202,
+      "user_id": "cust-priya-003",
+      "product_id": 11,
+      "title": "Static Buzzing in Right Ear Cup & ANC Failure",
+      "description": "Active Noise Cancellation emits high-pitched buzzing in the right ear piece whenever Bluetooth audio is playing. Completely unwearable for work calls.",
+      "status": "Pending",
+      "created_at": "2026-10-01T18:02:20.545Z"
+    },
+    {
+      "id": 3,
+      "ticket_id": "CMP-8103",
+      "order_id": 203,
+      "user_id": "cust-amit-004",
+      "product_id": 8,
+      "title": "Damaged Display Hinge on Delivery Package",
+      "description": "The courier delivery box was visibly dented and crushed on the left edge. Upon unboxing, the laptop display hinge is cracked and creates a cracking sound when opening.",
+      "status": "In Progress",
+      "created_at": "2026-10-02T18:02:20.545Z"
+    },
+    {
+      "id": 4,
+      "ticket_id": "CMP-8104",
+      "order_id": 204,
+      "user_id": "cust-neha-005",
+      "product_id": 12,
+      "title": "Bluetooth Connection Drops Repeatedly",
+      "description": "The wireless headphones drop connection every 2-3 minutes even while keeping phone in front pocket. Also the built-in microphone audio is severely muffled.",
+      "status": "Resolved",
+      "created_at": "2026-10-03T18:02:20.545Z"
+    },
+    {
+      "id": 5,
+      "ticket_id": "CMP-8105",
+      "order_id": 205,
+      "user_id": "cust-rajesh-006",
+      "product_id": 2,
+      "title": "Broken Seal and Delayed Courier Delivery",
+      "description": "Order was delayed by 4 business days without tracking updates. On arrival, the security tamper seal on the Samsung retail box was already opened.",
+      "status": "Pending",
+      "created_at": "2026-10-04T18:02:20.545Z"
+    },
+    {
+      "id": 6,
+      "ticket_id": "CMP-8106",
+      "order_id": 206,
+      "user_id": "cust-vijay-001",
+      "product_id": 15,
+      "title": "Touch Screen Unresponsive on Right Corner",
+      "description": "The smartwatch display does not register swipe gestures on the top right edge, making notification shade inaccessible. Heart rate sensor is accurate though.",
+      "status": "In Progress",
+      "created_at": "2026-10-05T18:02:20.545Z"
+    },
+    {
+      "ticket_id": "CMP-3034",
+      "order_id": 206,
+      "user_id": "cust-vijay-001",
+      "product_id": 15,
+      "title": "Physical Damage on Order #206",
+      "description": "qwertyuio",
+      "status": "Resolved",
+      "id": 7,
+      "created_at": "2026-10-06T18:53:56.618Z",
+      "note": null,
+      "updated_at": "2026-10-06T18:54:22.511Z"
+    },
+    {
+      "ticket_id": "CMP-7064",
+      "order_id": 211,
+      "user_id": "ca7a787f-626f-44e5-8ba3-e90e584122ac",
+      "product_id": 1,
+      "title": "any",
+      "description": "sdcqu ua cuhw ecnw ccun ccuenc c",
+      "status": "Pending",
+      "id": 8,
+      "created_at": "2026-10-07T13:09:49.083Z"
+    },
+    {
+      "ticket_id": "CMP-7335",
+      "order_id": 212,
+      "user_id": "admin-user-001",
+      "product_id": 1,
+      "title": "Battery not run more time",
+      "description": "my battery are very quickly low not charge properly",
+      "status": "Pending",
+      "id": 9,
+      "created_at": "2026-10-07T16:32:59.167Z"
+    },
+    {
+      "ticket_id": "CMP-SS-9788",
+      "order_id": 212,
+      "user_id": "0e824da5-aed2-41a7-8539-19ff68fb5e68",
+      "product_id": 1,
+      "title": "damaged pice delivered",
+      "description": "when i open the new box the delivered item is damaged",
+      "status": "Pending",
+      "id": 10,
+      "created_at": "2026-10-07T17:57:01.316Z"
+    },
+    {
+      "ticket_id": "CMP-SS-1558",
+      "order_id": 212,
+      "user_id": "0e824da5-aed2-41a7-8539-19ff68fb5e68",
+      "product_id": 1,
+      "title": "wrong product",
+      "description": "give me wrong product",
+      "status": "Pending",
+      "id": 11,
+      "created_at": "2026-10-07T18:01:03.634Z"
+    },
+    {
+      "ticket_id": "CMP-SS-1233",
+      "order_id": 214,
+      "user_id": "0e824da5-aed2-41a7-8539-19ff68fb5e68",
+      "product_id": 19,
+      "title": "defect product occure",
+      "description": "when enfn wufh fwhf fwiuhfbf uwbf",
+      "status": "Pending",
+      "id": 12,
+      "created_at": "2026-10-07T18:02:31.465Z"
+    },
+    {
+      "ticket_id": "CMP-SS-4222",
+      "order_id": 215,
+      "user_id": "dfc7acea-f33b-40fe-a52e-e5175c31e5fa",
+      "product_id": 20,
+      "title": "physical damage",
+      "description": "cnebc wuebf efuhf efuwnhfw  fffuihnf",
+      "status": "Manual Review Required",
+      "id": 13,
+      "created_at": "2026-10-07T18:07:39.010Z"
+    },
+    {
+      "ticket_id": "CMP-SS-7184",
+      "order_id": 215,
+      "user_id": "dfc7acea-f33b-40fe-a52e-e5175c31e5fa",
+      "product_id": 20,
+      "title": "Wrong Product Delivered – Ordered",
+      "description": "Dear Customer Support Team,\nI am writing to report that I received the wrong item for my recent order.\n• Order Number: [Insert Order Number]\n• Date of Delivery: [Insert Date]\n• Item Ordered: [Name/Model of Product You Purchased]\n• Item Received: [Name/Model of Product You Actually Got]\nThe item delivered does not match my purchase. Please arrange for a free replacement of the correct product or process a full refund. I have attached photos of the package, the item received, and the delivery receipt.\nPlease confirm the return and replacement process.",
+      "status": "Manual Review Required",
+      "id": 14,
+      "created_at": "2026-10-08T03:02:07.404Z"
+    },
+    {
+      "ticket_id": "CMP-SS-1791430777093-7558",
+      "order_id": 216,
+      "user_id": "admin-user-001",
+      "product_id": 21,
+      "title": "anyx",
+      "description": "dvciidnv vivchvidnc vidhn",
+      "status": "Manual Review Required",
+      "id": 15,
+      "created_at": "2026-10-08T03:39:39.129Z"
+    },
+    {
+      "ticket_id": "CMP-SS-1791433078565-1453",
+      "order_id": 216,
+      "user_id": "admin-user-001",
+      "product_id": 21,
+      "title": "Wrong Product",
+      "description": "gertyujkmnbvg",
+      "status": "Manual Review Required",
+      "id": 16,
+      "created_at": "2026-10-08T04:17:58.624Z"
+    },
+    {
+      "ticket_id": "CMP-SS-1791633396332-8592",
+      "order_id": 216,
+      "user_id": "admin-user-001",
+      "product_id": 21,
+      "product_name": "Samsung 870 EVO 500GB SSD",
+      "customer_email": "admin@example.com",
+      "title": "missing item",
+      "description": "when i open the box not all items are atteched some part are missing please return that and give me new product with all products",
+      "issue_type": "Missing Item",
+      "status": "Manual Review Required",
+      "created_at": "2026-10-10T11:56:38.378Z",
+      "id": 17
+    }
+  ]
+}

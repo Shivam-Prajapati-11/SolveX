@@ -15,7 +15,8 @@ export const AuthProvider = ({ children }) => {
     }
     try {
       const { data } = await authService.getMe();
-      setUser(data.data);
+      const userData = data?.data || data?.user || data;
+      setUser(userData);
     } catch (err) {
       console.error('Auth check failed:', err);
       localStorage.removeItem('smartshop_token');
@@ -33,7 +34,12 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     const { data } = await authService.login({ email, password });
-    const { user: userData, token: newToken } = data.data;
+    const payload = data?.data || data;
+    const userData = payload?.user || payload;
+    const newToken = payload?.token || data?.token;
+    if (!newToken) {
+      throw new Error(data?.message || 'Login failed: No authentication token received.');
+    }
     localStorage.setItem('smartshop_token', newToken);
     localStorage.setItem('smartshop_user', JSON.stringify(userData));
     setToken(newToken);
@@ -43,7 +49,12 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (formData) => {
     const { data } = await authService.register(formData);
-    const { user: userData, token: newToken } = data.data;
+    const payload = data?.data || data;
+    const userData = payload?.user || payload;
+    const newToken = payload?.token || data?.token;
+    if (!newToken) {
+      throw new Error(data?.message || 'Registration failed: No authentication token received.');
+    }
     localStorage.setItem('smartshop_token', newToken);
     localStorage.setItem('smartshop_user', JSON.stringify(userData));
     setToken(newToken);

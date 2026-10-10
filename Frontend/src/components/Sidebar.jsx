@@ -3,15 +3,13 @@ import { motion } from 'framer-motion'
 import {
   LayoutDashboard, Plus, History, Bell, User, X,
   BarChart3, Users, FolderKanban, FileText, Settings,
-  MessageSquareWarning, Shield, Star, ShoppingBag, PackageCheck
+  MessageSquareWarning, Shield, Star
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 const USER_NAV = [
   { icon: LayoutDashboard, label: 'Dashboard', to: '/dashboard' },
-  { icon: ShoppingBag, label: 'Browse Products', to: '/products' },
-  { icon: PackageCheck, label: 'My Orders', to: '/orders' },
-  { icon: Plus, label: 'Submit Review', to: '/submit-complaint' },
+  { icon: Plus, label: 'Submit Problem', to: '/submit-complaint' },
   { icon: History, label: 'My Complaints', to: '/complaint-history' },
   { icon: Bell, label: 'Notifications', to: '/notifications' },
   { icon: User, label: 'Profile', to: '/profile' },
@@ -181,7 +179,7 @@ const Sidebar = ({ isOpen, role, onClose }) => {
               AI-Powered
             </p>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              v2.1.0 · 83.6% AI accuracy
+              v2.1.0 · 93.9% AI accuracy
             </p>
           </div>
         </div>

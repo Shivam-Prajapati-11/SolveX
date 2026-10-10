@@ -6,6 +6,8 @@ from routers.auth import get_optional_current_user
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
+from utils.department_mapping import build_department_sql_clause
+
 def enforce_dept_scope(current_user: Optional[dict], requested_dept: Optional[str]) -> Optional[str]:
     if current_user and current_user.get("role") == "admin":
         user_dept = current_user.get("department")
@@ -23,8 +25,13 @@ def build_filter_clause(from_date: Optional[str], to_date: Optional[str], depart
         clauses.append(f"date({date_col}) <= date(?)")
         params.append(to_date)
     if department and department != "All":
-        clauses.append("LOWER(department) = LOWER(?)")
-        params.append(department)
+        dept_clause, dept_params = build_department_sql_clause(department)
+        if dept_clause:
+            clean_clause = dept_clause.strip()
+            if clean_clause.upper().startswith("AND "):
+                clean_clause = clean_clause[4:].strip()
+            clauses.append(clean_clause)
+            params.extend(dept_params)
     where_sql = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     return where_sql, params
 

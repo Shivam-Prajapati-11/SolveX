@@ -250,6 +250,11 @@ def init_db():
                 final_category {text_type},
                 final_department {text_type},
                 resolved_at {timestamp_type},
+                source {text_type} DEFAULT 'Solvex Web',
+                customer_name {text_type},
+                customer_email {text_type},
+                rating REAL,
+                issue_type {text_type},
                 created_at {timestamp_type}
             )
         """)
@@ -283,6 +288,11 @@ def init_db():
                             final_category TEXT,
                             final_department TEXT,
                             resolved_at TIMESTAMP,
+                            source TEXT DEFAULT 'Solvex Web',
+                            customer_name TEXT,
+                            customer_email TEXT,
+                            rating REAL,
+                            issue_type TEXT,
                             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                         )
                     """)
@@ -303,6 +313,11 @@ def init_db():
             ("final_category", "TEXT", "VARCHAR(100)"),
             ("final_department", "TEXT", "VARCHAR(100)"),
             ("resolved_at", "TIMESTAMP", "TIMESTAMP WITH TIME ZONE"),
+            ("source", "TEXT DEFAULT 'Solvex Web'", "VARCHAR(64) DEFAULT 'Solvex Web'"),
+            ("customer_name", "TEXT", "VARCHAR(255)"),
+            ("customer_email", "TEXT", "VARCHAR(255)"),
+            ("rating", "REAL", "NUMERIC"),
+            ("issue_type", "TEXT", "VARCHAR(100)"),
         ]
         for col_name, sqlite_def, pg_def in complaint_cols:
             try:
@@ -466,6 +481,60 @@ def init_db():
             )
         """)
 
+        # Add missing type column to notifications table if created earlier
+        try:
+            if is_pg:
+                cursor.execute("ALTER TABLE notifications ADD COLUMN IF NOT EXISTS type VARCHAR(50) DEFAULT 'info'")
+            else:
+                cursor.execute("PRAGMA table_info(notifications)")
+                cols = [r[1] for r in cursor.fetchall()]
+                if "type" not in cols:
+                    cursor.execute("ALTER TABLE notifications ADD COLUMN type TEXT DEFAULT 'info'")
+        except Exception:
+            pass
+
+        # Seed initial sample notifications if table is empty
+        try:
+            cursor.execute("SELECT COUNT(*) FROM notifications")
+            cnt_row = cursor.fetchone()
+            notif_cnt = cnt_row[0] if isinstance(cnt_row, (tuple, list)) else (cnt_row.get("count", 0) if isinstance(cnt_row, dict) else 0)
+            if not notif_cnt:
+                sample_notifs = [
+                    ("notif-101", None, "System Ready", "SolveX AI complaint classification engine is online and routing tickets across departments.", "info", 0),
+                    ("notif-102", "user-1", "Welcome to SolveX", "Your customer account is active. Browse products, check orders, and lodge tickets anytime.", "success", 0),
+                    ("notif-103", None, "System Maintenance", "Platform database optimization running smoothly in real-time.", "warning", 1),
+                ]
+                for n_id, u_id, n_title, n_msg, n_type, n_read in sample_notifs:
+                    if is_pg:
+                        cursor.execute(
+                            "INSERT INTO notifications (id, user_id, title, message, type, is_read) VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
+                            (n_id, u_id, n_title, n_msg, n_type, n_read)
+                        )
+                    else:
+                        cursor.execute(
+                            "INSERT OR IGNORE INTO notifications (id, user_id, title, message, type, is_read) VALUES (?, ?, ?, ?, ?, ?)",
+                            (n_id, u_id, n_title, n_msg, n_type, n_read)
+                        )
+        except Exception:
+            pass
+        
+        # Department-specific unique admin passwords
+        dept_passwords_map = {
+            'General':               'generalpass123',
+            'Technical Support':     'techpass123',
+            'Product Support':       'productpass123',
+            'Order / Delivery Team': 'deliverypass123',
+            'Manual Review':         'reviewpass123',
+            # Legacy departments
+            'QA Team':               'qateampass123',
+            'Logistics':             'logisticspass123',
+            'Fulfillment':           'fulfillmentpass123',
+            'Returns':               'returnspass123',
+            'Service':               'servicepass123',
+            'IT Support':            'itsupportpass123',
+            'Operations':            'operationspass123',
+        }
+
         # 9. Default accounts for departments & testing
         default_admins = [
             ("General Admin", "admin@example.com", "admin", "General"),
@@ -474,8 +543,10 @@ def init_db():
             ("Order Delivery Admin", "admin.delivery@example.com", "admin", "Order / Delivery Team"),
             ("Manual Review Admin", "admin.review@example.com", "admin", "Manual Review"),
         ]
-        admin_pwd_hash = hashlib.sha256("admin123".encode()).hexdigest()
+
         for a_name, a_email, a_role, a_dept in default_admins:
+            dept_pwd = dept_passwords_map.get(a_dept, "generalpass123")
+            admin_pwd_hash = hashlib.sha256(dept_pwd.encode()).hexdigest()
             check_sql = "SELECT id FROM users WHERE email = %s" if is_pg else "SELECT id FROM users WHERE email = ?"
             cursor.execute(check_sql, (a_email,))
             existing_user = cursor.fetchone()
@@ -506,14 +577,65 @@ def init_db():
             )
             cursor.execute(insert_user, ("user-1", "John Customer", "user@example.com", user_pwd_hash, "user", None, "active"))
 
-        # Re-align any old complaints to official departments & status
+        # Re-align any old complaints and predictions to official departments & status
         try:
             cursor.execute("UPDATE complaints SET category = 'Needs Review', department = NULL, status = 'Manual Review Required' WHERE category IN ('Irrelevant or Unclear', 'Needs Review')")
             cursor.execute("UPDATE complaints SET department = 'Technical Support' WHERE category IN ('Battery Issue', 'Charging Issue', 'Audio Issue', 'Connectivity Issue', 'Display Issue', 'Software Issue', 'Compatibility Issue', 'Performance Issue', 'Feature Issue', 'Power Issue') AND (department IS NULL OR department IN ('QA Team', 'General', 'IT Support', 'Service'))")
             cursor.execute("UPDATE complaints SET department = 'Product Support' WHERE category IN ('Defective Product', 'Physical Damage', 'Build Quality Issue', 'Product Quality Issue', 'Product Information Issue', 'Warranty/Service Issue') AND (department IS NULL OR department IN ('QA Team', 'General', 'IT Support', 'Service'))")
             cursor.execute("UPDATE complaints SET department = 'Order / Delivery Team' WHERE category IN ('Return/Refund Issue', 'Packaging Issue', 'Missing Item', 'Delivery Issue', 'Wrong Product') AND (department IS NULL OR department IN ('Logistics', 'Fulfillment', 'Returns', 'General'))")
-        except Exception:
-            pass
+        except Exception as comp_align_err:
+            print(f"[Database] Complaint align note: {comp_align_err}")
+
+        try:
+            cursor.execute("UPDATE predictions SET department = 'Technical Support' WHERE category IN ('Battery Issue', 'Charging Issue', 'Audio Issue', 'Connectivity Issue', 'Display Issue', 'Software Issue', 'Compatibility Issue', 'Performance Issue', 'Feature Issue', 'Power Issue')")
+            cursor.execute("UPDATE predictions SET department = 'Product Support' WHERE category IN ('Defective Product', 'Physical Damage', 'Build Quality Issue', 'Product Quality Issue', 'Product Information Issue', 'Warranty/Service Issue')")
+            cursor.execute("UPDATE predictions SET department = 'Order / Delivery Team' WHERE category IN ('Return/Refund Issue', 'Packaging Issue', 'Missing Item', 'Delivery Issue', 'Wrong Product')")
+            cursor.execute("UPDATE predictions SET department = 'Manual Review' WHERE category IN ('Needs Review', 'Irrelevant or Unclear', 'Irrelevant/Unclear')")
+        except Exception as pred_align_err:
+            print(f"[Database] Predictions align note: {pred_align_err}")
+
+        # Seed rich sample complaints so every department dashboard has active data
+        try:
+            cursor.execute("SELECT COUNT(*) FROM complaints")
+            cnt_row = cursor.fetchone()
+            current_comp_count = cnt_row[0] if isinstance(cnt_row, (tuple, list)) else (cnt_row.get("count", 0) if isinstance(cnt_row, dict) else 0)
+            if current_comp_count < 15:
+                sample_complaints = [
+                    ("CMP-3101", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Battery drains in 10 minutes", "The battery on my headphones drains completely within 10 minutes of unplugging even after a full overnight charge.", "Battery Issue", 0.96, "High", "Technical Support", "Pending"),
+                    ("CMP-3102", "user-1", "ORD-7002", "prod-102", "VoltFast 65W GaN Fast Charger", "Charger becomes extremely hot while plugged in", "The charger port sparks slightly and the charging brick reaches alarming temperatures during charging.", "Charging Issue", 0.94, "Medium", "Technical Support", "In Progress"),
+                    ("CMP-3103", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Audio crackling and left speaker failure", "Crackling popping noises occur when audio plays and left ear speaker drops out completely.", "Audio Issue", 0.92, "Medium", "Technical Support", "Pending"),
+                    ("CMP-3104", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Screen flickering with green lines", "Screen display shows flickering horizontal green lines and touch input is unresponsive in top half.", "Display Issue", 0.93, "Medium", "Technical Support", "In Progress"),
+                    ("CMP-3105", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Bluetooth disconnecting intermittently", "Bluetooth drops connection repeatedly every 2 minutes when paired with phone or laptop.", "Connectivity Issue", 0.91, "Medium", "Technical Support", "Resolved"),
+                    ("CMP-3106", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Watch completely dead and will not turn on", "The device suddenly shut down during normal use and will not power back on even on charger.", "Power Issue", 0.95, "High", "Technical Support", "Pending"),
+                    ("CMP-3107", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Companion app crashing repeatedly on sync", "Firmware sync crashes the companion application and smartwatch freezes on bootup screen.", "Software Issue", 0.89, "Medium", "Technical Support", "Resolved"),
+                    ("CMP-3201", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Screen arrived shattered inside box", "Upon opening the package the front glass display was completely cracked and shattered.", "Physical Damage", 0.98, "High", "Product Support", "Pending"),
+                    ("CMP-3202", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Headband hinge cracked on arrival", "Headphone headband hinge arrived fractured and broken. Unusable out of the box.", "Defective Product", 0.95, "High", "Product Support", "In Progress"),
+                    ("CMP-3203", "user-1", "ORD-7002", "prod-102", "VoltFast 65W GaN Fast Charger", "Loose casing and rattling internal component", "Plastic casing feels flimsy and rattling sounds heard when moving the charger adapter.", "Build Quality Issue", 0.88, "Medium", "Product Support", "Resolved"),
+                    ("CMP-3204", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Ear cushion stitching coming apart", "Synthetic leather ear cushions arrived unstitched with exposed foam padding.", "Product Quality Issue", 0.87, "Medium", "Product Support", "Pending"),
+                    ("CMP-3205", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Water resistance spec inaccurate", "Product advertised as 50m water resistant but suffered water damage from light hand washing.", "Product Information Issue", 0.86, "Medium", "Product Support", "Resolved"),
+                    ("CMP-3206", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Warranty claim denied without inspection", "Official service center rejected warranty repair despite active 1-year manufacturer guarantee.", "Warranty/Service Issue", 0.90, "Medium", "Product Support", "In Progress"),
+                    ("CMP-3301", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Delivery 8 days late and no courier update", "Order tracking has been stuck at sorting hub for over a week past the estimated delivery date.", "Delivery Issue", 0.94, "Medium", "Order / Delivery Team", "Pending"),
+                    ("CMP-3302", "user-1", "ORD-7002", "prod-102", "VoltFast 65W GaN Fast Charger", "Shipping box badly damaged and torn open", "Package was heavily crushed, torn open, and taped haphazardly upon arrival.", "Packaging Issue", 0.91, "Medium", "Order / Delivery Team", "In Progress"),
+                    ("CMP-3303", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "USB-C charging cable missing from package", "Headphones were received but USB-C fast charging cable and 3.5mm adapter were missing.", "Missing Item", 0.93, "High", "Order / Delivery Team", "Pending"),
+                    ("CMP-3304", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Wrong color model delivered", "Ordered midnight black model but received silver white version instead.", "Wrong Product", 0.92, "Medium", "Order / Delivery Team", "Resolved"),
+                    ("CMP-3305", "user-1", "ORD-7002", "prod-102", "VoltFast 65W GaN Fast Charger", "Refund not credited after return pickup", "Item returned and picked up 9 days ago, but refund still not credited to payment account.", "Return/Refund Issue", 0.97, "Medium", "Order / Delivery Team", "In Progress"),
+                    ("CMP-3306", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Package marked delivered but not received", "Status says delivered to front door but security camera confirms no courier arrived.", "Delivery Issue", 0.95, "High", "Order / Delivery Team", "Pending"),
+                    ("CMP-3401", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "General inquiry about product usage", "Hello, I am wondering if you sell extra earpads in different colors or if warranty covers them.", "Needs Review", 0.42, "Low", None, "Manual Review Required"),
+                    ("CMP-3402", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Unclear feedback note", "Interesting device, not completely sure about how the heart sensor calculates sleep data.", "Needs Review", 0.45, "Low", None, "Manual Review Required"),
+                ]
+                for sc in sample_complaints:
+                    if is_pg:
+                        cursor.execute(
+                            "INSERT INTO complaints (id, user_id, order_id, product_id, product_name, title, description, category, confidence, priority, department, status) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
+                            sc
+                        )
+                    else:
+                        cursor.execute(
+                            "INSERT OR IGNORE INTO complaints (id, user_id, order_id, product_id, product_name, title, description, category, confidence, priority, department, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            sc
+                        )
+        except Exception as seed_err:
+            print(f"[Database] Seed note: {seed_err}")
 
         conn.commit()
         db_type_str = "Supabase PostgreSQL" if is_pg else "SQLite"

@@ -101,14 +101,44 @@ const createReview = async (req, res, next) => {
         .eq('id', productId);
     }
 
-    // Trigger ML classification asynchronously (non-blocking)
-    mlService.classifyReview({
+const sgpIntegrationService = require('../services/sgpIntegrationService');
+
+    // Fetch product name for SGP integration context
+    let productName = `Product #${productId}`;
+    try {
+      const { data: prod } = await supabase
+        .from('products')
+        .select('name')
+        .eq('id', productId)
+        .single();
+      if (prod?.name) productName = prod.name;
+    } catch (_) {}
+
+    // Transmit review to Main SGP Website via API Key (non-blocking)
+    sgpIntegrationService.sendReviewToSGP({
       review_id: review.id,
+      order_id: order_id,
       product_id: productId,
+      product_name: productName,
+      customer_name: req.user?.name || 'Customer',
+      customer_email: req.user?.email || null,
       rating: review.rating,
       review_text: review.review_text,
+    }).then(async (sgpResult) => {
+      if (sgpResult && sgpResult.category) {
+        await supabase
+          .from('reviews')
+          .update({
+            ml_processed: true,
+            ml_category: sgpResult.category,
+            ml_confidence: sgpResult.confidence,
+            ml_priority: sgpResult.priority,
+            ml_department: sgpResult.department,
+          })
+          .eq('id', review.id);
+      }
     }).catch((err) => {
-      console.log('ML service not available (expected during development):', err.message);
+      console.log('SGP API Integration note:', err.message);
     });
 
     return success(res, review, 'Review submitted successfully!', 201);

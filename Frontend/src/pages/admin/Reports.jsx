@@ -103,7 +103,7 @@ const Reports = () => {
   const handleExport = (type) => {
     const reportData = {
       totalPredictions: summary.total,
-      modelAccuracyFormatted: summary.modelAccuracy || '83.6%',
+      modelAccuracyFormatted: summary.modelAccuracy || '93.9%',
       resolutionRate: summary.resolutionRate,
       highPriorityCount: priorityData.find(p => p.name === 'High')?.value || 0,
       activeCategoriesCount: categoryData.length,

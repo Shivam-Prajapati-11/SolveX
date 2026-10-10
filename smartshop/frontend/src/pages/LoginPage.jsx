@@ -23,10 +23,11 @@ const LoginPage = () => {
       await login(form.email, form.password);
       navigate('/');
     } catch (err) {
-      if (!err.response) {
-        setError('Cannot connect to backend server. Please make sure the backend is running on http://localhost:5000.');
+      const msg = err.response?.data?.message || err.message;
+      if (!err.response && !err.message) {
+        setError('Cannot connect to backend server. Please make sure the backend is running on http://localhost:5001.');
       } else {
-        setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
+        setError(msg || 'Login failed. Please check your credentials.');
       }
     } finally {
       setLoading(false);

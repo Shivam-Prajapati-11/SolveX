@@ -1,16 +1,17 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Container, Row, Col, Form, Button, Card } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import useCart from '../hooks/useCart';
 import useAuth from '../hooks/useAuth';
 import { formatPrice } from '../utils/formatters';
 import orderService from '../services/orderService';
+import authService from '../services/authService';
 import { toast } from 'react-toastify';
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
   const { cartItems, cartTotal, refreshCart } = useCart();
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
 
   const [form, setForm] = useState({
     shipping_address: user?.address || '',
@@ -18,6 +19,12 @@ const CheckoutPage = () => {
     payment_method: 'Cash on Delivery',
   });
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (cartItems.length === 0) {
+      navigate('/cart');
+    }
+  }, [cartItems.length, navigate]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -38,6 +45,21 @@ const CheckoutPage = () => {
     try {
       setSubmitting(true);
       const { data } = await orderService.createOrder(form);
+      try {
+        const profileUpdate = {};
+        if (form.shipping_address && user?.address !== form.shipping_address) {
+          profileUpdate.address = form.shipping_address;
+        }
+        if (form.phone && user?.phone !== form.phone) {
+          profileUpdate.phone = form.phone;
+        }
+        if (Object.keys(profileUpdate).length > 0) {
+          const { data: profileData } = await authService.updateProfile(profileUpdate);
+          updateUser(profileData?.data || profileData);
+        }
+      } catch (_profileErr) {
+        // Profile save failure is non-critical
+      }
       await refreshCart();
       toast.success('Order placed successfully! 🎉');
       navigate(`/orders/${data.data.id}`);
@@ -49,7 +71,6 @@ const CheckoutPage = () => {
   };
 
   if (cartItems.length === 0) {
-    navigate('/cart');
     return null;
   }
 

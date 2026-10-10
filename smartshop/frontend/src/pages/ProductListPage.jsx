@@ -25,7 +25,12 @@ const ProductListPage = () => {
   const [page, setPage] = useState(parseInt(searchParams.get('page')) || 1);
 
   useEffect(() => {
-    categoryService.getCategories().then((res) => setCategories(res.data.data || []));
+    categoryService.getCategories()
+      .then((res) => {
+        const cats = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+        setCategories(cats);
+      })
+      .catch((err) => console.error('Failed to load categories:', err));
   }, []);
 
   useEffect(() => {
@@ -40,8 +45,9 @@ const ProductListPage = () => {
         if (minRating) params.minRating = minRating;
 
         const { data } = await productService.getProducts(params);
-        setProducts(data.data.products || []);
-        setPagination(data.data.pagination || {});
+        const prods = data?.data?.products || (Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []));
+        setProducts(prods);
+        setPagination(data?.data?.pagination || {});
       } catch (err) {
         console.error('Failed to load products:', err);
       } finally {

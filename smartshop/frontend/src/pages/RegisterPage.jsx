@@ -49,10 +49,11 @@ const RegisterPage = () => {
       });
       navigate('/');
     } catch (err) {
-      if (!err.response) {
-        setError('Cannot connect to backend server. Please make sure the backend is running on http://localhost:5000.');
+      const msg = err.response?.data?.message || err.message;
+      if (!err.response && !err.message) {
+        setError('Cannot connect to backend server. Please make sure the backend is running on http://localhost:5001.');
       } else {
-        setError(err.response?.data?.message || 'Registration failed. Please check your information.');
+        setError(msg || 'Registration failed. Please check your information.');
       }
     } finally {
       setLoading(false);

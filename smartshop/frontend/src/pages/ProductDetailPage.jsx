@@ -35,18 +35,18 @@ const ProductDetailPage = () => {
           productService.getProductById(id),
           reviewService.getProductReviews(id),
         ]);
-        setProduct(prodRes.data.data);
-        setReviews(revRes.data.data || []);
+        setProduct(prodRes.data?.data || prodRes.data);
+        setReviews(revRes.data?.data || (Array.isArray(revRes.data) ? revRes.data : []));
 
         // Fetch delivered orders that contain this product (for review eligibility)
         if (isAuthenticated) {
           try {
             const ordRes = await orderService.getOrders();
-            const orders = ordRes.data.data || [];
+            const orders = ordRes.data?.data || (Array.isArray(ordRes.data) ? ordRes.data : []);
             const delivered = orders.filter(
               (o) =>
                 o.status === 'DELIVERED' &&
-                o.order_items.some((item) => item.product_id === parseInt(id))
+                o.order_items?.some((item) => item.product_id === parseInt(id))
             );
             setDeliveredOrders(delivered);
             if (delivered.length > 0) setSelectedOrderId(delivered[0].id);

@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import Swal from 'sweetalert2';
 import { 
   Save, Bell, Shield, Brain, Database, Settings as SettingsIcon, 
-  Download, RefreshCw, Send, CheckCircle2, AlertTriangle, Info, Megaphone
+  Download, RefreshCw, Send, CheckCircle2, AlertTriangle, Info, Megaphone,
+  Trash2, CheckCheck, Search, Filter, CheckCircle
 } from 'lucide-react';
 import { settingsService, notificationService } from '../../services/api';
 
@@ -27,6 +28,10 @@ export default function Settings() {
   const [isSaving, setIsSaving] = useState(false);
   const [isBackingUp, setIsBackingUp] = useState(false);
   const [isBroadcasting, setIsBroadcasting] = useState(false);
+  const [notificationsList, setNotificationsList] = useState([]);
+  const [loadingNotifs, setLoadingNotifs] = useState(false);
+  const [notifSearch, setNotifSearch] = useState('');
+  const [notifTypeFilter, setNotifTypeFilter] = useState('All');
   
   const [broadcastForm, setBroadcastForm] = useState({
     title: '',
@@ -171,6 +176,7 @@ export default function Settings() {
         showConfirmButton: false
       });
       setBroadcastForm({ title: '', message: '', type: 'info' });
+      await loadNotifications();
     } catch (err) {
       Swal.fire({
         icon: 'error',
@@ -181,6 +187,56 @@ export default function Settings() {
       });
     } finally {
       setIsBroadcasting(false);
+    }
+  };
+
+  const loadNotifications = async () => {
+    setLoadingNotifs(true);
+    try {
+      const data = await notificationService.getAll();
+      setNotificationsList(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error('Failed to load notifications table:', err);
+    } finally {
+      setLoadingNotifs(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'notifications') {
+      loadNotifications();
+    }
+  }, [activeTab]);
+
+  const handleDeleteNotification = async (id) => {
+    try {
+      await notificationService.delete(id);
+      setNotificationsList(prev => prev.filter(n => n.id !== id));
+      Swal.fire({
+        icon: 'success',
+        title: 'Deleted',
+        text: 'Notification removed from database.',
+        timer: 1500,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire('Error', 'Failed to delete notification', 'error');
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await notificationService.markAllRead();
+      setNotificationsList(prev => prev.map(n => ({ ...n, read: true, isRead: true })));
+      Swal.fire({
+        icon: 'success',
+        title: 'Updated',
+        text: 'All notifications marked as read in database.',
+        timer: 1500,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire('Error', 'Failed to mark notifications read', 'error');
     }
   };
 
@@ -356,6 +412,179 @@ export default function Settings() {
                 </form>
               </div>
 
+              {/* Notifications Database Records Table */}
+              <div className="space-y-4 pt-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-xl font-semibold text-[var(--text-primary)]">Notifications Database</h3>
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-400 border border-indigo-500/20">
+                        {notificationsList.length} Records
+                      </span>
+                      {notificationsList.some(n => !n.isRead && !n.read) && (
+                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-500/15 text-amber-400 border border-amber-500/20">
+                          {notificationsList.filter(n => !n.isRead && !n.read).length} Unread
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      Real-time audit log of all system broadcasts, welcome alerts, and complaint updates stored in the database.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={loadNotifications}
+                      disabled={loadingNotifs}
+                      className="btn btn-secondary flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg"
+                      title="Refresh notifications"
+                    >
+                      <RefreshCw size={13} className={loadingNotifs ? 'animate-spin' : ''} />
+                      Refresh
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      disabled={notificationsList.length === 0}
+                      className="btn btn-secondary flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg text-emerald-400 hover:text-emerald-300 disabled:opacity-50"
+                      title="Mark all notifications as read"
+                    >
+                      <CheckCheck size={14} />
+                      Mark All Read
+                    </button>
+                  </div>
+                </div>
+
+                {/* Filter & Search Bar */}
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                    <input
+                      type="text"
+                      placeholder="Search title, message, recipient name or email..."
+                      value={notifSearch}
+                      onChange={(e) => setNotifSearch(e.target.value)}
+                      className="form-input w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Filter size={14} className="text-[var(--text-muted)]" />
+                    <select
+                      value={notifTypeFilter}
+                      onChange={(e) => setNotifTypeFilter(e.target.value)}
+                      className="form-input px-3 py-2 text-xs rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] outline-none cursor-pointer"
+                    >
+                      <option value="All">All Types</option>
+                      <option value="info">Info</option>
+                      <option value="success">Success</option>
+                      <option value="warning">Warning</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Database Table Container */}
+                <div className="rounded-xl border border-[var(--border-color)] overflow-hidden bg-[var(--bg-secondary)]">
+                  {loadingNotifs ? (
+                    <div className="py-12 flex flex-col items-center justify-center text-[var(--text-muted)]">
+                      <RefreshCw size={24} className="animate-spin mb-2 text-indigo-400" />
+                      <p className="text-sm">Fetching notifications from database...</p>
+                    </div>
+                  ) : notificationsList.length === 0 ? (
+                    <div className="py-12 text-center text-[var(--text-muted)]">
+                      <Bell size={28} className="mx-auto mb-2 opacity-40" />
+                      <p className="text-sm font-medium">No notifications in database</p>
+                      <p className="text-xs mt-1">Broadcast an announcement or register new users to generate records.</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-[var(--bg-primary)] border-b border-[var(--border-color)] sticky top-0 z-10 text-[var(--text-secondary)] font-semibold uppercase tracking-wider text-[11px]">
+                          <tr>
+                            <th className="py-3 px-4">Type</th>
+                            <th className="py-3 px-4">Notification Content</th>
+                            <th className="py-3 px-4">Recipient</th>
+                            <th className="py-3 px-4">Status</th>
+                            <th className="py-3 px-4">Timestamp</th>
+                            <th className="py-3 px-4 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border-color)]">
+                          {notificationsList
+                            .filter(item => {
+                              const searchLower = notifSearch.toLowerCase();
+                              const matchesSearch = !notifSearch.trim() ||
+                                (item.title && item.title.toLowerCase().includes(searchLower)) ||
+                                (item.message && item.message.toLowerCase().includes(searchLower)) ||
+                                (item.userName && item.userName.toLowerCase().includes(searchLower)) ||
+                                (item.userEmail && item.userEmail.toLowerCase().includes(searchLower));
+                              const matchesType = notifTypeFilter === 'All' || (item.type && item.type.toLowerCase() === notifTypeFilter.toLowerCase());
+                              return matchesSearch && matchesType;
+                            })
+                            .map((notif) => {
+                              const isRead = notif.isRead || notif.read;
+                              return (
+                                <tr key={notif.id} className="hover:bg-[var(--bg-primary)]/40 transition-colors">
+                                  <td className="py-3 px-4 whitespace-nowrap">
+                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-medium ${
+                                      notif.type === 'success' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20' :
+                                      notif.type === 'warning' ? 'bg-amber-500/15 text-amber-400 border border-amber-500/20' :
+                                      'bg-blue-500/15 text-blue-400 border border-blue-500/20'
+                                    }`}>
+                                      {notif.type === 'success' && <CheckCircle size={11} />}
+                                      {notif.type === 'warning' && <AlertTriangle size={11} />}
+                                      {(!notif.type || notif.type === 'info') && <Info size={11} />}
+                                      <span className="capitalize">{notif.type || 'info'}</span>
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-4 max-w-xs md:max-w-md">
+                                    <div className="font-semibold text-[var(--text-primary)] truncate">{notif.title}</div>
+                                    <div className="text-[var(--text-muted)] line-clamp-2 mt-0.5">{notif.message}</div>
+                                  </td>
+                                  <td className="py-3 px-4 whitespace-nowrap">
+                                    {notif.userName || notif.userEmail ? (
+                                      <div>
+                                        <div className="font-medium text-[var(--text-primary)]">{notif.userName || 'User'}</div>
+                                        <div className="text-[11px] text-[var(--text-muted)]">{notif.userEmail}</div>
+                                      </div>
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
+                                        <Megaphone size={11} /> Global Broadcast
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="py-3 px-4 whitespace-nowrap">
+                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                                      isRead ? 'bg-zinc-700/30 text-zinc-400' : 'bg-indigo-500/20 text-indigo-300 font-semibold'
+                                    }`}>
+                                      {isRead ? 'Read' : '• Unread'}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-4 whitespace-nowrap text-[11px] text-[var(--text-muted)]">
+                                    {notif.createdAt ? new Date(notif.createdAt).toLocaleString(undefined, {
+                                      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                                    }) : 'Recent'}
+                                  </td>
+                                  <td className="py-3 px-4 whitespace-nowrap text-right">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteNotification(notif.id)}
+                                      className="p-1.5 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
+                                      title="Delete notification"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* Notification Preferences */}
               <div className="space-y-6 pt-2">
                 <h3 className="text-xl font-semibold border-b border-[var(--border-color)] pb-3">Notification Preferences</h3>
@@ -420,7 +649,7 @@ export default function Settings() {
                 <select name="aiModel" value={settings.aiModel} onChange={handleChange} className="form-input w-full p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] focus:ring-2 focus:ring-blue-500 outline-none transition-all cursor-pointer">
                   <option value="v1.0">v1.0 (Legacy NLP)</option>
                   <option value="v2.0">v2.0 (Stable Transformer)</option>
-                  <option value="v2.1">v2.1 (Latest Multi-Class Pipeline - 83.6% Accuracy)</option>
+                  <option value="v2.1">v2.1 (Latest Multi-Class Pipeline - 93.9% Accuracy)</option>
                 </select>
               </div>
               <div className="mt-8">
