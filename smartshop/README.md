@@ -193,11 +193,19 @@ SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 ML_API_URL=http://localhost:5000
 FRONTEND_URL=http://localhost:5174
+PORT=5000
+JWT_SECRET=your_jwt_secret_here_change_this
+JWT_EXPIRES_IN=7d
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+ML_API_URL=http://localhost:8000
+FRONTEND_URL=http://localhost:5173
 ```
 
 ### Frontend (`frontend/.env`)
 ```env
 VITE_API_URL=http://localhost:5001/api
+VITE_API_URL=http://localhost:5000/api
 ```
 
 > ⚠️ Never commit `.env` files. Use `.env.example` as a template.
@@ -229,6 +237,7 @@ npm run dev
 ```
 
 Server will start at `http://localhost:5001`
+Server will start at `http://localhost:5000`
 
 ---
 
