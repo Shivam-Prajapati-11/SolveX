@@ -27,7 +27,20 @@ const ADMIN_NAV = [
 
 const Sidebar = ({ isOpen, role, onClose }) => {
   const { user } = useAuth()
-  const navItems = role === 'admin' ? ADMIN_NAV : USER_NAV
+  const isGeneralAdmin = Boolean(
+    user?.email === 'admin@example.com' ||
+    user?.adminType === 'GENERAL_ADMIN' ||
+    user?.admin_type === 'GENERAL_ADMIN' ||
+    user?.isGeneralAdmin ||
+    user?.department === 'General' ||
+    !user?.department
+  )
+
+  const adminNavItems = isGeneralAdmin
+    ? ADMIN_NAV
+    : ADMIN_NAV.filter(item => item.to !== '/admin/categories' && item.to !== '/admin/settings')
+
+  const navItems = role === 'admin' ? adminNavItems : USER_NAV
   const width = isOpen ? 232 : 60
 
   return (
@@ -95,7 +108,7 @@ const Sidebar = ({ isOpen, role, onClose }) => {
           >
             <Shield size={11} style={{ color: 'var(--accent)' }} />
             <span className="text-xs font-semibold truncate" style={{ color: 'var(--accent)' }}>
-              {role === 'admin' ? (user?.department && user.department !== 'General' ? `${user.department} Admin` : 'Administrator') : 'User'}
+              {role === 'admin' ? (isGeneralAdmin ? 'General Admin' : (user?.department ? `${user.department} Admin` : 'QA Team Admin')) : 'User'}
             </span>
           </div>
         </div>

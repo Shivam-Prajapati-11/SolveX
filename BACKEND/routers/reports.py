@@ -2,17 +2,16 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from models.database import get_db, DBWrapper
 from utils.model_metrics import get_model_metrics
-from routers.auth import get_optional_current_user
+from routers.auth import get_optional_current_user, is_general_admin
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 from utils.department_mapping import build_department_sql_clause
 
 def enforce_dept_scope(current_user: Optional[dict], requested_dept: Optional[str]) -> Optional[str]:
-    if current_user and current_user.get("role") == "admin":
-        user_dept = current_user.get("department")
-        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
-            return user_dept
+    if current_user and (current_user.get("role") or "").lower() == "admin":
+        if not is_general_admin(current_user):
+            return current_user.get("department") or "QA Team"
     return requested_dept
 
 def build_filter_clause(from_date: Optional[str], to_date: Optional[str], department: Optional[str] = None, date_col: str = "created_at"):

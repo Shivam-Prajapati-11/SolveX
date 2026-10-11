@@ -84,6 +84,45 @@ class LocalDatabase {
         for (const tbl of ['users', 'categories', 'products', 'orders', 'order_items', 'reviews', 'cart_items', 'complaints']) {
           if (!this.data[tbl]) this.data[tbl] = [];
         }
+
+        // Migrate and seed QA Admin and General Admin attributes if missing
+        let changed = false;
+        const genAdmin = this.data.users.find(u => u.email && u.email.toLowerCase() === 'admin@example.com');
+        if (genAdmin) {
+          if (!genAdmin.admin_type) {
+            genAdmin.admin_type = 'GENERAL_ADMIN';
+            genAdmin.team = 'General';
+            genAdmin.department = 'General';
+            changed = true;
+          }
+        }
+
+        const qaAdmin = this.data.users.find(u => u.email && u.email.toLowerCase() === 'admin.qa@example.com');
+        if (!qaAdmin) {
+          const qaHash = bcrypt.hashSync('qateampass123', 10);
+          this.data.users.push({
+            id: 'admin-qa-001',
+            name: 'QA Team Admin',
+            email: 'admin.qa@example.com',
+            phone: '9876543211',
+            password_hash: qaHash,
+            role: 'ADMIN',
+            admin_type: 'QA_TEAM_ADMIN',
+            team: 'QA Team',
+            department: 'QA Team',
+            created_at: new Date().toISOString(),
+          });
+          changed = true;
+        } else if (!qaAdmin.admin_type) {
+          qaAdmin.admin_type = 'QA_TEAM_ADMIN';
+          qaAdmin.team = 'QA Team';
+          qaAdmin.department = 'QA Team';
+          changed = true;
+        }
+
+        if (changed) {
+          this.save();
+        }
         return;
       } catch (err) {
         console.warn('Error reading local_db.json, re-seeding:', err.message);
@@ -95,6 +134,7 @@ class LocalDatabase {
     this.data.products = SEED_PRODUCTS.map(p => ({ ...p, created_at: new Date().toISOString() }));
 
     const adminHash = bcrypt.hashSync('admin123', 10);
+    const qaHash = bcrypt.hashSync('qateampass123', 10);
     const customerHash = bcrypt.hashSync('password123', 10);
 
     const adminUser = {
@@ -104,6 +144,22 @@ class LocalDatabase {
       phone: '9876543210',
       password_hash: adminHash,
       role: 'ADMIN',
+      admin_type: 'GENERAL_ADMIN',
+      team: 'General',
+      department: 'General',
+      created_at: new Date().toISOString(),
+    };
+
+    const qaAdminUser = {
+      id: 'admin-qa-001',
+      name: 'QA Team Admin',
+      email: 'admin.qa@example.com',
+      phone: '9876543211',
+      password_hash: qaHash,
+      role: 'ADMIN',
+      admin_type: 'QA_TEAM_ADMIN',
+      team: 'QA Team',
+      department: 'QA Team',
       created_at: new Date().toISOString(),
     };
 
@@ -117,7 +173,7 @@ class LocalDatabase {
       created_at: new Date().toISOString(),
     };
 
-    this.data.users = [adminUser, demoUser];
+    this.data.users = [adminUser, qaAdminUser, demoUser];
 
     // Seed 1 Delivered Order so reviews & complaints can be tested immediately
     this.data.orders = [

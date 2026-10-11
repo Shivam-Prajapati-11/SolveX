@@ -39,13 +39,15 @@ const DEPT_PASSWORDS = {
 
 const UserManagement = () => {
   const { user } = useAuth();
-  const isDepartmentScoped = Boolean(
-    user?.role === 'admin' &&
-    user?.department &&
-    user.department !== 'General' &&
-    user.department !== 'IT' &&
-    user.email !== 'admin@example.com'
+  const isGeneralAdmin = Boolean(
+    user?.email === 'admin@example.com' ||
+    user?.adminType === 'GENERAL_ADMIN' ||
+    user?.admin_type === 'GENERAL_ADMIN' ||
+    user?.isGeneralAdmin ||
+    user?.department === 'General' ||
+    !user?.department
   );
+  const isDepartmentScoped = !isGeneralAdmin;
 
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -235,13 +237,15 @@ const UserManagement = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => setCreateModalOpen(true)}
-            className="btn bg-gradient-to-r from-blue-600 to-purple-600 text-white flex items-center gap-1.5 px-3.5 py-2 text-xs rounded-lg cursor-pointer shadow-md hover:from-blue-700 hover:to-purple-700 font-semibold"
-          >
-            <UserPlus size={15} />
-            <span>Create Department Admin</span>
-          </button>
+          {isGeneralAdmin && (
+            <button
+              onClick={() => setCreateModalOpen(true)}
+              className="btn bg-gradient-to-r from-blue-600 to-purple-600 text-white flex items-center gap-1.5 px-3.5 py-2 text-xs rounded-lg cursor-pointer shadow-md hover:from-blue-700 hover:to-purple-700 font-semibold"
+            >
+              <UserPlus size={15} />
+              <span>Create Department Admin</span>
+            </button>
+          )}
 
           <button
             onClick={loadUsers}
@@ -620,26 +624,31 @@ const UserManagement = () => {
                     <X size={18} />
                   </button>
                   <div className="flex gap-2">
-                    {!(isDepartmentScoped && (selectedUser.department || '').toLowerCase() !== (user.department || '').toLowerCase()) && selectedUser.email !== 'admin@example.com' && (
-                      <>
-                        <button 
-                          onClick={() => handleToggleStatus(selectedUser)} 
-                          className="p-2 bg-[var(--bg-secondary)] rounded-lg text-amber-400 hover:bg-amber-500/20 cursor-pointer"
-                          title={selectedUser.status === 'Active' ? 'Suspend Account' : 'Activate Account'}
-                        >
-                          {selectedUser.status === 'Active' ? <UserX size={16} /> : <UserCheck size={16} />}
-                        </button>
-                        {selectedUser.id !== user?.id && (
+                    {(() => {
+                      const targetIsAdmin = (selectedUser.role || '').toLowerCase() === 'admin';
+                      const canModify = isGeneralAdmin || (!targetIsAdmin && (selectedUser.department || '').toLowerCase() === (user?.department || '').toLowerCase());
+                      if (!canModify || selectedUser.email === 'admin@example.com') return null;
+                      return (
+                        <>
                           <button 
-                            onClick={() => handleDelete(selectedUser.id, selectedUser.name)} 
-                            className="p-2 bg-[var(--bg-secondary)] rounded-lg text-red-400 hover:bg-red-500/20 cursor-pointer"
-                            title="Delete User"
+                            onClick={() => handleToggleStatus(selectedUser)} 
+                            className="p-2 bg-[var(--bg-secondary)] rounded-lg text-amber-400 hover:bg-amber-500/20 cursor-pointer"
+                            title={selectedUser.status === 'Active' ? 'Suspend Account' : 'Activate Account'}
                           >
-                            <Trash2 size={16} />
+                            {selectedUser.status === 'Active' ? <UserX size={16} /> : <UserCheck size={16} />}
                           </button>
-                        )}
-                      </>
-                    )}
+                          {selectedUser.id !== user?.id && (
+                            <button 
+                              onClick={() => handleDelete(selectedUser.id, selectedUser.name)} 
+                              className="p-2 bg-[var(--bg-secondary)] rounded-lg text-red-400 hover:bg-red-500/20 cursor-pointer"
+                              title="Delete User"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 

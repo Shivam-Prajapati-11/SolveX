@@ -79,6 +79,16 @@ const Navbar = ({ onMenuToggle, onMobileMenuToggle, role }) => {
             placeholder="Search complaints..."
             className="form-input pl-8 text-sm"
             style={{ height: '36px', padding: '0 12px 0 32px', fontSize: '0.85rem' }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && e.target.value.trim()) {
+                const query = encodeURIComponent(e.target.value.trim());
+                if (user?.role === 'admin') {
+                  navigate(`/admin/complaints?search=${query}`);
+                } else {
+                  navigate(`/complaint-history?search=${query}`);
+                }
+              }
+            }}
           />
         </div>
       </div>
@@ -169,7 +179,18 @@ const Navbar = ({ onMenuToggle, onMobileMenuToggle, role }) => {
                   {notifications.slice(0, 5).map(n => (
                     <div
                       key={n.id}
-                      onClick={() => markAsRead(n.id)}
+                      onClick={() => {
+                        markAsRead(n.id);
+                        setNotifOpen(false);
+                        const match = (n.title || '').match(/CMP-[A-Za-z0-9-]+/i) || (n.message || '').match(/CMP-[A-Za-z0-9-]+/i);
+                        if (match) {
+                          if (user?.role === 'admin') {
+                            navigate(`/admin/complaints?search=${encodeURIComponent(match[0])}`);
+                          } else {
+                            navigate(`/complaint/${match[0]}`);
+                          }
+                        }
+                      }}
                       className="px-4 py-3 border-b cursor-pointer transition-colors"
                       style={{
                         borderColor: 'var(--border-color)',

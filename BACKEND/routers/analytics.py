@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query
 from models.database import get_db, DBWrapper
 from utils.model_metrics import get_model_metrics
 from utils.department_mapping import build_department_sql_clause, get_matching_departments
-from routers.auth import get_optional_current_user
+from routers.auth import get_optional_current_user, is_general_admin
 
 router = APIRouter(prefix="", tags=["analytics"])
 
@@ -15,12 +15,11 @@ def get_analytics(
     db: DBWrapper = Depends(get_db)
 ):
     """Aggregate statistics & analytics by category, priority, and department for dashboard."""
-    # Enforce strict department isolation for department-scoped admins
+    # Enforce strict department isolation for department-scoped admins (e.g. QA Team Admin)
     is_scoped = False
-    if isinstance(current_user, dict) and current_user.get("role") == "admin":
-        user_dept = current_user.get("department")
-        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
-            department = user_dept
+    if isinstance(current_user, dict) and (current_user.get("role") or "").lower() == "admin":
+        if not is_general_admin(current_user):
+            department = current_user.get("department") or "QA Team"
             is_scoped = True
 
     # ML model metrics (dynamic from latest evaluation & metadata)
@@ -146,7 +145,7 @@ def get_analytics(
             "id": r["id"],
             "text": r["text"],
             "category": r["category"],
-            "confidence": float(r["confidence"]) if r.get("confidence") is not None else 0.85,
+            "confidence": float(r["confidence"]) if r.get("confidence") is not None else 0.70,
             "priority": r["priority"] or "Medium",
             "department": r["department"],
             "createdAt": str(r["created_at"])

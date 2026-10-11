@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query
 from models.database import get_db, DBWrapper
 from utils.model_metrics import get_model_metrics
 from utils.department_mapping import build_department_sql_clause
-from routers.auth import get_optional_current_user
+from routers.auth import get_optional_current_user, is_general_admin
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
@@ -15,11 +15,10 @@ def dashboard_stats(
     current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
-    # Enforce strict department isolation for department-scoped admins
-    if current_user and current_user.get("role") == "admin":
-        user_dept = current_user.get("department")
-        if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
-            department = user_dept
+    # Enforce strict department isolation for department-scoped admins (e.g. QA Team Admin)
+    if current_user and (current_user.get("role") or "").lower() == "admin":
+        if not is_general_admin(current_user):
+            department = current_user.get("department") or "QA Team"
 
     metrics = get_model_metrics()
     target_user_id = user_id or user_id_alt

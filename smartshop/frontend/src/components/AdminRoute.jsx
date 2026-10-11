@@ -7,7 +7,7 @@ const AdminRoute = ({ children }) => {
 
   if (loading) return <LoadingSpinner />;
 
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/login?role=admin" replace />;
   if (!isAdmin) return <Navigate to="/" replace />;
 
   return children;

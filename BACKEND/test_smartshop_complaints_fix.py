@@ -293,4 +293,4 @@ if __name__ == "__main__":
     test_ingest_same_order_id_multiple_complaints()
     test_sync_smartshop_no_false_dedup_same_order()
     test_ingest_50_ticket_ids_unique()
-    print("\n✅ ALL E2E SMARTESHOP-SOLVEX MULTI-COMPLAINT TESTS PASSED")
+    print("\n[PASS] ALL E2E SMARTESHOP-SOLVEX MULTI-COMPLAINT TESTS PASSED")

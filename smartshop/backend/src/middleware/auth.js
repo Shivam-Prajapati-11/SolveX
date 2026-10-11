@@ -16,12 +16,17 @@ const auth = (req, res, next) => {
     }
 
     const token = authHeader.split(' ')[1];
+    if (!token || token === 'null' || token === 'undefined') {
+      return error(res, 'Access denied. Invalid token format.', 401);
+    }
+
     const decoded = jwt.verify(token, JWT_SECRET);
 
     req.user = {
       id: decoded.user_id,
       email: decoded.email,
       role: decoded.role,
+      sessionId: decoded.session_id || null,
     };
 
     next();
