@@ -32,14 +32,21 @@ CREATE TABLE IF NOT EXISTS public.categories (
 CREATE TABLE IF NOT EXISTS public.complaints (
     id VARCHAR(64) PRIMARY KEY,
     user_id VARCHAR(64),
+    order_id VARCHAR(64),
+    product_id VARCHAR(64),
+    product_name VARCHAR(255),
     title VARCHAR(255) NOT NULL,
     description TEXT NOT NULL,
     category VARCHAR(100) NOT NULL,
     confidence REAL DEFAULT 0.85,
     priority VARCHAR(50) NOT NULL,
-    department VARCHAR(100) NOT NULL,
+    department VARCHAR(100),
     status VARCHAR(50) DEFAULT 'Pending',
     assigned_to VARCHAR(100) DEFAULT 'Unassigned',
+    reviewed_by VARCHAR(100),
+    final_category VARCHAR(100),
+    final_department VARCHAR(100),
+    resolved_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -50,7 +57,7 @@ CREATE TABLE IF NOT EXISTS public.predictions (
     category VARCHAR(100) NOT NULL,
     confidence REAL NOT NULL,
     priority VARCHAR(50) NOT NULL,
-    department VARCHAR(100) NOT NULL,
+    department VARCHAR(100),
     needs_review INTEGER DEFAULT 0,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -61,8 +68,41 @@ CREATE TABLE IF NOT EXISTS public.notifications (
     user_id VARCHAR(64),
     title VARCHAR(255) NOT NULL,
     message TEXT NOT NULL,
+    type VARCHAR(50) DEFAULT 'info',
     is_read INTEGER DEFAULT 0,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 6. Products Table
+CREATE TABLE IF NOT EXISTS public.products (
+    id VARCHAR(64) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    price REAL NOT NULL,
+    description TEXT,
+    rating REAL DEFAULT 4.5,
+    stock INTEGER DEFAULT 50,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 7. Orders Table
+CREATE TABLE IF NOT EXISTS public.orders (
+    id VARCHAR(64) PRIMARY KEY,
+    customer_id VARCHAR(64) NOT NULL,
+    customer_name VARCHAR(255),
+    product_id VARCHAR(64) NOT NULL,
+    product_name VARCHAR(255) NOT NULL,
+    quantity INTEGER DEFAULT 1,
+    total_amount REAL NOT NULL,
+    status VARCHAR(50) DEFAULT 'Delivered',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 8. System Settings Table
+CREATE TABLE IF NOT EXISTS public.system_settings (
+    key VARCHAR(64) PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
 -- =========================================================

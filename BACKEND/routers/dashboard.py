@@ -2,6 +2,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from models.database import get_db, DBWrapper
 from utils.model_metrics import get_model_metrics
+from utils.department_mapping import build_department_sql_clause
 from routers.auth import get_optional_current_user
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
@@ -44,9 +45,9 @@ def dashboard_stats(
             "modelAccuracyFormatted": metrics["accuracyFormatted"],
         }
 
-    dept_clause = " WHERE LOWER(department) = LOWER(?)" if department else ""
-    dept_and_clause = " AND LOWER(department) = LOWER(?)" if department else ""
-    dept_params = (department,) if department else ()
+    dept_and_clause, dept_params_list = build_department_sql_clause(department, is_pg=db.is_pg)
+    dept_clause = (" WHERE 1=1 " + dept_and_clause) if dept_and_clause else ""
+    dept_params = tuple(dept_params_list)
 
     total_row = db.execute(f"SELECT COUNT(*) as total FROM complaints{dept_clause}", dept_params).fetchone()
     total = (total_row["total"] if total_row else 0) or 0
@@ -60,12 +61,15 @@ def dashboard_stats(
     in_prog_row = db.execute(f"SELECT COUNT(*) as in_prog FROM complaints WHERE LOWER(status) IN ('in progress', 'progress'){dept_and_clause}", dept_params).fetchone()
     in_prog = (in_prog_row["in_prog"] if in_prog_row else 0) or 0
     
-    # Query real users without artificial inflation
-    if department:
-        u_row = db.execute("SELECT COUNT(*) as u_count FROM users WHERE LOWER(department) = LOWER(?)", (department,)).fetchone()
-    else:
-        u_row = db.execute("SELECT COUNT(*) as u_count FROM users").fetchone()
-    real_users = (u_row["u_count"] if u_row else 0) or 0
+    # Query real registered users and total accounts from database
+    total_users_row = db.execute("SELECT COUNT(*) as cnt FROM users").fetchone()
+    total_users = (total_users_row["cnt"] if total_users_row else 0) or 0
+
+    registered_cust_row = db.execute("SELECT COUNT(*) as cnt FROM users WHERE LOWER(role) = 'user'").fetchone()
+    registered_users = (registered_cust_row["cnt"] if registered_cust_row else 0) or 0
+
+    admin_row = db.execute("SELECT COUNT(*) as cnt FROM users WHERE LOWER(role) = 'admin'").fetchone()
+    total_admins = (admin_row["cnt"] if admin_row else 0) or 0
     
     rate = round((resolved / total * 100), 1) if total > 0 else 88.5
     
@@ -81,9 +85,12 @@ def dashboard_stats(
         "resolutionRate": rate,
         "avgResolutionHours": 28.8,
         "avgResolutionDays": 1.2,
-        "realUsers": real_users,
-        "activeUsers": real_users,
-        "totalUsers": real_users,
+        "realUsers": total_users,
+        "activeUsers": total_users,
+        "totalUsers": total_users,
+        "registeredUsers": registered_users,
+        "registeredCustomers": registered_users,
+        "totalAdmins": total_admins,
         "modelAccuracy": metrics["accuracy"],
         "modelAccuracyFormatted": metrics["accuracyFormatted"],
     }
@@ -99,8 +106,9 @@ def dashboard_monthly(
         if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
             department = user_dept
 
-    dept_clause = " WHERE LOWER(department) = LOWER(?)" if department else ""
-    dept_params = (department,) if department else ()
+    dept_and_clause, dept_params_list = build_department_sql_clause(department, is_pg=db.is_pg)
+    dept_clause = (" WHERE 1=1 " + dept_and_clause) if dept_and_clause else ""
+    dept_params = tuple(dept_params_list)
     # Group complaints by month if possible, otherwise provide structured monthly stats
     rows = db.execute(
         f"SELECT strftime('%m', created_at) as month_num, COUNT(*) as count "
@@ -130,8 +138,9 @@ def category_distribution(
         if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
             department = user_dept
 
-    dept_clause = " WHERE LOWER(department) = LOWER(?)" if department else ""
-    dept_params = (department,) if department else ()
+    dept_and_clause, dept_params_list = build_department_sql_clause(department, is_pg=db.is_pg)
+    dept_clause = (" WHERE 1=1 " + dept_and_clause) if dept_and_clause else ""
+    dept_params = tuple(dept_params_list)
     rows = db.execute(f"SELECT category, COUNT(*) as count FROM complaints{dept_clause} GROUP BY category", dept_params).fetchall()
     if rows:
         return [{"category": r["category"], "count": r["count"]} for r in rows]

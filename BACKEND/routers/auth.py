@@ -87,6 +87,19 @@ def register(data: RegisterSchema, db: DBWrapper = Depends(get_db)):
     )
     db.commit()
 
+    # Create welcome notification in notifications table
+    from routers.notifications import add_notification
+    try:
+        add_notification(
+            db,
+            title="Welcome to SolveX!",
+            message=f"Welcome {data.name.strip()}! Your account has been registered successfully. You can now browse products and submit complaints anytime.",
+            user_id=user_id,
+            type="success"
+        )
+    except Exception as notif_err:
+        print(f"[Notifications] Error inserting welcome notification: {notif_err}")
+
     user_row = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     token = f"token_{user_id}_{uuid.uuid4().hex[:8]}"
     return {

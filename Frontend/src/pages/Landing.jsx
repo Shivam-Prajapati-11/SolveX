@@ -271,7 +271,7 @@ const Hero = () => {
 
 /* ─── Features ───────────────────────────────── */
 const FEATURES = [
-  { icon: Brain,    color: '#4F46E5', bg: '#EEF2FF', title: 'AI Categorization',     desc: 'NLP automatically classifies complaints into departments with 83.6% accuracy.' },
+  { icon: Brain,    color: '#4F46E5', bg: '#EEF2FF', title: 'AI Categorization',     desc: 'NLP automatically classifies complaints into departments with 93.9% accuracy.' },
   { icon: Zap,      color: '#D97706', bg: '#FEF3C7', title: 'Auto Priority',          desc: 'Detect urgency from tone and keywords — critical issues skip the queue.' },
   { icon: Target,   color: '#DC2626', bg: '#FEE2E2', title: 'Smart Routing',          desc: 'Instantly dispatch tickets to the best-equipped agent or team.' },
   { icon: Clock,    color: '#059669', bg: '#D1FAE5', title: 'Real-time Tracking',     desc: 'Live status updates keep customers informed at every step.' },
@@ -427,7 +427,7 @@ const Testimonials = () => {
 const FaqSection = () => {
   const [open, setOpen] = useState(null);
   const faqs = FAQ?.length ? FAQ.map(f => ({ q: f.q || f.question, a: f.a || f.answer })) : [
-    { q:'How accurate is the AI categorization?', a:'Our AI achieves 83.6% test accuracy (0.73 macro-F1) trained on real e-commerce complaint data across 22 categories.' },
+    { q:'How accurate is the AI categorization?', a:'Our AI achieves 93.9% test accuracy (0.73 macro-F1) trained on real e-commerce complaint data across 22 categories.' },
     { q:'Can it integrate with our existing tools?', a:'Yes — Salesforce, Zendesk, Intercom out of the box, plus a full REST API for custom integrations.' },
     { q:'What languages are supported?', a:'We support 40+ languages with automatic detection and translation built in.' },
     { q:'Is my data secure?', a:'Enterprise-grade AES-256 encryption. SOC2 compliant and GDPR-ready. Your data is never used for model training without consent.' },

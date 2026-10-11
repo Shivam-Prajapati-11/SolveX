@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from models.database import init_db, get_db, DBWrapper
 from utils.predictor import predictor
 from utils.department_mapping import DEPARTMENT_MAP, OPERATIONAL_DEPARTMENTS, VALID_COMPLAINT_CATEGORIES
-from routers import auth, complaints, dashboard, users, categories, notifications, reports, settings, analytics, products, orders
+from routers import auth, complaints, dashboard, users, categories, notifications, reports, settings, analytics, products, orders, integrations
 from schemas.complaint import (
     PredictionRequest, PredictionResponse, BatchPredictionRequest, BatchPredictionResponse,
     PredictComplaintRequest, PredictComplaintResponse
@@ -122,6 +122,7 @@ api_router.include_router(settings.router)
 api_router.include_router(analytics.router)
 api_router.include_router(products.router)
 api_router.include_router(orders.router)
+api_router.include_router(integrations.router)
 
 @app.get("/")
 def read_root():
