@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Depends, Query
 from pydantic import BaseModel
 from models.database import get_db, DBWrapper, DEFAULT_ML_CATEGORIES
-from routers.auth import get_optional_current_user
+from routers.auth import get_optional_current_user, require_general_admin
 
 router = APIRouter(prefix="/categories", tags=["categories"])
 
@@ -46,8 +46,11 @@ def get_categories(
     return [{"id": r["id"], "name": r["name"], "description": r["description"], "priority": r["priority"], "department": r["department"]} for r in rows]
 
 @router.post("/sync")
-def sync_categories(db: DBWrapper = Depends(get_db)):
-    """Sync all ML model categories into the database table."""
+def sync_categories(
+    admin: dict = Depends(require_general_admin),
+    db: DBWrapper = Depends(get_db)
+):
+    """Sync all ML model categories into the database table. Only General Admin allowed."""
     for cat in DEFAULT_ML_CATEGORIES:
         if db.is_pg:
             cat_sql = """
@@ -76,7 +79,11 @@ def sync_categories(db: DBWrapper = Depends(get_db)):
     return {"message": "Successfully synchronized categories", "count": len(rows), "categories": rows}
 
 @router.post("")
-def create_category(data: CategorySchema, db: DBWrapper = Depends(get_db)):
+def create_category(
+    data: CategorySchema,
+    admin: dict = Depends(require_general_admin),
+    db: DBWrapper = Depends(get_db)
+):
     cat_id = str(uuid.uuid4())
     db.execute(
         "INSERT INTO categories (id, name, description, priority, department) VALUES (?, ?, ?, ?, ?)",
@@ -86,7 +93,12 @@ def create_category(data: CategorySchema, db: DBWrapper = Depends(get_db)):
     return {"id": cat_id, "name": data.name, "description": data.description, "priority": data.priority, "department": data.department}
 
 @router.put("/{category_id}")
-def update_category(category_id: str, data: CategorySchema, db: DBWrapper = Depends(get_db)):
+def update_category(
+    category_id: str,
+    data: CategorySchema,
+    admin: dict = Depends(require_general_admin),
+    db: DBWrapper = Depends(get_db)
+):
     db.execute(
         "UPDATE categories SET name=?, description=?, priority=?, department=? WHERE id=?",
         (data.name, data.description, data.priority, data.department, category_id)
@@ -95,7 +107,11 @@ def update_category(category_id: str, data: CategorySchema, db: DBWrapper = Depe
     return {"id": category_id, "name": data.name, "description": data.description, "priority": data.priority, "department": data.department}
 
 @router.delete("/{category_id}")
-def delete_category(category_id: str, db: DBWrapper = Depends(get_db)):
+def delete_category(
+    category_id: str,
+    admin: dict = Depends(require_general_admin),
+    db: DBWrapper = Depends(get_db)
+):
     db.execute("DELETE FROM categories WHERE id=?", (category_id,))
     db.commit()
     return {"message": "Category deleted", "id": category_id}

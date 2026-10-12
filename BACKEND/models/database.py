@@ -241,7 +241,7 @@ def init_db():
                 title {text_type} NOT NULL,
                 description {text_type} NOT NULL,
                 category {text_type} NOT NULL,
-                confidence REAL DEFAULT 0.85,
+                confidence REAL DEFAULT 0.70,
                 priority {text_type} NOT NULL,
                 department {text_type},
                 status {text_type} DEFAULT 'Pending',
@@ -279,7 +279,7 @@ def init_db():
                             title TEXT NOT NULL,
                             description TEXT NOT NULL,
                             category TEXT NOT NULL,
-                            confidence REAL DEFAULT 0.85,
+                            confidence REAL DEFAULT 0.70,
                             priority TEXT NOT NULL,
                             department TEXT,
                             status TEXT DEFAULT 'Pending',
@@ -538,6 +538,7 @@ def init_db():
         # 9. Default accounts for departments & testing
         default_admins = [
             ("General Admin", "admin@example.com", "admin", "General"),
+            ("QA Team Admin", "admin.qa@example.com", "admin", "QA Team"),
             ("Technical Support Admin", "admin.tech@example.com", "admin", "Technical Support"),
             ("Product Support Admin", "admin.product@example.com", "admin", "Product Support"),
             ("Order Delivery Admin", "admin.delivery@example.com", "admin", "Order / Delivery Team"),
@@ -559,11 +560,11 @@ def init_db():
                 cursor.execute(insert_sql, (str(uuid.uuid4()), a_name, a_email, admin_pwd_hash, a_role, a_dept, "active"))
             else:
                 update_sql = (
-                    "UPDATE users SET role = %s, department = %s, password_hash = %s WHERE email = %s"
+                    "UPDATE users SET role = %s, department = %s WHERE email = %s"
                     if is_pg else
-                    "UPDATE users SET role = ?, department = ?, password_hash = ? WHERE email = ?"
+                    "UPDATE users SET role = ?, department = ? WHERE email = ?"
                 )
-                cursor.execute(update_sql, (a_role, a_dept, admin_pwd_hash, a_email))
+                cursor.execute(update_sql, (a_role, a_dept, a_email))
 
         # Ensure regular user exists
         user_pwd_hash = hashlib.sha256("user123".encode()).hexdigest()
@@ -580,11 +581,37 @@ def init_db():
         # Re-align any old complaints and predictions to official departments & status
         try:
             cursor.execute("UPDATE complaints SET category = 'Needs Review', department = NULL, status = 'Manual Review Required' WHERE category IN ('Irrelevant or Unclear', 'Needs Review')")
-            cursor.execute("UPDATE complaints SET department = 'Technical Support' WHERE category IN ('Battery Issue', 'Charging Issue', 'Audio Issue', 'Connectivity Issue', 'Display Issue', 'Software Issue', 'Compatibility Issue', 'Performance Issue', 'Feature Issue', 'Power Issue') AND (department IS NULL OR department IN ('QA Team', 'General', 'IT Support', 'Service'))")
-            cursor.execute("UPDATE complaints SET department = 'Product Support' WHERE category IN ('Defective Product', 'Physical Damage', 'Build Quality Issue', 'Product Quality Issue', 'Product Information Issue', 'Warranty/Service Issue') AND (department IS NULL OR department IN ('QA Team', 'General', 'IT Support', 'Service'))")
+            cursor.execute("UPDATE complaints SET department = 'Technical Support' WHERE category IN ('Battery Issue', 'Charging Issue', 'Audio Issue', 'Connectivity Issue', 'Display Issue', 'Software Issue', 'Compatibility Issue', 'Performance Issue', 'Feature Issue', 'Power Issue') AND (department IS NULL OR department IN ('General', 'IT Support', 'Service'))")
+            cursor.execute("UPDATE complaints SET department = 'Product Support' WHERE category IN ('Defective Product', 'Physical Damage', 'Build Quality Issue', 'Product Quality Issue', 'Product Information Issue', 'Warranty/Service Issue') AND (department IS NULL OR department IN ('General', 'IT Support', 'Service'))")
             cursor.execute("UPDATE complaints SET department = 'Order / Delivery Team' WHERE category IN ('Return/Refund Issue', 'Packaging Issue', 'Missing Item', 'Delivery Issue', 'Wrong Product') AND (department IS NULL OR department IN ('Logistics', 'Fulfillment', 'Returns', 'General'))")
         except Exception as comp_align_err:
             print(f"[Database] Complaint align note: {comp_align_err}")
+
+        # Seed sample QA Team complaints if QA Team has no complaints
+        try:
+            cursor.execute("SELECT COUNT(*) FROM complaints WHERE department = 'QA Team'")
+            qa_cnt_row = cursor.fetchone()
+            qa_cnt = qa_cnt_row[0] if isinstance(qa_cnt_row, (tuple, list)) else (qa_cnt_row.get("count", 0) if isinstance(qa_cnt_row, dict) else 0)
+            if not qa_cnt:
+                qa_complaints = [
+                    ("CMP-QA-901", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Audio driver latency and QA compliance failure", "Hardware QA verification identified inconsistent Bluetooth latency in firmware build v2.4.", "Audio Issue", 0.95, "High", "QA Team", "In Progress"),
+                    ("CMP-QA-902", "user-1", "ORD-7002", "prod-102", "VoltFast 65W GaN Fast Charger", "Overcurrent protection triggering premature shutdown", "Quality assurance bench test revealed current spike threshold triggers cutoff at 58W.", "Charging Issue", 0.92, "Medium", "QA Team", "Pending"),
+                    ("CMP-QA-903", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "OLED pixel defect during thermal stress cycle", "Display QA stress test detected cluster of stuck pixels under 40C chamber testing.", "Display Issue", 0.94, "High", "QA Team", "Resolved"),
+                    ("CMP-QA-904", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Battery cycle degradation exceeds 5% in 50 cycles", "QA endurance protocol flagged premature cell degradation exceeding specification tolerance.", "Battery Issue", 0.91, "Medium", "QA Team", "Pending"),
+                ]
+                for q_id, q_u, q_ord, q_pid, q_pname, q_title, q_desc, q_cat, q_conf, q_prio, q_dept, q_stat in qa_complaints:
+                    if is_pg:
+                        cursor.execute(
+                            "INSERT INTO complaints (id, user_id, order_id, product_id, product_name, title, description, category, confidence, priority, department, status) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
+                            (q_id, q_u, q_ord, q_pid, q_pname, q_title, q_desc, q_cat, q_conf, q_prio, q_dept, q_stat)
+                        )
+                    else:
+                        cursor.execute(
+                            "INSERT OR IGNORE INTO complaints (id, user_id, order_id, product_id, product_name, title, description, category, confidence, priority, department, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            (q_id, q_u, q_ord, q_pid, q_pname, q_title, q_desc, q_cat, q_conf, q_prio, q_dept, q_stat)
+                        )
+        except Exception as qa_seed_err:
+            print(f"[Database] QA Seed note: {qa_seed_err}")
 
         try:
             cursor.execute("UPDATE predictions SET department = 'Technical Support' WHERE category IN ('Battery Issue', 'Charging Issue', 'Audio Issue', 'Connectivity Issue', 'Display Issue', 'Software Issue', 'Compatibility Issue', 'Performance Issue', 'Feature Issue', 'Power Issue')")

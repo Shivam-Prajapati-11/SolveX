@@ -90,10 +90,10 @@ DEFAULT_CONFIDENCE_THRESHOLD = float(os.getenv("CONFIDENCE_THRESHOLD", "0.70"))
 
 # 6. Unified Department Group Aliases (Bridging legacy admin departments with ML operational departments)
 DEPARTMENT_GROUPS: Dict[str, List[str]] = {
-    "technical support": ["Technical Support", "QA Team", "IT Support", "IT"],
-    "product support": ["Product Support", "QA Team", "Service"],
+    "technical support": ["Technical Support", "IT Support", "IT"],
+    "product support": ["Product Support", "Service"],
     "order / delivery team": ["Order / Delivery Team", "Logistics", "Fulfillment", "Returns", "Delivery"],
-    "qa team": ["QA Team", "Technical Support", "Product Support"],
+    "qa team": ["QA Team", "QA", "Quality Assurance"],
     "logistics": ["Logistics", "Order / Delivery Team"],
     "fulfillment": ["Fulfillment", "Order / Delivery Team"],
     "returns": ["Returns", "Order / Delivery Team"],

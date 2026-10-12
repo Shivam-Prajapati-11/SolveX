@@ -28,6 +28,11 @@ class UserResponse(BaseModel):
     name: str
     email: str
     role: str
+    adminType: Optional[str] = None
+    admin_type: Optional[str] = None
+    isGeneralAdmin: Optional[bool] = None
+    isQaAdmin: Optional[bool] = None
+    status: Optional[str] = "active"
     phone: Optional[str] = None
     department: Optional[str] = None
     twoFactorEnabled: Optional[bool] = None

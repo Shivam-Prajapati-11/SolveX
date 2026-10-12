@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Search, Filter, Download, FileText, ChevronDown, ChevronUp, 
   Eye, UserPlus, Edit3, Trash2, CheckSquare, Square, X, AlertCircle, 
@@ -46,21 +46,27 @@ const VALID_CATEGORIES = Object.keys(DEPT_MAP);
 const ComplaintManagement = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(searchParams.get('search') || '');
   const [selected, setSelected] = useState([]);
   
   // Department filter is strictly locked to logged in admin's department if scoped
-  const isDepartmentScoped = Boolean(
-    user?.role === 'admin' &&
-    user?.department &&
-    !['General', 'IT', 'Administrator', 'All'].includes(user.department) &&
-    user.email !== 'admin@example.com'
+  const isGeneralAdmin = Boolean(
+    user?.email === 'admin@example.com' ||
+    user?.adminType === 'GENERAL_ADMIN' ||
+    user?.admin_type === 'GENERAL_ADMIN' ||
+    user?.isGeneralAdmin ||
+    user?.department === 'General' ||
+    !user?.department
   );
+  const isDepartmentScoped = !isGeneralAdmin;
 
-  const defaultDept = isDepartmentScoped ? user.department : 'All';
+  const defaultDept = isDepartmentScoped
+    ? (user?.department || 'QA Team')
+    : 'All';
   const [selectedDepartment, setSelectedDepartment] = useState(defaultDept);
   const [statusFilter, setStatusFilter] = useState('All');
   const [priorityFilter, setPriorityFilter] = useState('All');
@@ -83,26 +89,27 @@ const ComplaintManagement = () => {
   const [agents, setAgents] = useState([]);
 
   useEffect(() => {
-    if (isDepartmentScoped) {
-      setSelectedDepartment(user.department);
+    const qSearch = searchParams.get('search');
+    if (qSearch) {
+      setSearch(qSearch);
+      setSelectedDepartment('All');
     }
-  }, [user?.department, isDepartmentScoped]);
+  }, [searchParams]);
 
   useEffect(() => {
     loadComplaints();
     loadAgents();
-  }, [selectedDepartment, isDepartmentScoped, sourceFilter]);
+  }, [sourceFilter, user?.department, isDepartmentScoped]);
 
   const loadComplaints = async () => {
     setLoading(true);
     try {
       const filters = {};
-      const activeDept = isDepartmentScoped ? user.department : selectedDepartment;
-      if (activeDept && activeDept !== 'All' && activeDept !== 'Needs Manual Review') {
-        filters.department = activeDept;
-      }
       if (sourceFilter && sourceFilter !== 'All') {
         filters.source = sourceFilter;
+      }
+      if (isDepartmentScoped) {
+        filters.department = user?.department || 'QA Team';
       }
       const data = await complaintService.getAll(filters);
       setComplaints(Array.isArray(data) ? data : []);
@@ -185,7 +192,7 @@ const ComplaintManagement = () => {
   const handleDelete = (id) => {
     Swal.fire({
       title: 'Delete Complaint?',
-      text: "This record will be permanently deleted from the database.",
+      text: "This record will be permanently deleted from the data base.",
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
@@ -320,16 +327,35 @@ const ComplaintManagement = () => {
   };
 
   // Official Departments List (Section 7 & 17)
-  const availableDepartments = [
-    'All', 
-    'Technical Support', 
-    'Product Support', 
-    'Order / Delivery Team', 
-    'Needs Manual Review'
-  ];
+  const availableDepartments = isDepartmentScoped
+    ? [user?.department || 'QA Team']
+    : [
+        'All', 
+        'Technical Support', 
+        'Product Support', 
+        'Order / Delivery Team', 
+        'QA Team',
+        'Needs Manual Review'
+      ];
+
+  // Helper to determine if a complaint needs manual review / triage
+  const isNeedsReview = (c) => {
+    return !c.department || 
+           c.department === 'Manual Review' || 
+           c.department === 'Needs Review' ||
+           c.status === 'Needs Manual Review' || 
+           c.status === 'Manual Review Required' || 
+           (c.category || '') === 'Needs Review' || 
+           (c.category || '') === 'Irrelevant or Unclear';
+  };
 
   // Check department compatibility taking aliases into account
   const isDepartmentMatch = (complaintDept, filterDept) => {
+    if (isDepartmentScoped) {
+      const myDept = (user?.department || 'QA Team').toLowerCase().trim();
+      const cDept = (complaintDept || '').toLowerCase().trim();
+      return cDept === myDept || (myDept === 'qa team' && (cDept === 'qa' || cDept === 'quality assurance'));
+    }
     if (!filterDept || filterDept === 'All') return true;
     if (filterDept === 'Needs Manual Review' || filterDept === 'Manual Review') {
       return !complaintDept || complaintDept === 'Manual Review' || complaintDept === 'Needs Review';
@@ -339,10 +365,10 @@ const ComplaintManagement = () => {
     if (cDept === fDept) return true;
 
     const groups = {
-      'technical support': ['technical support', 'qa team', 'it support', 'it'],
-      'product support': ['product support', 'qa team', 'service'],
+      'technical support': ['technical support', 'it support', 'it'],
+      'product support': ['product support', 'service'],
       'order / delivery team': ['order / delivery team', 'logistics', 'fulfillment', 'returns', 'delivery'],
-      'qa team': ['qa team', 'technical support', 'product support'],
+      'qa team': ['qa team', 'qa', 'quality assurance'],
       'logistics': ['logistics', 'order / delivery team'],
       'fulfillment': ['fulfillment', 'order / delivery team'],
       'returns': ['returns', 'order / delivery team'],
@@ -362,33 +388,45 @@ const ComplaintManagement = () => {
 
   // Filter complaints in memory
   const filteredComplaints = complaints.filter(c => {
-    const matchesSearch = (c.title || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.id || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.user || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.userName || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.customerName || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.customerEmail || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.productName || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.orderId || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.source || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.category || '').toLowerCase().includes(search.toLowerCase());
+    const s = search.toLowerCase().trim();
+    const matchesSearch = !s || (
+      (c.title || '').toLowerCase().includes(s) ||
+      (c.id || '').toLowerCase().includes(s) ||
+      (c.ticketId || '').toLowerCase().includes(s) ||
+      (c.ticket_id || '').toLowerCase().includes(s) ||
+      (c.user || '').toLowerCase().includes(s) ||
+      (c.userName || '').toLowerCase().includes(s) ||
+      (c.customerName || '').toLowerCase().includes(s) ||
+      (c.customerEmail || '').toLowerCase().includes(s) ||
+      (c.productName || '').toLowerCase().includes(s) ||
+      (c.orderId || '').toLowerCase().includes(s) ||
+      (c.source || '').toLowerCase().includes(s) ||
+      (c.category || '').toLowerCase().includes(s) ||
+      (c.description || '').toLowerCase().includes(s) ||
+      (c.reviewText || '').toLowerCase().includes(s)
+    );
     const matchesStatus = statusFilter === 'All' || (c.status || '').toLowerCase() === statusFilter.toLowerCase();
     const matchesPriority = priorityFilter === 'All' || (c.priority || '').toLowerCase() === priorityFilter.toLowerCase();
     const matchesSource = sourceFilter === 'All' || (c.source || 'Solvex Web').toLowerCase() === sourceFilter.toLowerCase();
 
     let matchesDept = true;
     if (isDepartmentScoped) {
-      matchesDept = isDepartmentMatch(c.department, user.department);
+      matchesDept = isDepartmentMatch(c.department, user?.department || 'QA Team');
+    } else if (selectedDepartment === 'All') {
+      matchesDept = true;
     } else if (selectedDepartment === 'Needs Manual Review') {
-      matchesDept = (c.status === 'Needs Manual Review' || c.status === 'Manual Review Required' || c.department === null || (c.category || '') === 'Needs Review' || (c.category || '') === 'Irrelevant or Unclear');
-    } else if (selectedDepartment !== 'All') {
+      matchesDept = isNeedsReview(c);
+    } else if (selectedDepartment) {
       matchesDept = isDepartmentMatch(c.department, selectedDepartment);
     }
 
-    return matchesSearch && matchesStatus && matchesPriority && matchesDept && matchesSource;
+    // When explicitly searching by ID or keyword, allow search results across complaints for general admins, but stay scoped for department admins
+    const deptPass = isDepartmentScoped ? matchesDept : (s ? true : matchesDept);
+
+    return matchesSearch && matchesStatus && matchesPriority && deptPass && matchesSource;
   });
 
-  const manualReviewCount = complaints.filter(c => c.status === 'Needs Manual Review' || c.status === 'Manual Review Required' || c.department === null || c.category === 'Needs Review' || c.category === 'Irrelevant or Unclear').length;
+  const manualReviewCount = complaints.filter(c => isNeedsReview(c)).length;
 
   return (
     <div className="p-6 space-y-6">
@@ -458,7 +496,7 @@ const ComplaintManagement = () => {
             ? complaints.length 
             : dept === 'Needs Manual Review'
               ? manualReviewCount
-              : complaints.filter(c => (c.department || '').toLowerCase() === dept.toLowerCase()).length;
+              : complaints.filter(c => isDepartmentMatch(c.department, dept)).length;
 
           const isActive = selectedDepartment === dept;
           const isManual = dept === 'Needs Manual Review';

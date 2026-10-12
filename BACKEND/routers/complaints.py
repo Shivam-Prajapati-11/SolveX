@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query, status
 from models.database import get_db, DBWrapper
 from utils.predictor import predictor
 from utils.department_mapping import get_department_for_category, DEPARTMENT_MAP, build_department_sql_clause, get_matching_departments
-from routers.auth import get_optional_current_user
+from routers.auth import get_optional_current_user, is_general_admin, is_qa_team_admin
 from schemas.complaint import (
     PredictionRequest, PredictionResponse, BatchPredictionRequest, BatchPredictionResponse,
     PredictComplaintRequest, PredictComplaintResponse,
@@ -77,11 +77,10 @@ def get_complaints(
     current_user: Optional[dict] = Depends(get_optional_current_user),
     db: DBWrapper = Depends(get_db)
 ):
-    # Enforce strict department isolation for department-scoped admins
-    if current_user and current_user.get("role") == "admin":
-        user_dept = current_user.get("department")
-        if user_dept and user_dept not in ("General", "IT", "Administrator") and current_user.get("email") != "admin@example.com":
-            department = user_dept
+    # Enforce strict department isolation for department-scoped admins (e.g. QA Team Admin)
+    if current_user and (current_user.get("role") or "").lower() == "admin":
+        if not is_general_admin(current_user):
+            department = current_user.get("department") or "QA Team"
 
     query = """
         SELECT c.*, u.name as user_name, u.email as user_email 
@@ -132,15 +131,17 @@ def get_complaints(
         # unassigned / not-yet-routed complaints alongside their own
         # department's work, and can categorise / re-assign them.
         if dept_clause:
-            triage_clause = """ OR (
-                c.department IS NULL
-                OR LOWER(COALESCE(c.status,'')) IN ('needs manual review','manual review required')
-                OR LOWER(COALESCE(c.category,'')) IN ('needs review','irrelevant or unclear')
-                OR LOWER(COALESCE(c.assigned_to,'unassigned')) = 'unassigned'
-            )"""
-            query += " AND (" + dept_clause[5:] + triage_clause + ")"
-        else:
-            query += dept_clause
+            if is_general_admin(current_user):
+                triage_clause = """ OR (
+                    c.department IS NULL
+                    OR LOWER(COALESCE(c.status,'')) IN ('needs manual review','manual review required')
+                    OR LOWER(COALESCE(c.category,'')) IN ('needs review','irrelevant or unclear')
+                    OR LOWER(COALESCE(c.assigned_to,'unassigned')) = 'unassigned'
+                )"""
+                query += " AND (" + dept_clause[5:] + triage_clause + ")"
+            else:
+                # Scoped admins (e.g. QA Team Admin) are strictly limited to their own assigned department
+                query += dept_clause
         params.extend(dept_params)
 
     if source and source.lower() != 'all':
@@ -148,9 +149,9 @@ def get_complaints(
         params.append(source.lower())
 
     if search:
-        query += " AND (c.title LIKE ? OR c.description LIKE ? OR c.product_name LIKE ? OR c.order_id LIKE ? OR c.customer_name LIKE ? OR c.customer_email LIKE ?)"
+        query += " AND (c.id LIKE ? OR c.title LIKE ? OR c.description LIKE ? OR c.product_name LIKE ? OR c.order_id LIKE ? OR c.customer_name LIKE ? OR c.customer_email LIKE ?)"
         s = f"%{search}%"
-        params.extend([s, s, s, s, s, s])
+        params.extend([s, s, s, s, s, s, s])
         
     query += " ORDER BY c.created_at DESC"
     rows = db.execute(query, tuple(params)).fetchall()
@@ -176,7 +177,7 @@ def get_complaints(
             "description": r.get("description") or "",
             "reviewText": r.get("description") or "",
             "category": r.get("category"),
-            "confidence": float(r["confidence"]) if r.get("confidence") is not None else 0.85,
+            "confidence": float(r["confidence"]) if r.get("confidence") is not None else 0.70,
             "priority": r.get("priority") or "Medium",
             "department": r.get("department"),
             "status": r.get("status") or "Pending",
@@ -234,10 +235,26 @@ def get_manual_review_queue(db: DBWrapper = Depends(get_db)):
     return result
 
 @router.get("/{complaint_id}")
-def get_complaint_by_id(complaint_id: str, db: DBWrapper = Depends(get_db)):
+def get_complaint_by_id(
+    complaint_id: str,
+    current_user: Optional[dict] = Depends(get_optional_current_user),
+    db: DBWrapper = Depends(get_db)
+):
     r = db.execute("SELECT * FROM complaints WHERE id = ?", (complaint_id,)).fetchone()
     if not r:
         raise HTTPException(status_code=404, detail="Complaint not found")
+
+    # Scope verification: QA Team Admin can only view QA Team complaints
+    if current_user and (current_user.get("role") or "").lower() == "admin":
+        if not is_general_admin(current_user):
+            user_dept = (current_user.get("department") or "QA Team").lower().strip()
+            c_dept = (r.get("department") or "").lower().strip()
+            if c_dept != user_dept:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Access denied: You do not have permission to view complaints outside your assigned team."
+                )
+
     user_display = r.get("customer_name") or r.get("user_id") or "Customer"
     return {
         "id": r["id"],
@@ -254,7 +271,7 @@ def get_complaint_by_id(complaint_id: str, db: DBWrapper = Depends(get_db)):
         "description": r["description"],
         "reviewText": r["description"],
         "category": r["category"],
-        "confidence": float(r["confidence"]) if r.get("confidence") is not None else 0.85,
+        "confidence": float(r["confidence"]) if r.get("confidence") is not None else 0.70,
         "priority": r["priority"],
         "department": r["department"],
         "status": r["status"],
@@ -388,11 +405,31 @@ def manual_review_decision(complaint_id: str, data: ManualReviewDecisionSchema, 
     }
 
 @router.put("/{complaint_id}")
-def update_complaint(complaint_id: str, data: ComplaintUpdateSchema, db: DBWrapper = Depends(get_db)):
+def update_complaint(
+    complaint_id: str,
+    data: ComplaintUpdateSchema,
+    current_user: Optional[dict] = Depends(get_optional_current_user),
+    db: DBWrapper = Depends(get_db)
+):
     r = db.execute("SELECT * FROM complaints WHERE id = ?", (complaint_id,)).fetchone()
     if not r:
         raise HTTPException(status_code=404, detail="Complaint not found")
     
+    if current_user and (current_user.get("role") or "").lower() == "admin":
+        if not is_general_admin(current_user):
+            user_dept = (current_user.get("department") or "QA Team").lower().strip()
+            c_dept = (r.get("department") or "").lower().strip()
+            if c_dept != user_dept:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Access denied: You do not have permission to modify complaints outside your assigned team."
+                )
+            if data.department and data.department.lower().strip() != user_dept:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Access denied: Team-specific admins cannot reassign tickets to other teams."
+                )
+
     title = data.title if data.title is not None else r["title"]
     desc = data.description if data.description is not None else r["description"]
     priority = data.priority if data.priority is not None else r["priority"]
@@ -442,10 +479,14 @@ def update_complaint_status(
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found")
 
-    user_dept = current_user.get("department")
-    if user_dept and user_dept not in ("General", "IT") and current_user.get("email") != "admin@example.com":
-        if (complaint["department"] or "").lower() != user_dept.lower():
-            raise HTTPException(status_code=403, detail="You can only update complaints in your department")
+    if not is_general_admin(current_user):
+        user_dept = (current_user.get("department") or "QA Team").lower().strip()
+        c_dept = (complaint.get("department") or "").lower().strip()
+        if c_dept != user_dept:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied: You can only update complaints in your assigned team"
+            )
 
     if data.assignedTo:
         db.execute("UPDATE complaints SET status = ?, assigned_to = ? WHERE id = ?", (data.status, data.assignedTo, complaint_id))
@@ -470,7 +511,27 @@ def update_complaint_status(
     return {"message": "Status updated successfully", "id": complaint_id, "status": data.status}
 
 @router.delete("/{complaint_id}")
-def delete_complaint(complaint_id: str, db: DBWrapper = Depends(get_db)):
+def delete_complaint(
+    complaint_id: str,
+    current_user: Optional[dict] = Depends(get_optional_current_user),
+    db: DBWrapper = Depends(get_db)
+):
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Authentication required to delete complaints")
+
+    complaint = db.execute("SELECT * FROM complaints WHERE id = ?", (complaint_id,)).fetchone()
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+
+    if not is_general_admin(current_user):
+        user_dept = (current_user.get("department") or "QA Team").lower().strip()
+        c_dept = (complaint.get("department") or "").lower().strip()
+        if c_dept != user_dept:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied: You cannot delete complaints belonging to other teams."
+            )
+
     db.execute("DELETE FROM complaints WHERE id = ?", (complaint_id,))
     db.commit()
     return {"message": "Complaint deleted successfully", "id": complaint_id}

@@ -1,27 +1,42 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Form, Button, Alert } from 'react-bootstrap';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 
 const LoginPage = () => {
   const navigate = useNavigate();
-  const { login, isAuthenticated } = useAuth();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const location = useLocation();
+  const { login, isAuthenticated, isAdmin } = useAuth();
+
+  // Read optional ?role= from query parameter
+  const queryParams = new URLSearchParams(location.search);
+  const initialRole = queryParams.get('role')?.toUpperCase() === 'ADMIN' ? 'ADMIN' : 'CUSTOMER';
+
+  const [form, setForm] = useState({
+    email: '',
+    password: '',
+    role: initialRole,
+  });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  if (isAuthenticated) {
-    navigate('/');
-    return null;
-  }
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(isAdmin ? '/admin' : '/');
+    }
+  }, [isAuthenticated, isAdmin, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     try {
       setLoading(true);
-      await login(form.email, form.password);
-      navigate('/');
+      const user = await login(form.email, form.password, form.role);
+      if (user?.role === 'ADMIN') {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
     } catch (err) {
       const msg = err.response?.data?.message || err.message;
       if (!err.response && !err.message) {
@@ -38,13 +53,55 @@ const LoginPage = () => {
     <Container className="py-5">
       <Row className="justify-content-center">
         <Col md={5}>
-          <Card className="auth-card">
+          <Card className="auth-card shadow-sm border-0">
             <Card.Body className="p-4">
               <div className="text-center mb-4">
                 <h3 className="brand-logo mb-2">
                   <span className="brand-icon">🛒</span> SmartShop
                 </h3>
                 <p className="text-muted">Welcome back! Please login to continue.</p>
+              </div>
+
+              {/* Role Selection Toggle */}
+              <div className="mb-4">
+                <label className="form-label d-block text-muted small fw-semibold text-center mb-2">
+                  Select Login Role
+                </label>
+                <div className="btn-group w-100 shadow-sm" role="group">
+                  <button
+                    type="button"
+                    className={`btn py-2 fw-semibold ${
+                      form.role === 'CUSTOMER' ? 'btn-primary' : 'btn-outline-primary'
+                    }`}
+                    onClick={() => {
+                      setForm({ ...form, role: 'CUSTOMER' });
+                      setError('');
+                    }}
+                  >
+                    🛒 Customer
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn py-2 fw-semibold ${
+                      form.role === 'ADMIN' ? 'btn-primary' : 'btn-outline-primary'
+                    }`}
+                    onClick={() => {
+                      setForm({ ...form, role: 'ADMIN' });
+                      setError('');
+                    }}
+                  >
+                    🛡️ Admin
+                  </button>
+                </div>
+                {form.role === 'ADMIN' ? (
+                  <small className="text-muted d-block text-center mt-2" style={{ fontSize: '0.8rem' }}>
+                    Access the admin control center. Requires verified admin privileges.
+                  </small>
+                ) : (
+                  <small className="text-muted d-block text-center mt-2" style={{ fontSize: '0.8rem' }}>
+                    Access your shopping cart, order history, and submit complaints.
+                  </small>
+                )}
               </div>
 
               {error && <Alert variant="danger">{error}</Alert>}
@@ -73,7 +130,7 @@ const LoginPage = () => {
                 </Form.Group>
 
                 <Button type="submit" variant="primary" size="lg" className="w-100" disabled={loading}>
-                  {loading ? 'Logging in...' : 'Login'}
+                  {loading ? 'Logging in...' : `Login as ${form.role === 'ADMIN' ? 'Admin' : 'Customer'}`}
                 </Button>
               </Form>
 
