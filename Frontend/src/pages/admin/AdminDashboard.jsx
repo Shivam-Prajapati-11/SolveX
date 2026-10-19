@@ -181,7 +181,7 @@ const AdminDashboard = () => {
     : categoryData.filter(c => c.value > 0).map((c, i) => ({ ...c, color: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }));
 
   // Available departments list from backend analytics or defaults
-  const availableDepartments = ['All', ...(analytics?.availableDepartments || ['Technical Support', 'Product Support', 'Order / Delivery Team', 'Needs Manual Review'])];
+  const availableDepartments = ['All', ...(analytics?.availableDepartments || ['Technical Support', 'Order & Logistics', 'Product Quality & Warranty', 'Customer Service & Returns', 'Needs Manual Review'])];
 
   // Prioritized categorical problems for selected department
   const allPrioritizedCategories = analytics?.prioritizedCategories || [];

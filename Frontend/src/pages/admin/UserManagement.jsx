@@ -13,28 +13,21 @@ const DEPARTMENTS = [
   'All',
   'Registered Customers',
   'Technical Support',
-  'Product Support',
-  'Order / Delivery Team',
-  'Manual Review',
+  'Order & Logistics',
+  'Product Quality & Warranty',
+  'Customer Service & Returns',
+  'Needs Review',
   'General',
-  'QA Team',
-  'Logistics',
-  'Fulfillment',
-  'Returns',
-  'Service',
-  'IT Support',
-  'Operations'
 ];
 
 const DEPT_PASSWORDS = {
-  'QA Team':    'qateampass123',
-  Logistics:    'logisticspass123',
-  Fulfillment:  'fulfillmentpass123',
-  Returns:      'returnspass123',
-  Service:      'servicepass123',
-  'IT Support': 'itsupportpass123',
-  Operations:   'operationspass123',
-  General:      'generalpass123',
+  'Technical Support':          'techpass123',
+  'Order & Logistics':          'logisticspass123',
+  'Product Quality & Warranty': 'qualitypass123',
+  'Customer Service & Returns': 'returnspass123',
+  'Needs Review':               'reviewpass123',
+  'General':                    'generalpass123',
+  'admin123':                   'admin123',
 };
 
 const UserManagement = () => {
@@ -506,7 +499,7 @@ const UserManagement = () => {
                     required
                     value={formData.email} 
                     onChange={e => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="e.g. admin.qa@example.com"
+                    placeholder="e.g. admin.tech@example.com"
                     className="w-full bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] rounded-lg p-2.5 text-xs outline-none" 
                   />
                 </div>

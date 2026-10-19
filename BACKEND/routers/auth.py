@@ -166,6 +166,16 @@ def login(data: LoginSchema, db: DBWrapper = Depends(get_db)):
             allowed_passwords = ["admin123"]
             if dept == "general" or email_clean == "admin@example.com":
                 allowed_passwords.extend(["generalpass123", "admin"])
+            elif dept == "technical support":
+                allowed_passwords.extend(["techpass123"])
+            elif dept == "order & logistics":
+                allowed_passwords.extend(["logisticspass123"])
+            elif dept == "product quality & warranty":
+                allowed_passwords.extend(["qualitypass123"])
+            elif dept == "customer service & returns":
+                allowed_passwords.extend(["returnspass123", "servicepass123"])
+            elif dept in ("needs review", "manual review"):
+                allowed_passwords.extend(["reviewpass123"])
             elif dept in ("qa team", "qa"):
                 allowed_passwords.extend(["qateampass123", "qapass123"])
 

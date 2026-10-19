@@ -442,13 +442,11 @@ const Login = () => {
                     </p>
                     <div className="grid grid-cols-2 gap-1.5">
                       {[
-                        { name: 'QA Team Admin', email: 'admin.qa@example.com', dept: 'QA Team' },
-                        { name: 'Logistics Admin', email: 'admin.logistics@example.com', dept: 'Logistics' },
-                        { name: 'Fulfillment Admin', email: 'admin.fulfillment@example.com', dept: 'Fulfillment' },
-                        { name: 'Returns Admin', email: 'admin.returns@example.com', dept: 'Returns' },
-                        { name: 'Service Admin', email: 'admin.service@example.com', dept: 'Service' },
-                        { name: 'IT Support Admin', email: 'admin.it@example.com', dept: 'IT Support' },
-                        { name: 'Operations Admin', email: 'admin@demo.com', dept: 'Operations' },
+                        { name: 'Technical Support Admin', email: 'admin.tech@example.com', dept: 'Technical Support' },
+                        { name: 'Order & Logistics Admin', email: 'admin.logistics@example.com', dept: 'Order & Logistics' },
+                        { name: 'Product Quality Admin', email: 'admin.quality@example.com', dept: 'Product Quality & Warranty' },
+                        { name: 'Customer Service Admin', email: 'admin.returns@example.com', dept: 'Customer Service & Returns' },
+                        { name: 'Needs Review Admin', email: 'admin.review@example.com', dept: 'Needs Review' },
                         { name: 'System Admin', email: 'admin@example.com', dept: 'General' },
                       ].map((adm) => (
                         <button

@@ -2,7 +2,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from models.database import get_db, DBWrapper
 from utils.model_metrics import get_model_metrics
-from utils.department_mapping import build_department_sql_clause, get_matching_departments
+from utils.department_mapping import build_department_sql_clause, get_matching_departments, OPERATIONAL_DEPARTMENTS
 from routers.auth import get_optional_current_user, is_general_admin
 
 router = APIRouter(prefix="", tags=["analytics"])
@@ -99,12 +99,12 @@ def get_analytics(
     # Department counts from predictions and complaints
     d_rows = db.execute("SELECT department, COUNT(*) as count FROM predictions GROUP BY department").fetchall()
     by_department = {r["department"]: r["count"] for r in d_rows if r.get("department")} if d_rows else {}
-    for d_name in ("Technical Support", "Product Support", "Order / Delivery Team", "Needs Manual Review"):
+    for d_name in list(OPERATIONAL_DEPARTMENTS) + ["Needs Manual Review"]:
         if d_name not in by_department:
             by_department[d_name] = 0
 
     # Distinct departments available across system
-    std_depts = {"Technical Support", "Product Support", "Order / Delivery Team", "Needs Manual Review"}
+    std_depts = set(OPERATIONAL_DEPARTMENTS).union({"Needs Manual Review"})
     all_depts_rows = db.execute("SELECT DISTINCT department FROM categories WHERE department IS NOT NULL AND department != ''").fetchall()
     found_depts = {r["department"] for r in all_depts_rows if r.get("department")}.union(std_depts)
     if is_scoped and department:

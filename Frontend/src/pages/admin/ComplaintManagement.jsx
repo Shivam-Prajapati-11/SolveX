@@ -13,32 +13,34 @@ import { complaintService, userService, integrationService } from '../../service
 import { useAuth } from '../../context/AuthContext';
 
 const DEPT_MAP = {
-  // TECHNICAL SUPPORT (10 categories)
-  "Audio Issue": "Technical Support",
-  "Charging Issue": "Technical Support",
-  "Connectivity Issue": "Technical Support",
+  // Department 1: Technical Support (10 categories)
   "Battery Issue": "Technical Support",
-  "Display Issue": "Technical Support",
-  "Software Issue": "Technical Support",
-  "Compatibility Issue": "Technical Support",
-  "Performance Issue": "Technical Support",
-  "Feature Issue": "Technical Support",
+  "Charging Issue": "Technical Support",
   "Power Issue": "Technical Support",
+  "Performance Issue": "Technical Support",
+  "Connectivity Issue": "Technical Support",
+  "Software Issue": "Technical Support",
+  "Display Issue": "Technical Support",
+  "Audio Issue": "Technical Support",
+  "Compatibility Issue": "Technical Support",
+  "Feature Issue": "Technical Support",
 
-  // PRODUCT SUPPORT (6 categories)
-  "Defective Product": "Product Support",
-  "Physical Damage": "Product Support",
-  "Build Quality Issue": "Product Support",
-  "Product Quality Issue": "Product Support",
-  "Product Information Issue": "Product Support",
-  "Warranty/Service Issue": "Product Support",
+  // Department 2: Order & Logistics (4 categories)
+  "Delivery Issue": "Order & Logistics",
+  "Packaging Issue": "Order & Logistics",
+  "Missing Item": "Order & Logistics",
+  "Wrong Product": "Order & Logistics",
 
-  // ORDER / DELIVERY TEAM (5 categories)
-  "Return/Refund Issue": "Order / Delivery Team",
-  "Packaging Issue": "Order / Delivery Team",
-  "Missing Item": "Order / Delivery Team",
-  "Delivery Issue": "Order / Delivery Team",
-  "Wrong Product": "Order / Delivery Team",
+  // Department 3: Product Quality & Warranty (5 categories)
+  "Physical Damage": "Product Quality & Warranty",
+  "Defective Product": "Product Quality & Warranty",
+  "Build Quality Issue": "Product Quality & Warranty",
+  "Product Quality Issue": "Product Quality & Warranty",
+  "Warranty/Service Issue": "Product Quality & Warranty",
+
+  // Department 4: Customer Service & Returns (2 categories)
+  "Return/Refund Issue": "Customer Service & Returns",
+  "Product Information Issue": "Customer Service & Returns",
 };
 
 const VALID_CATEGORIES = Object.keys(DEPT_MAP);
@@ -332,9 +334,9 @@ const ComplaintManagement = () => {
     : [
         'All', 
         'Technical Support', 
-        'Product Support', 
-        'Order / Delivery Team', 
-        'QA Team',
+        'Order & Logistics', 
+        'Product Quality & Warranty', 
+        'Customer Service & Returns', 
         'Needs Manual Review'
       ];
 
@@ -366,15 +368,22 @@ const ComplaintManagement = () => {
 
     const groups = {
       'technical support': ['technical support', 'it support', 'it'],
-      'product support': ['product support', 'service'],
-      'order / delivery team': ['order / delivery team', 'logistics', 'fulfillment', 'returns', 'delivery'],
-      'qa team': ['qa team', 'qa', 'quality assurance'],
-      'logistics': ['logistics', 'order / delivery team'],
-      'fulfillment': ['fulfillment', 'order / delivery team'],
-      'returns': ['returns', 'order / delivery team'],
-      'service': ['service', 'product support'],
+      'order & logistics': ['order & logistics', 'order / delivery team', 'logistics', 'fulfillment', 'delivery', 'packaging'],
+      'product quality & warranty': ['product quality & warranty', 'product support', 'qa team', 'qa', 'quality assurance', 'service', 'warranty'],
+      'customer service & returns': ['customer service & returns', 'returns', 'customer service', 'service'],
+      'order / delivery team': ['order & logistics', 'order / delivery team', 'logistics', 'fulfillment', 'returns', 'delivery'],
+      'product support': ['product quality & warranty', 'product support', 'service'],
+      'qa team': ['qa team', 'qa', 'quality assurance', 'product quality & warranty'],
+      'logistics': ['logistics', 'order & logistics', 'order / delivery team'],
+      'fulfillment': ['fulfillment', 'order & logistics', 'order / delivery team'],
+      'returns': ['returns', 'customer service & returns', 'order & logistics', 'order / delivery team'],
+      'service': ['service', 'product quality & warranty', 'customer service & returns', 'product support'],
       'it support': ['it support', 'technical support', 'it'],
-      'operations': ['technical support', 'product support', 'order / delivery team', 'qa team', 'logistics', 'fulfillment', 'returns', 'service', 'operations'],
+      'operations': [
+        'technical support', 'order & logistics', 'product quality & warranty',
+        'customer service & returns', 'product support', 'order / delivery team',
+        'qa team', 'logistics', 'fulfillment', 'returns', 'service', 'operations'
+      ],
     };
 
     const targetGroup = groups[fDept];
@@ -441,7 +450,7 @@ const ComplaintManagement = () => {
             </span>
           </div>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Section 17: LightGBM classifies review &rarr; Backend routes to Technical Support, Product Support, Order / Delivery Team, or Manual Review.
+            Section 17: LightGBM classifies review &rarr; Backend routes to Technical Support, Order & Logistics, Product Quality & Warranty, Customer Service & Returns, or Needs Review.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -683,7 +692,7 @@ const ComplaintManagement = () => {
                       <td className="p-3">
                         {isUnclear ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/10 text-rose-500 text-[11px] font-bold border border-rose-500/20">
-                            NONE (Manual Review)
+                            Needs Review
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 text-[11px] font-semibold border border-blue-500/20">
@@ -846,31 +855,33 @@ const ComplaintManagement = () => {
                     className="form-input w-full bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-primary)] rounded-lg p-2.5 text-xs font-semibold"
                   >
                     <optgroup label="Technical Support">
-                      <option value="Audio Issue">Audio Issue</option>
-                      <option value="Charging Issue">Charging Issue</option>
-                      <option value="Connectivity Issue">Connectivity Issue</option>
                       <option value="Battery Issue">Battery Issue</option>
-                      <option value="Display Issue">Display Issue</option>
-                      <option value="Software Issue">Software Issue</option>
-                      <option value="Compatibility Issue">Compatibility Issue</option>
-                      <option value="Performance Issue">Performance Issue</option>
-                      <option value="Feature Issue">Feature Issue</option>
+                      <option value="Charging Issue">Charging Issue</option>
                       <option value="Power Issue">Power Issue</option>
+                      <option value="Performance Issue">Performance Issue</option>
+                      <option value="Connectivity Issue">Connectivity Issue</option>
+                      <option value="Software Issue">Software Issue</option>
+                      <option value="Display Issue">Display Issue</option>
+                      <option value="Audio Issue">Audio Issue</option>
+                      <option value="Compatibility Issue">Compatibility Issue</option>
+                      <option value="Feature Issue">Feature Issue</option>
                     </optgroup>
-                    <optgroup label="Product Support">
-                      <option value="Defective Product">Defective Product</option>
-                      <option value="Physical Damage">Physical Damage</option>
-                      <option value="Build Quality Issue">Build Quality Issue</option>
-                      <option value="Product Quality Issue">Product Quality Issue</option>
-                      <option value="Product Information Issue">Product Information Issue</option>
-                      <option value="Warranty/Service Issue">Warranty/Service Issue</option>
-                    </optgroup>
-                    <optgroup label="Order / Delivery Team">
-                      <option value="Return/Refund Issue">Return/Refund Issue</option>
+                    <optgroup label="Order & Logistics">
+                      <option value="Delivery Issue">Delivery Issue</option>
                       <option value="Packaging Issue">Packaging Issue</option>
                       <option value="Missing Item">Missing Item</option>
-                      <option value="Delivery Issue">Delivery Issue</option>
                       <option value="Wrong Product">Wrong Product</option>
+                    </optgroup>
+                    <optgroup label="Product Quality & Warranty">
+                      <option value="Physical Damage">Physical Damage</option>
+                      <option value="Defective Product">Defective Product</option>
+                      <option value="Build Quality Issue">Build Quality Issue</option>
+                      <option value="Product Quality Issue">Product Quality Issue</option>
+                      <option value="Warranty/Service Issue">Warranty/Service Issue</option>
+                    </optgroup>
+                    <optgroup label="Customer Service & Returns">
+                      <option value="Return/Refund Issue">Return/Refund Issue</option>
+                      <option value="Product Information Issue">Product Information Issue</option>
                     </optgroup>
                   </select>
                 </div>

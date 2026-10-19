@@ -6,39 +6,42 @@ import { categoryService, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
 const DEFAULT_CATEGORIES = [
-  // TECHNICAL SUPPORT (10 categories)
-  { name: 'Audio Issue', description: 'Speaker, microphone, or sound problems', priority: 'Medium', department: 'Technical Support' },
-  { name: 'Charging Issue', description: 'Charging or charger problems', priority: 'Medium', department: 'Technical Support' },
-  { name: 'Connectivity Issue', description: 'Bluetooth, Wi-Fi, pairing, or connection problems', priority: 'Medium', department: 'Technical Support' },
+  // Department 1: Technical Support (10 categories)
   { name: 'Battery Issue', description: 'Battery life, drain, or failure', priority: 'High', department: 'Technical Support' },
-  { name: 'Display Issue', description: 'Screen, pixel, flickering, or display problems', priority: 'Medium', department: 'Technical Support' },
-  { name: 'Software Issue', description: 'Software, firmware, or app problems', priority: 'Medium', department: 'Technical Support' },
-  { name: 'Compatibility Issue', description: 'Device does not work with other systems', priority: 'Medium', department: 'Technical Support' },
-  { name: 'Performance Issue', description: 'Slow, lagging, or freezing performance', priority: 'Medium', department: 'Technical Support' },
-  { name: 'Feature Issue', description: 'Specific advertised feature does not work', priority: 'Medium', department: 'Technical Support' },
+  { name: 'Charging Issue', description: 'Charging or charger problems', priority: 'Medium', department: 'Technical Support' },
   { name: 'Power Issue', description: 'Powering on, off, or staying powered', priority: 'Medium', department: 'Technical Support' },
+  { name: 'Performance Issue', description: 'Slow, lagging, or freezing performance', priority: 'Medium', department: 'Technical Support' },
+  { name: 'Connectivity Issue', description: 'Bluetooth, Wi-Fi, pairing, or connection problems', priority: 'Medium', department: 'Technical Support' },
+  { name: 'Software Issue', description: 'Software, firmware, or app problems', priority: 'Medium', department: 'Technical Support' },
+  { name: 'Display Issue', description: 'Screen, pixel, flickering, or display problems', priority: 'Medium', department: 'Technical Support' },
+  { name: 'Audio Issue', description: 'Speaker, microphone, or sound problems', priority: 'Medium', department: 'Technical Support' },
+  { name: 'Compatibility Issue', description: 'Device does not work with other systems', priority: 'Medium', department: 'Technical Support' },
+  { name: 'Feature Issue', description: 'Specific advertised feature does not work', priority: 'Medium', department: 'Technical Support' },
 
-  // PRODUCT SUPPORT (6 categories)
-  { name: 'Defective Product', description: 'Unspecified product failure or defect', priority: 'High', department: 'Product Support' },
-  { name: 'Physical Damage', description: 'Physical damage, cracked, shattered, or broken', priority: 'High', department: 'Product Support' },
-  { name: 'Build Quality Issue', description: 'Construction, materials, or durability problems', priority: 'Medium', department: 'Product Support' },
-  { name: 'Product Quality Issue', description: 'General product quality complaints', priority: 'Medium', department: 'Product Support' },
-  { name: 'Product Information Issue', description: 'Listing or specification info incorrect', priority: 'Medium', department: 'Product Support' },
-  { name: 'Warranty/Service Issue', description: 'Warranty, repair, or service problems', priority: 'Medium', department: 'Product Support' },
+  // Department 2: Order & Logistics (4 categories)
+  { name: 'Delivery Issue', description: 'Shipping or delivery problems', priority: 'Medium', department: 'Order & Logistics' },
+  { name: 'Packaging Issue', description: 'Packaging or shipping box problems', priority: 'Medium', department: 'Order & Logistics' },
+  { name: 'Missing Item', description: 'Expected item or accessory is missing', priority: 'High', department: 'Order & Logistics' },
+  { name: 'Wrong Product', description: 'Received a different product or variant', priority: 'Medium', department: 'Order & Logistics' },
 
-  // ORDER / DELIVERY TEAM (5 categories)
-  { name: 'Return/Refund Issue', description: 'Return or refund problems', priority: 'Medium', department: 'Order / Delivery Team' },
-  { name: 'Packaging Issue', description: 'Packaging or shipping box problems', priority: 'Medium', department: 'Order / Delivery Team' },
-  { name: 'Missing Item', description: 'Expected item or accessory is missing', priority: 'High', department: 'Order / Delivery Team' },
-  { name: 'Delivery Issue', description: 'Shipping or delivery problems', priority: 'Medium', department: 'Order / Delivery Team' },
-  { name: 'Wrong Product', description: 'Received a different product or variant', priority: 'Medium', department: 'Order / Delivery Team' },
+  // Department 3: Product Quality & Warranty (5 categories)
+  { name: 'Physical Damage', description: 'Physical damage, cracked, shattered, or broken', priority: 'High', department: 'Product Quality & Warranty' },
+  { name: 'Defective Product', description: 'Unspecified product failure or defect', priority: 'High', department: 'Product Quality & Warranty' },
+  { name: 'Build Quality Issue', description: 'Construction, materials, or durability problems', priority: 'Medium', department: 'Product Quality & Warranty' },
+  { name: 'Product Quality Issue', description: 'General product quality complaints', priority: 'Medium', department: 'Product Quality & Warranty' },
+  { name: 'Warranty/Service Issue', description: 'Warranty, repair, or service problems', priority: 'Medium', department: 'Product Quality & Warranty' },
+
+  // Department 4: Customer Service & Returns (2 categories)
+  { name: 'Return/Refund Issue', description: 'Return or refund problems', priority: 'Medium', department: 'Customer Service & Returns' },
+  { name: 'Product Information Issue', description: 'Listing or specification info incorrect', priority: 'Medium', department: 'Customer Service & Returns' },
 ];
 
 const DEPARTMENTS = [
   'All',
   'Technical Support',
-  'Product Support',
-  'Order / Delivery Team',
+  'Order & Logistics',
+  'Product Quality & Warranty',
+  'Customer Service & Returns',
   'Manual Review'
 ];
 
