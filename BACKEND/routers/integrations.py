@@ -56,7 +56,7 @@ def ingest_smartshop_complaint(
     and persist to Solvex complaints table so admin can review and route it.
     """
     # #region debug-point B:ingest-entry
-    import json, urllib.request, os as _dbg_os; _dbg_p='.dbg/smartshop-complaint-display.env'; _dbg_u,_dbg_s='http://127.0.0.1:9000/event','smartshop-complaint-display'; exec("try:\n with open(_dbg_p) as _f: _c=_f.read(); _dbg_u=next((l.split('=',1)[1] for l in _c.split('\\n') if l.startswith('DEBUG_SERVER_URL=')),_dbg_u); _dbg_s=next((l.split('=',1)[1] for l in _c.split('\\n') if l.startswith('DEBUG_SESSION_ID=')),_dbg_s)\nexcept: pass")
+    import json, urllib.request, os as _dbg_os; _dbg_p=str(_dbg_os.path.join(_dbg_os.path.dirname(_dbg_os.path.dirname(_dbg_os.path.dirname(_dbg_os.path.abspath(__file__)))), '.dbg', 'smartshop-complaint-display.env')); _dbg_u,_dbg_s='http://127.0.0.1:9000/event','smartshop-complaint-display'; exec("try:\n with open(_dbg_p) as _f: _c=_f.read(); _dbg_u=next((l.split('=',1)[1] for l in _c.split('\\n') if l.startswith('DEBUG_SERVER_URL=')),_dbg_u); _dbg_s=next((l.split('=',1)[1] for l in _c.split('\\n') if l.startswith('DEBUG_SESSION_ID=')),_dbg_s)\nexcept: pass")
     _dbg_payload_summary = {"order_id": payload.order_id, "product_id": payload.product_id, "has_ticket_id": bool(payload.ticket_id), "text_len": len(payload.description or "")}
     try: urllib.request.urlopen(urllib.request.Request(_dbg_u, data=json.dumps({"sessionId":_dbg_s,"runId":"pre","hypothesisId":"B","location":"integrations.py:ingest_entry","msg":"[DEBUG] SmartShop ingest endpoint called","data":_dbg_payload_summary,"ts":__import__("time").time()*1000}).encode(), headers={"Content-Type":"application/json"}), timeout=1).read()
     except Exception: pass
@@ -217,7 +217,7 @@ def sync_smartshop_complaints(db: DBWrapper = Depends(get_db)):
     first complaint for any order/product/user ID was visible in the admin dashboard.
     """
     # #region debug-point A:sync-entry
-    import json, urllib.request, os as _dbg_os; _dbg_p='.dbg/smartshop-complaint-display.env'; _dbg_u,_dbg_s='http://127.0.0.1:9000/event','smartshop-complaint-display'; exec("try:\n with open(_dbg_p) as _f: _c=_f.read(); _dbg_u=next((l.split('=',1)[1] for l in _c.split('\\n') if l.startswith('DEBUG_SERVER_URL=')),_dbg_u); _dbg_s=next((l.split('=',1)[1] for l in _c.split('\\n') if l.startswith('DEBUG_SESSION_ID=')),_dbg_s)\nexcept: pass")
+    import json, urllib.request, os as _dbg_os; _dbg_p=str(_dbg_os.path.join(_dbg_os.path.dirname(_dbg_os.path.dirname(_dbg_os.path.dirname(_dbg_os.path.abspath(__file__)))), '.dbg', 'smartshop-complaint-display.env')); _dbg_u,_dbg_s='http://127.0.0.1:9000/event','smartshop-complaint-display'; exec("try:\n with open(_dbg_p) as _f: _c=_f.read(); _dbg_u=next((l.split('=',1)[1] for l in _c.split('\\n') if l.startswith('DEBUG_SERVER_URL=')),_dbg_u); _dbg_s=next((l.split('=',1)[1] for l in _c.split('\\n') if l.startswith('DEBUG_SESSION_ID=')),_dbg_s)\nexcept: pass")
     try: urllib.request.urlopen(urllib.request.Request(_dbg_u, data=json.dumps({"sessionId":_dbg_s,"runId":"pre","hypothesisId":"A","location":"integrations.py:sync_entry","msg":"[DEBUG] SmartShop sync endpoint called","data":{"target_url":SMARTSHOP_API_URL},"ts":__import__("time").time()*1000}).encode(), headers={"Content-Type":"application/json"}), timeout=1).read()
     except Exception: pass
     # #endregion

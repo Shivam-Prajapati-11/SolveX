@@ -62,8 +62,8 @@ def evaluate_21class(
 
     # 1. 21-class valid complaints test split
     df_21 = df[df["category"] != "Irrelevant or Unclear"].copy()
-    X_21 = df_21[text_col].values
-    y_21 = df_21["category"].values
+    X_21 = np.asarray(df_21[text_col], dtype=object)
+    y_21 = np.asarray(df_21["category"], dtype=object)
     y_21_enc = label_encoder.transform(y_21)
 
     _, X_test_21, _, y_test_21 = train_test_split(
@@ -89,18 +89,25 @@ def evaluate_21class(
 
     # 2. Stress test on 'Irrelevant or Unclear' records
     df_unclear = df[df["category"] == "Irrelevant or Unclear"].copy()
-    X_unclear = df_unclear[text_col].values
+    X_unclear = np.asarray(df_unclear[text_col], dtype=object)
     unclear_probs = pipeline.predict_proba(X_unclear)
     unclear_max_probs = np.max(unclear_probs, axis=1)
     rejected_unclear_count = int(np.sum(unclear_max_probs < threshold))
     unclear_rejection_rate = rejected_unclear_count / len(X_unclear)
 
+    try:
+        rel_pipeline = pipeline_path.relative_to(PROJECT_ROOT)
+        rel_encoder = encoder_path.relative_to(PROJECT_ROOT)
+    except ValueError:
+        rel_pipeline = pipeline_path
+        rel_encoder = encoder_path
+
     lines = []
     lines.append("=" * 70)
     lines.append("21-CLASS LIGHTGBM COMPLAINT CLASSIFIER - EVALUATION REPORT")
     lines.append("=" * 70)
-    lines.append(f"Model Pipeline       : {pipeline_path}")
-    lines.append(f"Label Encoder        : {encoder_path}")
+    lines.append(f"Model Pipeline       : {rel_pipeline}")
+    lines.append(f"Label Encoder        : {rel_encoder}")
     lines.append(f"Number of Categories : {len(label_encoder.classes_)}")
     lines.append(f"Approved Threshold   : {threshold:.2f}")
     lines.append("")
