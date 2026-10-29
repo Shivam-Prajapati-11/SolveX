@@ -61,12 +61,7 @@ const Sidebar = ({ isOpen, role, onClose }) => {
         className="flex items-center gap-3 px-3.5 h-14 border-b flex-shrink-0"
         style={{ borderColor: 'var(--border-color)' }}
       >
-        <div
-          className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm"
-          style={{ background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)' }}
-        >
-          <Star size={14} className="text-white fill-white" />
-        </div>
+        <img src="/logo.png" alt="SolveX Logo" className="h-7 w-auto object-contain flex-shrink-0" />
         {isOpen && (
           <motion.div
             initial={{ opacity: 0, x: -8 }}
