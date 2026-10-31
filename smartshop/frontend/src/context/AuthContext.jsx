@@ -112,12 +112,7 @@ export const AuthProvider = ({ children }) => {
       setUser(userData);
       sessionStorage.setItem('smartshop_user', JSON.stringify(userData));
 
-      // Update role-partitioned localStorage
-      if (userData.role === 'ADMIN') {
-        localStorage.setItem('smartshop_admin_user', JSON.stringify(userData));
-      } else {
-        localStorage.setItem('smartshop_customer_user', JSON.stringify(userData));
-      }
+// Tab-isolated session: no cross-tab localStorage pollution
     } catch (err) {
       console.error('Auth verification check failed:', err);
       if (err.response?.status === 401) {
@@ -153,14 +148,7 @@ export const AuthProvider = ({ children }) => {
     sessionStorage.setItem('smartshop_token', newToken);
     sessionStorage.setItem('smartshop_user', JSON.stringify(userData));
 
-    // 2. Store in role-partitioned localStorage (never overwrites other roles)
-    if (userData.role === 'ADMIN') {
-      localStorage.setItem('smartshop_admin_token', newToken);
-      localStorage.setItem('smartshop_admin_user', JSON.stringify(userData));
-    } else {
-      localStorage.setItem('smartshop_customer_token', newToken);
-      localStorage.setItem('smartshop_customer_user', JSON.stringify(userData));
-    }
+// Tab-isolated session: no cross-tab localStorage pollution
 
     setToken(newToken);
     setUser(userData);
@@ -179,8 +167,7 @@ export const AuthProvider = ({ children }) => {
 
     sessionStorage.setItem('smartshop_token', newToken);
     sessionStorage.setItem('smartshop_user', JSON.stringify(userData));
-    localStorage.setItem('smartshop_customer_token', newToken);
-    localStorage.setItem('smartshop_customer_user', JSON.stringify(userData));
+// Tab-isolated session: no cross-tab localStorage pollution
 
     setToken(newToken);
     setUser(userData);
@@ -194,14 +181,7 @@ export const AuthProvider = ({ children }) => {
     sessionStorage.removeItem('smartshop_token');
     sessionStorage.removeItem('smartshop_user');
 
-    // Clear matching role storage
-    if (currentRole === 'ADMIN') {
-      localStorage.removeItem('smartshop_admin_token');
-      localStorage.removeItem('smartshop_admin_user');
-    } else {
-      localStorage.removeItem('smartshop_customer_token');
-      localStorage.removeItem('smartshop_customer_user');
-    }
+// Tab-isolated session: only clear this tab's session
 
     setToken(null);
     setUser(null);
@@ -210,11 +190,7 @@ export const AuthProvider = ({ children }) => {
   const updateUser = (userData) => {
     setUser(userData);
     sessionStorage.setItem('smartshop_user', JSON.stringify(userData));
-    if (userData.role === 'ADMIN') {
-      localStorage.setItem('smartshop_admin_user', JSON.stringify(userData));
-    } else {
-      localStorage.setItem('smartshop_customer_user', JSON.stringify(userData));
-    }
+// Tab-isolated session: no cross-tab localStorage pollution
   };
 
   const value = {

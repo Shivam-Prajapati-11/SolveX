@@ -17,12 +17,7 @@ export default function Terms() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b" style={{ borderColor: 'var(--border-color)' }}>
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-2.5 no-underline group">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform"
-                style={{ background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)' }}
-              >
-                <Star size={16} className="text-white fill-white" />
-              </div>
+              <img src="/logo.png" alt="SolveX Logo" className="h-8 w-auto object-contain group-hover:scale-105 transition-transform" />
               <span className="font-bold text-lg" style={{ fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)' }}>
                 SolveX
               </span>

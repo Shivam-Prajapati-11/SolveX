@@ -89,12 +89,19 @@ def evaluate(
     cm = confusion_matrix(y_test_names, y_pred_names)
     class_names = label_encoder.classes_.tolist()
 
+    try:
+        rel_data = Path(data_path).relative_to(PROJECT_ROOT)
+        rel_pipeline = Path(pipeline_path).relative_to(PROJECT_ROOT)
+    except ValueError:
+        rel_data = data_path
+        rel_pipeline = pipeline_path
+
     lines = []
     lines.append("=" * 70)
     lines.append("COMPLAINT CATEGORIZER - MODEL EVALUATION")
     lines.append("=" * 70)
-    lines.append(f"Data           : {data_path}")
-    lines.append(f"Model          : {pipeline_path}")
+    lines.append(f"Data           : {rel_data}")
+    lines.append(f"Model          : {rel_pipeline}")
     lines.append(f"Test rows      : {len(X_test)}")
     lines.append(f"Accuracy       : {acc:.4f}")
     lines.append("")

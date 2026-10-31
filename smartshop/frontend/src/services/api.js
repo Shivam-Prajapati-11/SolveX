@@ -69,16 +69,7 @@ api.interceptors.response.use(
       sessionStorage.removeItem('smartshop_token');
       sessionStorage.removeItem('smartshop_user');
 
-      try {
-        const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
-        if (isAdminPath) {
-          localStorage.removeItem('smartshop_admin_token');
-          localStorage.removeItem('smartshop_admin_user');
-        } else {
-          localStorage.removeItem('smartshop_customer_token');
-          localStorage.removeItem('smartshop_customer_user');
-        }
-      } catch (_) {}
+      // Tab-isolated: do not purge other tabs' localStorage
 
       // Only redirect if not already on login page
       if (typeof window !== 'undefined' && window.location.pathname !== '/login') {

@@ -69,12 +69,9 @@ const Nav = () => {
       <div style={{ maxWidth: 1080, margin: '0 auto', padding: '0 24px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {/* Logo */}
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 9, textDecoration: 'none' }}>
-          <div style={{ width: 30, height: 30, borderRadius: 9, background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(79,70,229,0.25)' }}>
-            <Star size={15} color="white" fill="white" />
-          </div>
+          <img src="/logo.png" alt="SolveX Logo" style={{ height: 30, width: 'auto', objectFit: 'contain' }} />
           <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1rem', color: 'var(--text-1)', letterSpacing: '-0.02em' }}>
             SolveX
-
           </span>
         </Link>
 
@@ -715,9 +712,7 @@ const Footer = () => (
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 40, marginBottom: 48 }}>
         <div>
           <div style={{ display:'flex', alignItems:'center', gap:9, marginBottom:14 }}>
-            <div style={{ width:28, height:28, borderRadius:8, background:'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-              <Star size={13} color="white" fill="white" />
-            </div>
+            <img src="/logo.png" alt="SolveX Logo" style={{ height: 26, width: 'auto', objectFit: 'contain' }} />
             <span style={{ fontFamily:'Outfit, sans-serif', fontWeight:800, fontSize:'0.95rem', color:'#F2F4F8' }}>SolveX</span>
           </div>
           <p style={{ fontSize:'0.825rem', lineHeight:1.7 }}>AI-powered complaint management that resolves issues faster.</p>

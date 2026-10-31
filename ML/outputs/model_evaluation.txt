@@ -1,8 +1,8 @@
 ======================================================================
 COMPLAINT CATEGORIZER - MODEL EVALUATION
 ======================================================================
-Data           : C:\Users\shiva\OneDrive\Documents\CSPIT(1)\SGP\ML\data\labeled_complaints_phase1.csv
-Model          : C:\Users\shiva\OneDrive\Documents\CSPIT(1)\SGP\ML\models\complaint_pipeline.joblib
+Data           : ML\data\labeled_complaints_phase1.csv
+Model          : ML\models\complaint_pipeline.joblib
 Test rows      : 2097
 Accuracy       : 0.9394
 
