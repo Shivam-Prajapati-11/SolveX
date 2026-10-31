@@ -168,7 +168,7 @@ const OrderDetailPage = () => {
                               {c.status}
                             </Badge>
                           </span>
-                          <span className="text-success"><FiShield className="me-1" />Routed to SGP</span>
+                          <span className="text-success"><FiShield className="me-1" />Routed to SolveX</span>
                         </div>
                       </Card.Body>
                     </Card>

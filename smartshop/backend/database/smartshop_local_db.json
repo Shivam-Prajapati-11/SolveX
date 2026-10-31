@@ -141,6 +141,16 @@
       "team": "QA Team",
       "department": "QA Team",
       "created_at": "2026-10-11T10:19:07.133Z"
+    },
+    {
+      "name": "Prince",
+      "email": "prince@gmail.com",
+      "phone": "9876543214",
+      "password_hash": "$2a$12$YySraK1gJSR/6VqdZFFUpOrMr6Q6ZeyOrZWAvECjQ4qsb3ZoRAigW",
+      "role": "CUSTOMER",
+      "id": "6870d8b3-2672-4d71-a8c3-7200b0405c9f",
+      "created_at": "2026-10-27T05:08:38.505Z",
+      "address": "any"
     }
   ],
   "categories": [
@@ -261,7 +271,7 @@
       "description": "Anker PowerCore 20000mAh portable charger with PowerIQ and MultiProtect safety system for ultra-fast and reliable mobile charging.",
       "price": 3499,
       "discount_price": 2799,
-      "stock": 29,
+      "stock": 28,
       "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-magsafe-battery-pack/2.webp",
       "rating": 4.5,
       "review_count": 2,
@@ -287,7 +297,7 @@
       "description": "Vivo T3x 5G powered by Snapdragon 6 Gen 1 processor with 6GB RAM and 128GB storage. Features a 6.72-inch FHD+ display with 120Hz refresh rate, 50MP dual camera setup, and a massive 6000mAh battery with 44W fast charging.",
       "price": 12999,
       "discount_price": 10999,
-      "stock": 50,
+      "stock": 49,
       "image_url": "https://cdn.dummyjson.com/product-images/smartphones/vivo-s1/thumbnail.webp",
       "rating": 4.5,
       "review_count": 2,
@@ -516,6 +526,26 @@
     }
   ],
   "orders": [
+    {
+      "user_id": "6870d8b3-2672-4d71-a8c3-7200b0405c9f",
+      "total_amount": 10999,
+      "shipping_address": "any",
+      "phone": "9876543214",
+      "payment_method": "Cash on Delivery",
+      "status": "DELIVERED",
+      "id": 219,
+      "created_at": "2026-10-30T16:01:59.102Z"
+    },
+    {
+      "user_id": "6870d8b3-2672-4d71-a8c3-7200b0405c9f",
+      "total_amount": 2799,
+      "shipping_address": "any",
+      "phone": "9876543214",
+      "payment_method": "Cash on Delivery",
+      "status": "DELIVERED",
+      "id": 218,
+      "created_at": "2026-10-27T05:08:59.412Z"
+    },
     {
       "user_id": "admin-user-001",
       "total_amount": 1095,
@@ -823,6 +853,22 @@
       "order_id": 217,
       "id": 17,
       "created_at": "2026-10-11T08:21:39.279Z"
+    },
+    {
+      "product_id": 19,
+      "quantity": 1,
+      "price": 2799,
+      "order_id": 218,
+      "id": 18,
+      "created_at": "2026-10-27T05:08:59.415Z"
+    },
+    {
+      "product_id": 1,
+      "quantity": 1,
+      "price": 10999,
+      "order_id": 219,
+      "id": 19,
+      "created_at": "2026-10-30T16:01:59.103Z"
     }
   ],
   "reviews": [
@@ -1137,6 +1183,20 @@
       "status": "Manual Review Required",
       "created_at": "2026-10-10T11:56:38.378Z",
       "id": 17
+    },
+    {
+      "ticket_id": "CMP-SS-1793077968729-7666",
+      "order_id": 218,
+      "user_id": "6870d8b3-2672-4d71-a8c3-7200b0405c9f",
+      "product_id": 19,
+      "product_name": "Anker PowerCore 20000mAh",
+      "customer_email": "prince@gmail.com",
+      "title": "wrong product given to me wrongly",
+      "description": "I am writing to report that I received an incorrect item in my recent delivery for Order #123456 placed on [Date]. I ordered [Name of Product Ordered, e.g., Sony WH-1000XM5 Headphones - Black], but instead I received [Name of Product Received, e.g., Sony WH-1000XM4 Headphones - Silver]. I have attached a copy of my order confirmation and photographs of the delivered item and box label for your reference. Please arrange for a free replacement of the correct item or process a full refund.",
+      "issue_type": "Wrong Product",
+      "status": "Assigned",
+      "created_at": "2026-10-27T05:12:50.777Z",
+      "id": 18
     }
   ]
 }

@@ -92,3 +92,12 @@ Thumbs.db
 *.pem
 *.key
 
+build_complete_report.py
+generate_report_figures.py
+report_figures
+test_page_fmt.docx
+test_page_num.docx
+Project_Report_CEUP301_Project_I.docx
+Project_Report_CEUP301_Project_I - copy.docx
+
+
