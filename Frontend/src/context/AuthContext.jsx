@@ -1,17 +1,10 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
-import { authService } from '../services/api'
+import { authService, getAuthUser, setAuthUser, removeAuthUser } from '../services/api'
 
 const AuthContext = createContext()
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('authUser')
-      return saved ? JSON.parse(saved) : null
-    } catch {
-      return null
-    }
-  })
+  const [user, setUser] = useState(() => getAuthUser())
   const [loading, setLoading] = useState(false)
 
   // Restore fresh profile whenever the app loads with a saved token
@@ -22,11 +15,11 @@ export const AuthProvider = ({ children }) => {
       try {
         const fresh = await authService.me()
         setUser(prev => ({ ...fresh, token: prev?.token }))
-        localStorage.setItem('authUser', JSON.stringify({ ...fresh, token }))
+        setAuthUser({ ...fresh, token })
       } catch {
         // Token invalid/expired — sign out
         setUser(null)
-        localStorage.removeItem('authUser')
+        removeAuthUser()
       }
     }
     restore()
@@ -39,7 +32,7 @@ export const AuthProvider = ({ children }) => {
       const data = await authService.login(email, password)
       const authData = { ...data.user, token: data.token }
       setUser(authData)
-      localStorage.setItem('authUser', JSON.stringify(authData))
+      setAuthUser(authData)
       return authData
     } catch (error) {
       // Extract meaningful error message
@@ -77,7 +70,7 @@ export const AuthProvider = ({ children }) => {
       const data = await authService.register(name, email, password, department)
       const authData = { ...data.user, token: data.token }
       setUser(authData)
-      localStorage.setItem('authUser', JSON.stringify(authData))
+      setAuthUser(authData)
       return authData
     } catch (error) {
       let errorMsg = error.response?.data?.detail
@@ -100,8 +93,8 @@ export const AuthProvider = ({ children }) => {
 
   const logout = useCallback(() => {
     setUser(null)
-    localStorage.removeItem('authUser')
-    sessionStorage.clear()
+    removeAuthUser()
+    // sessionStorage tab auth removed via removeAuthUser
     try {
       Object.keys(localStorage).forEach(key => {
         if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
@@ -117,12 +110,12 @@ export const AuthProvider = ({ children }) => {
       const fresh = await authService.updateProfile(updates)
       const updatedUser = { ...user, ...updates, ...(fresh?.user || {}) }
       setUser(updatedUser)
-      localStorage.setItem('authUser', JSON.stringify(updatedUser))
+      setAuthUser(updatedUser)
       return updatedUser
     } catch {
       const updatedUser = { ...user, ...updates }
       setUser(updatedUser)
-      localStorage.setItem('authUser', JSON.stringify(updatedUser))
+      setAuthUser(updatedUser)
       return updatedUser
     }
   }
@@ -134,7 +127,7 @@ export const AuthProvider = ({ children }) => {
       if (data?.user && data?.token) {
         const authData = { ...data.user, token: data.token }
         setUser(authData)
-        localStorage.setItem('authUser', JSON.stringify(authData))
+        setAuthUser(authData)
         return authData
       }
       return data

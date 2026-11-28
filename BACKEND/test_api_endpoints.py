@@ -53,39 +53,76 @@ def test_endpoints():
         assert data_v["confidence"] < 0.70
         print("   [OK] Vague Review rejected to Needs Review with department=None and status Manual Review Required")
 
-        print("\n5. Testing Operational Department Routings...")
-        # Product Support
+        print("\n5. Testing Operational Department Routings & Destinations...")
+        # 1. Product Quality & Warranty (Physical Damage)
         res_damage = client.post("/api/predict-complaint", json={"review": "The screen arrived shattered and physically cracked in the box."})
         assert res_damage.status_code == 200
         data_d = res_damage.json()
         print("   Physical Damage response:", data_d)
-        assert data_d["department"] == "Product Support"
+        assert data_d["department"] == "Product Quality & Warranty"
         assert data_d["category"] == "Physical Damage"
         assert data_d["status"] == "Automatically Classified"
 
-        # Order / Delivery Team
+        # 2. Order & Logistics (Delivery Issue)
         res_delivery = client.post("/api/predict-complaint", json={"review": "Delivery was late and courier never arrived."})
         assert res_delivery.status_code == 200
         data_del = res_delivery.json()
         print("   Delivery response:", data_del)
-        assert data_del["department"] == "Order / Delivery Team"
+        assert data_del["department"] == "Order & Logistics"
         assert data_del["category"] == "Delivery Issue"
         assert data_del["status"] == "Automatically Classified"
+
+        # 3. Customer Service & Returns (Return/Refund Issue)
+        from utils.department_mapping import route_complaint, get_department_for_category
+        cat_ret, dept_ret, status_ret, nr_ret = route_complaint("Return/Refund Issue", 0.95)
+        assert dept_ret == "Customer Service & Returns"
+        assert cat_ret == "Return/Refund Issue"
+        assert nr_ret is False
+
+        # 4. Technical Support (Battery Issue)
+        cat_bat, dept_bat, status_bat, nr_bat = route_complaint("Battery Issue", 0.95)
+        assert dept_bat == "Technical Support"
+        assert cat_bat == "Battery Issue"
+        assert nr_bat is False
+
+        # 5. Special Destination: Irrelevant or Unclear -> Needs Review
+        cat_irr, dept_irr, status_irr, nr_irr = route_complaint("Irrelevant or Unclear", 0.99)
+        assert cat_irr == "Needs Review"
+        assert dept_irr is None
+        assert status_irr == "Manual Review Required"
+        assert nr_irr is True
+
+        # 6. Unknown Category Safe Handling
+        cat_unk, dept_unk, status_unk, nr_unk = route_complaint("Some Random Unknown Class", 0.99)
+        assert cat_unk == "Needs Review"
+        assert dept_unk is None
+        assert status_unk == "Manual Review Required"
+        assert nr_unk is True
+        print("   [OK] All 4 operational departments, Irrelevant or Unclear, and unknown category safely verified")
 
         print("\n6. Testing Centralized Category Mapping API...")
         res_map = client.get("/api/categories/mapping")
         assert res_map.status_code == 200
         map_data = res_map.json()
+        assert len(map_data["departments"]) == 4
         assert "Technical Support" in map_data["departments"]
-        assert "Product Support" in map_data["departments"]
-        assert "Order / Delivery Team" in map_data["departments"]
+        assert "Order & Logistics" in map_data["departments"]
+        assert "Product Quality & Warranty" in map_data["departments"]
+        assert "Customer Service & Returns" in map_data["departments"]
         assert map_data["mapping"]["Audio Issue"] == "Technical Support"
         assert map_data["mapping"]["Charging Issue"] == "Technical Support"
-        assert map_data["mapping"]["Physical Damage"] == "Product Support"
-        assert map_data["mapping"]["Return/Refund Issue"] == "Order / Delivery Team"
+        assert map_data["mapping"]["Battery Issue"] == "Technical Support"
+        assert map_data["mapping"]["Delivery Issue"] == "Order & Logistics"
+        assert map_data["mapping"]["Physical Damage"] == "Product Quality & Warranty"
+        assert map_data["mapping"]["Return/Refund Issue"] == "Customer Service & Returns"
         assert "Irrelevant or Unclear" not in map_data["validComplaintCategories"]
         assert len(map_data["validComplaintCategories"]) == 21
-        print("   [OK] Centralized 21-category mapping verified")
+
+        # Check each category maps to exactly one destination
+        for c in map_data["validComplaintCategories"]:
+            dest = map_data["mapping"][c]
+            assert dest in map_data["departments"]
+        print("   [OK] Centralized 21-category mapping verified (4 departments, 1 destination per category)")
 
         print("\n7. Testing Products & Orders Submission Flow...")
         res_prods = client.get("/api/products")

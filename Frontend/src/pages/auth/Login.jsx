@@ -203,9 +203,7 @@ const Login = () => {
 
         {/* Logo */}
         <Link to="/" className="relative z-10 flex items-center gap-2.5 group w-fit no-underline">
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm" style={{ background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)' }}>
-            <Star size={15} className="text-white fill-white" />
-          </div>
+          <img src="/logo.png" alt="SolveX Logo" className="h-8 w-auto object-contain group-hover:scale-105 transition-transform" />
           <span className="font-bold text-base" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif', letterSpacing: '-0.01em' }}>
             SolveX
           </span>
@@ -269,9 +267,7 @@ const Login = () => {
           {/* Mobile logo */}
           <div className="lg:hidden flex items-center gap-2 mb-6">
             <Link to="/" className="flex items-center gap-2 no-underline">
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center shadow-sm" style={{ background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)' }}>
-                <Star size={14} className="text-white fill-white" />
-              </div>
+              <img src="/logo.png" alt="SolveX Logo" className="h-7 w-auto object-contain" />
               <span className="font-bold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>SolveX</span>
             </Link>
           </div>
@@ -442,13 +438,11 @@ const Login = () => {
                     </p>
                     <div className="grid grid-cols-2 gap-1.5">
                       {[
-                        { name: 'QA Team Admin', email: 'admin.qa@example.com', dept: 'QA Team' },
-                        { name: 'Logistics Admin', email: 'admin.logistics@example.com', dept: 'Logistics' },
-                        { name: 'Fulfillment Admin', email: 'admin.fulfillment@example.com', dept: 'Fulfillment' },
-                        { name: 'Returns Admin', email: 'admin.returns@example.com', dept: 'Returns' },
-                        { name: 'Service Admin', email: 'admin.service@example.com', dept: 'Service' },
-                        { name: 'IT Support Admin', email: 'admin.it@example.com', dept: 'IT Support' },
-                        { name: 'Operations Admin', email: 'admin@demo.com', dept: 'Operations' },
+                        { name: 'Technical Support Admin', email: 'admin.tech@example.com', dept: 'Technical Support' },
+                        { name: 'Order & Logistics Admin', email: 'admin.logistics@example.com', dept: 'Order & Logistics' },
+                        { name: 'Product Quality Admin', email: 'admin.quality@example.com', dept: 'Product Quality & Warranty' },
+                        { name: 'Customer Service Admin', email: 'admin.returns@example.com', dept: 'Customer Service & Returns' },
+                        { name: 'Needs Review Admin', email: 'admin.review@example.com', dept: 'Needs Review' },
                         { name: 'System Admin', email: 'admin@example.com', dept: 'General' },
                       ].map((adm) => (
                         <button

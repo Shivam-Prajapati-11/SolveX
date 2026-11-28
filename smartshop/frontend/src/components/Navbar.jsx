@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Navbar as BSNavbar, Nav, Container, Badge, NavDropdown } from 'react-bootstrap';
-import { FiShoppingCart, FiUser, FiLogOut, FiSettings, FiPackage, FiHome, FiGrid } from 'react-icons/fi';
+import { FiShoppingCart, FiUser, FiLogOut, FiSettings, FiPackage, FiHome, FiGrid, FiShield, FiRotateCw } from 'react-icons/fi';
 import useAuth from '../hooks/useAuth';
 import useCart from '../hooks/useCart';
 
@@ -11,8 +11,10 @@ const Navbar = () => {
 
   const handleLogout = () => {
     logout();
-    navigate('/');
+    navigate('/login');
   };
+
+  const isDualRoleAccount = user?.accountRole === 'ADMIN' && !isAdmin;
 
   return (
     <BSNavbar expand="lg" className="navbar-custom sticky-top" variant="dark">
@@ -31,6 +33,11 @@ const Navbar = () => {
             <Nav.Link as={Link} to="/products">
               <FiGrid className="me-1" /> Products
             </Nav.Link>
+            {isAdmin && (
+              <Nav.Link as={Link} to="/admin" className="text-warning fw-semibold">
+                <FiSettings className="me-1" /> Admin Dashboard
+              </Nav.Link>
+            )}
           </Nav>
 
           <Nav className="align-items-lg-center">
@@ -47,29 +54,62 @@ const Navbar = () => {
 
                 <NavDropdown
                   title={
-                    <span>
-                      <FiUser className="me-1" /> {user?.name?.split(' ')[0]}
+                    <span className="d-inline-flex align-items-center">
+                      <FiUser className="me-1" />
+                      <span>{user?.name?.split(' ')[0] || 'Account'}</span>
+                      {isAdmin ? (
+                        <Badge bg="warning" text="dark" pill className="ms-1 px-2 py-1" style={{ fontSize: '0.68rem' }}>
+                          Admin
+                        </Badge>
+                      ) : (
+                        <Badge bg="secondary" pill className="ms-1 px-2 py-1" style={{ fontSize: '0.68rem' }}>
+                          Customer
+                        </Badge>
+                      )}
                     </span>
                   }
                   id="user-dropdown"
                   align="end"
                 >
+                  <NavDropdown.Header>
+                    Active Session: <strong className={isAdmin ? 'text-warning' : 'text-primary'}>{isAdmin ? 'Admin' : 'Customer'}</strong>
+                  </NavDropdown.Header>
                   <NavDropdown.Item as={Link} to="/profile">
                     <FiUser className="me-2" /> Profile
                   </NavDropdown.Item>
                   <NavDropdown.Item as={Link} to="/orders">
                     <FiPackage className="me-2" /> Orders
                   </NavDropdown.Item>
+
                   {isAdmin && (
                     <>
                       <NavDropdown.Divider />
-                      <NavDropdown.Item as={Link} to="/admin">
+                      <NavDropdown.Item as={Link} to="/admin" className="fw-semibold text-warning">
                         <FiSettings className="me-2" /> Admin Dashboard
                       </NavDropdown.Item>
                     </>
                   )}
+
+                  {isDualRoleAccount && (
+                    <>
+                      <NavDropdown.Divider />
+                      <NavDropdown.Item as={Link} to="/admin" target="_blank" className="fw-semibold text-primary">
+                        <FiShield className="me-2" /> Open Admin Portal (New Tab)
+                      </NavDropdown.Item>
+                      <NavDropdown.Item
+                        onClick={() => {
+                          logout();
+                          navigate('/login?role=admin');
+                        }}
+                        className="text-muted small"
+                      >
+                        <FiRotateCw className="me-2" /> Switch Tab to Admin Mode
+                      </NavDropdown.Item>
+                    </>
+                  )}
+
                   <NavDropdown.Divider />
-                  <NavDropdown.Item onClick={handleLogout}>
+                  <NavDropdown.Item onClick={handleLogout} className="text-danger">
                     <FiLogOut className="me-2" /> Logout
                   </NavDropdown.Item>
                 </NavDropdown>

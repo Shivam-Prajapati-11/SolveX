@@ -5,6 +5,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from models.database import get_db, DBWrapper, DEFAULT_SQLITE_PATH, is_postgres
+from routers.auth import require_general_admin
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -22,7 +23,7 @@ DEFAULT_SETTINGS = {
     "ipWhitelist": "",
     "passwordPolicy": "strict",
     "aiModel": "v2.1",
-    "confidenceThreshold": 85,
+    "confidenceThreshold": 70,
     "autoCategorize": True,
     "autoPriority": True,
     "autoBackup": "daily",
@@ -31,7 +32,10 @@ DEFAULT_SETTINGS = {
 }
 
 @router.get("")
-def get_settings(db: DBWrapper = Depends(get_db)):
+def get_settings(
+    admin: dict = Depends(require_general_admin),
+    db: DBWrapper = Depends(get_db)
+):
     rows = db.execute("SELECT key, value FROM system_settings").fetchall()
     saved = {}
     for r in rows:
@@ -50,7 +54,11 @@ def get_settings(db: DBWrapper = Depends(get_db)):
     return merged
 
 @router.put("")
-def update_settings(updates: dict, db: DBWrapper = Depends(get_db)):
+def update_settings(
+    updates: dict,
+    admin: dict = Depends(require_general_admin),
+    db: DBWrapper = Depends(get_db)
+):
     for k, v in updates.items():
         val_str = json.dumps(v)
         # Upsert into system_settings
@@ -64,7 +72,10 @@ def update_settings(updates: dict, db: DBWrapper = Depends(get_db)):
     return {"message": "Settings updated successfully", "settings": updates}
 
 @router.post("/backup")
-def trigger_backup(db: DBWrapper = Depends(get_db)):
+def trigger_backup(
+    admin: dict = Depends(require_general_admin),
+    db: DBWrapper = Depends(get_db)
+):
     """Create a backup of the current database file."""
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     backup_dir = os.path.join(os.path.dirname(DEFAULT_SQLITE_PATH), "backups")
@@ -97,7 +108,7 @@ def trigger_backup(db: DBWrapper = Depends(get_db)):
     }
 
 @router.get("/backup/download")
-def download_backup():
+def download_backup(admin: dict = Depends(require_general_admin)):
     """Download the active database backup file directly."""
     if not os.path.exists(DEFAULT_SQLITE_PATH):
         raise HTTPException(status_code=404, detail="Database file not found")

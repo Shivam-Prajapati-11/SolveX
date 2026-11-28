@@ -86,7 +86,7 @@ Raw Amazon Reviews Dataset
    → Department Dashboards & Reporting
 ```
 
-Existing source code resides at [README.md](file:///d:/Project-I/README.md) and [smartshop/README.md](file:///d:/Project-I/smartshop/README.md).
+Existing source code resides at [README.md](README.md) and [smartshop/README.md](smartshop/README.md).
 
 ### 2.2 Project Objectives (SMART)
 
@@ -284,10 +284,10 @@ All functional requirements follow naming convention: `FR-{Module}-{NNN}` where:
 | FR-ML-001 | System SHALL expose `POST /api/predict-complaint` accepting `{ review: string }` and returning `{ category, confidence, department, status }`. | P0 | P1, P5 |
 | FR-ML-002 | Classification model SHALL be the 21-class LightGBM + TF-IDF pipeline loaded at FastAPI startup. Model artifact path SHALL be configurable via `MODEL_DIR` env var. | P0 | P6 |
 | FR-ML-003 | System SHALL apply confidence threshold (default 0.70, runtime-configurable via system_settings DB). Inputs with max(class probability) < threshold SHALL be classified as `category = "Needs Review"`, `department = null`, `status = "Manual Review Required"`. | P0 | P5 |
-| FR-ML-004 | Confidence ≥ threshold AND predicted class ∈ VALID_COMPLAINT_CATEGORIES SHALL route to the mapped department (DEPARTMENT_MAP in [department_mapping.py](file:///d:/Project-I/BACKEND/utils/department_mapping.py#L23-L50)). | P0 | P2–P4 |
+| FR-ML-004 | Confidence ≥ threshold AND predicted class ∈ VALID_COMPLAINT_CATEGORIES SHALL route to the mapped department (DEPARTMENT_MAP in [department_mapping.py](BACKEND/utils/department_mapping.py#L23-L50)). | P0 | P2–P4 |
 | FR-ML-005 | System SHALL NOT predict or expose "Irrelevant or Unclear" class; it SHALL be absorbed into "Needs Review". | P1 | P6 |
 | FR-ML-006 | System SHALL support `POST /predict/batch` accepting `{ texts: string[] }` returning array of individual predictions + flaggedForReviewCount. | P1 | P6 |
-| FR-ML-007 | System SHALL intelligently determine priority (High/Medium/Low) based on: (1) keyword-based critical-safety triggers, (2) category mapping, (3) inquiry/feedback low-priority triggers. See [predictor.py](file:///d:/Project-I/BACKEND/utils/predictor.py#L67-L90) for `determine_priority()`. | P1 | P2–P5 |
+| FR-ML-007 | System SHALL intelligently determine priority (High/Medium/Low) based on: (1) keyword-based critical-safety triggers, (2) category mapping, (3) inquiry/feedback low-priority triggers. See [predictor.py](BACKEND/utils/predictor.py#L67-L90) for `determine_priority()`. | P1 | P2–P5 |
 | FR-ML-008 | Every prediction SHALL be persisted to the `predictions` table for audit history: id, text, category, confidence, priority, department, needs_review, timestamp. | P0 | P5 |
 | FR-ML-009 | System SHALL include a keyword-based fallback predictor (rule-based) if joblib model fails to load. Fallback SHALL log a warning at startup. | P1 | P6 |
 | FR-ML-010 | System SHALL expose `GET /categories/mapping` returning OPERATIONAL_DEPARTMENTS, DEPARTMENT_MAP, VALID_COMPLAINT_CATEGORIES, manualReviewClass. | P0 | P5 |
@@ -325,7 +325,7 @@ All functional requirements follow naming convention: `FR-{Module}-{NNN}` where:
 | ID | Requirement Statement | Priority | Source Persona |
 |---|---|---|---|
 | FR-ANLY-001 | `GET /api/analytics` SHALL return aggregate stats: totalComplaints, autoClassifiedCount, manualReviewCount, byDepartment breakdown, byCategory breakdown, byPriority breakdown, averageConfidence. | P0 | P5 |
-| FR-ANLY-002 | Analytics endpoint SHALL accept optional `?department=` filter (with alias resolution via DEPARTMENT_GROUPS in [department_mapping.py](file:///d:/Project-I/BACKEND/utils/department_mapping.py#L92-L107)). | P1 | P5 |
+| FR-ANLY-002 | Analytics endpoint SHALL accept optional `?department=` filter (with alias resolution via DEPARTMENT_GROUPS in [department_mapping.py](BACKEND/utils/department_mapping.py#L92-L107)). | P1 | P5 |
 | FR-ANLY-003 | Reports endpoint SHALL support time-range queries (?from=&to=) defaulting to last 30 days. | P2 | P5 |
 | FR-ANLY-004 | Model evaluation metrics (holdout accuracy, macro-F1, coverage, precision-at-threshold) SHALL be served from pre-computed `model_21class_metadata.json`. | P1 | P6 |
 
@@ -686,8 +686,8 @@ erDiagram
 ### 6.5 API Contract Summary (Cross-Backend)
 
 Refer to:
-- FastAPI Swagger UI live at `/docs` when backend is running (defined in [main.py](file:///d:/Project-I/BACKEND/main.py#L37-L42))
-- SmartShop REST routes defined in [server.js](file:///d:/Project-I/smartshop/backend/src/server.js#L66-L82)
+- FastAPI Swagger UI live at `/docs` when backend is running (defined in [main.py](BACKEND/main.py#L37-L42))
+- SmartShop REST routes defined in [server.js](smartshop/backend/src/server.js#L66-L82)
 
 | Backend | Prefix | Primary Consumers |
 |---|---|---|
@@ -695,7 +695,7 @@ Refer to:
 | Express (SmartShop) | `/api` | SmartShop storefront SPA |
 
 Key cross-service integration points:
-- `SmartShop:POST /api/products/:id/reviews → SCR:POST /api/predict-complaint` — synchronous call in [mlService.js](file:///d:/Project-I/smartshop/backend/src/services/mlService.js)
+- `SmartShop:POST /api/products/:id/reviews → SCR:POST /api/predict-complaint` — synchronous call in [mlService.js](smartshop/backend/src/services/mlService.js)
 - `SCR:GET /api/external/reviews-and-complaints` — SmartShop exposes recent records for SCR dashboard aggregation
 
 ---
@@ -1527,13 +1527,13 @@ If critical issue discovered on prod within 2h of go-live:
 
 ### 15.3 Appendix B — Reference Documents
 
-1. [Project-I Root README](file:///d:/Project-I/README.md) — ML model evaluation numbers & architecture diagram
-2. [SmartShop README](file:///d:/Project-I/smartshop/README.md) — E-commerce sub-system docs, env vars, API list
-3. [predictor.py](file:///d:/Project-I/BACKEND/utils/predictor.py) — ModelPredictor class, priority logic, fallback
-4. [department_mapping.py](file:///d:/Project-I/BACKEND/utils/department_mapping.py) — 21-category → department routing, alias groups, threshold
-5. [main.py](file:///d:/Project-I/BACKEND/main.py) — FastAPI app entry, top-level & `/api` routes
-6. [server.js](file:///d:/Project-I/smartshop/backend/src/server.js) — Express backend entry, middleware, routes
-7. [schema.sql](file:///d:/Project-I/smartshop/database/schema.sql) — SmartShop PostgreSQL data model (7 tables)
+1. [Project-I Root README](README.md) — ML model evaluation numbers & architecture diagram
+2. [SmartShop README](smartshop/README.md) — E-commerce sub-system docs, env vars, API list
+3. [predictor.py](BACKEND/utils/predictor.py) — ModelPredictor class, priority logic, fallback
+4. [department_mapping.py](BACKEND/utils/department_mapping.py) — 21-category → department routing, alias groups, threshold
+5. [main.py](BACKEND/main.py) — FastAPI app entry, top-level & `/api` routes
+6. [server.js](smartshop/backend/src/server.js) — Express backend entry, middleware, routes
+7. [schema.sql](smartshop/database/schema.sql) — SmartShop PostgreSQL data model (7 tables)
 8. CHARUSAT SGP Evaluation Rubric (2026-27 Academic Year) — external
 
 ### 15.4 Appendix C — Sign-Off

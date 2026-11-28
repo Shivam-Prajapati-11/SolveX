@@ -27,7 +27,20 @@ const ADMIN_NAV = [
 
 const Sidebar = ({ isOpen, role, onClose }) => {
   const { user } = useAuth()
-  const navItems = role === 'admin' ? ADMIN_NAV : USER_NAV
+  const isGeneralAdmin = Boolean(
+    user?.email === 'admin@example.com' ||
+    user?.adminType === 'GENERAL_ADMIN' ||
+    user?.admin_type === 'GENERAL_ADMIN' ||
+    user?.isGeneralAdmin ||
+    user?.department === 'General' ||
+    !user?.department
+  )
+
+  const adminNavItems = isGeneralAdmin
+    ? ADMIN_NAV
+    : ADMIN_NAV.filter(item => item.to !== '/admin/categories' && item.to !== '/admin/settings')
+
+  const navItems = role === 'admin' ? adminNavItems : USER_NAV
   const width = isOpen ? 232 : 60
 
   return (
@@ -48,12 +61,7 @@ const Sidebar = ({ isOpen, role, onClose }) => {
         className="flex items-center gap-3 px-3.5 h-14 border-b flex-shrink-0"
         style={{ borderColor: 'var(--border-color)' }}
       >
-        <div
-          className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm"
-          style={{ background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)' }}
-        >
-          <Star size={14} className="text-white fill-white" />
-        </div>
+        <img src="/logo.png" alt="SolveX Logo" className="h-7 w-auto object-contain flex-shrink-0" />
         {isOpen && (
           <motion.div
             initial={{ opacity: 0, x: -8 }}
@@ -95,7 +103,7 @@ const Sidebar = ({ isOpen, role, onClose }) => {
           >
             <Shield size={11} style={{ color: 'var(--accent)' }} />
             <span className="text-xs font-semibold truncate" style={{ color: 'var(--accent)' }}>
-              {role === 'admin' ? (user?.department && user.department !== 'General' ? `${user.department} Admin` : 'Administrator') : 'User'}
+              {role === 'admin' ? (isGeneralAdmin ? 'General Admin' : (user?.department ? `${user.department} Admin` : 'QA Team Admin')) : 'User'}
             </span>
           </div>
         </div>

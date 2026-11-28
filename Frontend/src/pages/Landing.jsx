@@ -4,11 +4,12 @@ import { motion, AnimatePresence, useInView } from 'framer-motion';
 import {
   MessageSquareWarning, Zap, Brain, Target, BarChart3, Globe,
   CheckCircle, ArrowRight, Star, Clock, Menu, X,
-  ChevronDown, ChevronUp, Sparkles, Shield, Layers
+  ChevronDown, ChevronUp, Sparkles, Shield, Layers, Play, Pause, Headphones, RefreshCw
 } from 'lucide-react';
 import { TESTIMONIALS, FAQ } from '../utils/mockData';
 import { dashboardService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 /* ─── Animated counter ─────────────────────── */
 const Counter = ({ end, suffix = '' }) => {
@@ -68,12 +69,9 @@ const Nav = () => {
       <div style={{ maxWidth: 1080, margin: '0 auto', padding: '0 24px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {/* Logo */}
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 9, textDecoration: 'none' }}>
-          <div style={{ width: 30, height: 30, borderRadius: 9, background: 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(79,70,229,0.25)' }}>
-            <Star size={15} color="white" fill="white" />
-          </div>
+          <img src="/logo.png" alt="SolveX Logo" style={{ height: 30, width: 'auto', objectFit: 'contain' }} />
           <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1rem', color: 'var(--text-1)', letterSpacing: '-0.02em' }}>
             SolveX
-
           </span>
         </Link>
 
@@ -176,6 +174,11 @@ const Nav = () => {
 const Hero = () => {
   const [activeUsers, setActiveUsers] = useState(9);
   const [accuracy, setAccuracy] = useState({ end: 83, suffix: '.6%' });
+  const [videoTheme, setVideoTheme] = useState('compliance'); // 'compliance' = Regulations & Law Standards, 'solver' = Support Floor, 'neural' = AI Neural Stream
+  const [isVideoPlaying, setIsVideoPlaying] = useState(true);
+  const [videoLoaded, setVideoLoaded] = useState(false);
+  const videoRef = useRef(null);
+  const { isDark } = useTheme();
 
   useEffect(() => {
     dashboardService.getStats()
@@ -194,13 +197,212 @@ const Hero = () => {
       .catch(() => {});
   }, []);
 
+  const videoSrc = videoTheme === 'compliance'
+    ? '/videos/compliance-rules.mp4'
+    : videoTheme === 'solver'
+      ? '/videos/problem-solver.webm'
+      : '/videos/hero-bg.webm';
+
+  const videoType = videoSrc.endsWith('.mp4') ? 'video/mp4' : 'video/webm';
+
+  useEffect(() => {
+    if (videoRef.current) {
+      setVideoLoaded(false);
+      videoRef.current.load();
+      if (isVideoPlaying) {
+        videoRef.current.play().catch(() => {});
+      }
+    }
+  }, [videoTheme]);
+
+  const toggleVideoPlayback = () => {
+    if (!videoRef.current) return;
+    if (isVideoPlaying) {
+      videoRef.current.pause();
+      setIsVideoPlaying(false);
+    } else {
+      videoRef.current.play().then(() => {
+        setIsVideoPlaying(true);
+      }).catch(() => {});
+    }
+  };
+
+  const themes = ['compliance', 'solver', 'neural'];
+  const switchTheme = () => {
+    setVideoTheme(prev => {
+      const idx = themes.indexOf(prev);
+      return themes[(idx + 1) % themes.length];
+    });
+  };
+
   return (
     <section style={{
-      minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+      position: 'relative',
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
       padding: '100px 24px 60px',
+      overflow: 'hidden',
       background: 'var(--landing-hero-bg)',
     }}>
-      <div style={{ maxWidth: 760, margin: '0 auto', textAlign: 'center' }}>
+      {/* ── Problem Solver & Compliance Background Video ── */}
+      <video
+        key={videoSrc}
+        ref={videoRef}
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="auto"
+        onCanPlay={() => setVideoLoaded(true)}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          zIndex: 0,
+          opacity: videoLoaded
+            ? (videoTheme === 'compliance'
+                ? (isDark ? 0.42 : 0.28)
+                : videoTheme === 'solver'
+                  ? (isDark ? 0.38 : 0.25)
+                  : (isDark ? 0.35 : 0.22))
+            : 0,
+          filter: videoTheme === 'compliance'
+            ? (isDark
+                ? 'brightness(0.92) contrast(1.15) saturate(1.1)'
+                : 'brightness(1.02) contrast(1.05) saturate(1.05)')
+            : videoTheme === 'solver'
+              ? (isDark
+                  ? 'brightness(0.85) contrast(1.1) saturate(1.1)'
+                  : 'brightness(1.02) contrast(1.05) saturate(1.05)')
+              : (isDark
+                  ? 'brightness(0.9) contrast(1.15) hue-rotate(205deg)'
+                  : 'brightness(1.05) contrast(1.05) hue-rotate(205deg)'),
+          transition: 'opacity 0.7s ease-in-out',
+          pointerEvents: 'none',
+        }}
+      >
+        <source src={videoSrc} type={videoType} />
+      </video>
+
+      {/* ── Thematic Mesh & Glassmorphic Overlay Layer ── */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          zIndex: 1,
+          pointerEvents: 'none',
+          background: isDark
+            ? (videoTheme === 'compliance'
+                ? 'radial-gradient(ellipse 90% 70% at 50% 35%, rgba(15, 23, 42, 0.72) 0%, rgba(12, 14, 20, 0.88) 80%, var(--bg-app) 100%)'
+                : videoTheme === 'solver'
+                  ? 'radial-gradient(ellipse 90% 70% at 50% 35%, rgba(15, 23, 42, 0.74) 0%, rgba(12, 14, 20, 0.90) 80%, var(--bg-app) 100%)'
+                  : 'radial-gradient(ellipse 90% 65% at 50% 35%, rgba(30, 27, 75, 0.42) 0%, rgba(12, 14, 20, 0.82) 75%, var(--bg-app) 100%)')
+            : (videoTheme === 'compliance'
+                ? 'radial-gradient(ellipse 90% 70% at 50% 35%, rgba(255, 255, 255, 0.80) 0%, rgba(248, 250, 252, 0.93) 80%, var(--bg-app) 100%)'
+                : videoTheme === 'solver'
+                  ? 'radial-gradient(ellipse 90% 70% at 50% 35%, rgba(255, 255, 255, 0.82) 0%, rgba(248, 250, 252, 0.94) 80%, var(--bg-app) 100%)'
+                  : 'radial-gradient(ellipse 90% 65% at 50% 35%, rgba(238, 242, 255, 0.55) 0%, rgba(255, 255, 255, 0.88) 75%, var(--bg-app) 100%)'),
+          backdropFilter: 'blur(2px)',
+          WebkitBackdropFilter: 'blur(2px)',
+        }}
+      />
+
+      {/* ── Problem Solver Controls & Status Pill ── */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 20,
+          right: 24,
+          zIndex: 10,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          flexWrap: 'wrap',
+          justifyContent: 'flex-end',
+        }}
+      >
+        {/* Toggle Theme / Scene Switcher */}
+        {/* <button
+          onClick={switchTheme}
+          title="Switch background scene"
+          aria-label="Switch background scene"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '6px 12px',
+            borderRadius: 99,
+            fontSize: '0.72rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            background: isDark ? 'rgba(30, 41, 59, 0.85)' : 'rgba(255, 255, 255, 0.9)',
+            color: 'var(--text-2)',
+            border: '1px solid var(--border)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+            boxShadow: 'var(--shadow-sm)',
+            transition: 'all 0.2s ease',
+          }}
+          onMouseEnter={e => {
+            e.currentTarget.style.color = 'var(--text-1)';
+            e.currentTarget.style.borderColor = 'rgba(99, 102, 241, 0.45)';
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.color = 'var(--text-2)';
+            e.currentTarget.style.borderColor = 'var(--border)';
+          }}
+        >
+          <RefreshCw size={11} />
+          <span>
+            {videoTheme === 'compliance'
+              ? 'Compliance & Regulations'
+              : videoTheme === 'solver'
+                ? 'Problem Solvers Floor'
+                : 'AI Neural Stream'}
+          </span>
+        </button> */}
+
+        {/* Play / Pause Toggle Button */}
+        {/* <button
+          onClick={toggleVideoPlayback}
+          // title={isVideoPlaying ? 'Pause background motion' : 'Resume background motion'}
+          // aria-label={isVideoPlaying ? 'Pause video motion' : 'Play video motion'}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '6px 12px',
+            borderRadius: 99,
+            fontSize: '0.72rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            background: isDark ? 'rgba(30, 41, 59, 0.85)' : 'rgba(255, 255, 255, 0.9)',
+            color: 'var(--text-2)',
+            border: '1px solid var(--border)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+            boxShadow: 'var(--shadow-sm)',
+            transition: 'all 0.2s ease',
+          }}
+          onMouseEnter={e => {
+            e.currentTarget.style.color = 'var(--text-1)';
+            e.currentTarget.style.borderColor = 'rgba(99, 102, 241, 0.45)';
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.color = 'var(--text-2)';
+            e.currentTarget.style.borderColor = 'var(--border)';
+          }}
+        >
+        </button> */}
+      </div>
+
+      {/* ── Hero Foreground Content ── */}
+      <div style={{ position: 'relative', zIndex: 2, maxWidth: 760, margin: '0 auto', textAlign: 'center' }}>
         {/* Badge */}
         <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
           <span style={{
@@ -510,9 +712,7 @@ const Footer = () => (
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 40, marginBottom: 48 }}>
         <div>
           <div style={{ display:'flex', alignItems:'center', gap:9, marginBottom:14 }}>
-            <div style={{ width:28, height:28, borderRadius:8, background:'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-              <Star size={13} color="white" fill="white" />
-            </div>
+            <img src="/logo.png" alt="SolveX Logo" style={{ height: 26, width: 'auto', objectFit: 'contain' }} />
             <span style={{ fontFamily:'Outfit, sans-serif', fontWeight:800, fontSize:'0.95rem', color:'#F2F4F8' }}>SolveX</span>
           </div>
           <p style={{ fontSize:'0.825rem', lineHeight:1.7 }}>AI-powered complaint management that resolves issues faster.</p>

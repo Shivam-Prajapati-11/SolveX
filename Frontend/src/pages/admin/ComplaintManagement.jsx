@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Search, Filter, Download, FileText, ChevronDown, ChevronUp, 
   Eye, UserPlus, Edit3, Trash2, CheckSquare, Square, X, AlertCircle, 
@@ -13,32 +13,34 @@ import { complaintService, userService, integrationService } from '../../service
 import { useAuth } from '../../context/AuthContext';
 
 const DEPT_MAP = {
-  // TECHNICAL SUPPORT (10 categories)
-  "Audio Issue": "Technical Support",
-  "Charging Issue": "Technical Support",
-  "Connectivity Issue": "Technical Support",
+  // Department 1: Technical Support (10 categories)
   "Battery Issue": "Technical Support",
-  "Display Issue": "Technical Support",
-  "Software Issue": "Technical Support",
-  "Compatibility Issue": "Technical Support",
-  "Performance Issue": "Technical Support",
-  "Feature Issue": "Technical Support",
+  "Charging Issue": "Technical Support",
   "Power Issue": "Technical Support",
+  "Performance Issue": "Technical Support",
+  "Connectivity Issue": "Technical Support",
+  "Software Issue": "Technical Support",
+  "Display Issue": "Technical Support",
+  "Audio Issue": "Technical Support",
+  "Compatibility Issue": "Technical Support",
+  "Feature Issue": "Technical Support",
 
-  // PRODUCT SUPPORT (6 categories)
-  "Defective Product": "Product Support",
-  "Physical Damage": "Product Support",
-  "Build Quality Issue": "Product Support",
-  "Product Quality Issue": "Product Support",
-  "Product Information Issue": "Product Support",
-  "Warranty/Service Issue": "Product Support",
+  // Department 2: Order & Logistics (4 categories)
+  "Delivery Issue": "Order & Logistics",
+  "Packaging Issue": "Order & Logistics",
+  "Missing Item": "Order & Logistics",
+  "Wrong Product": "Order & Logistics",
 
-  // ORDER / DELIVERY TEAM (5 categories)
-  "Return/Refund Issue": "Order / Delivery Team",
-  "Packaging Issue": "Order / Delivery Team",
-  "Missing Item": "Order / Delivery Team",
-  "Delivery Issue": "Order / Delivery Team",
-  "Wrong Product": "Order / Delivery Team",
+  // Department 3: Product Quality & Warranty (5 categories)
+  "Physical Damage": "Product Quality & Warranty",
+  "Defective Product": "Product Quality & Warranty",
+  "Build Quality Issue": "Product Quality & Warranty",
+  "Product Quality Issue": "Product Quality & Warranty",
+  "Warranty/Service Issue": "Product Quality & Warranty",
+
+  // Department 4: Customer Service & Returns (2 categories)
+  "Return/Refund Issue": "Customer Service & Returns",
+  "Product Information Issue": "Customer Service & Returns",
 };
 
 const VALID_CATEGORIES = Object.keys(DEPT_MAP);
@@ -46,21 +48,27 @@ const VALID_CATEGORIES = Object.keys(DEPT_MAP);
 const ComplaintManagement = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(searchParams.get('search') || '');
   const [selected, setSelected] = useState([]);
   
   // Department filter is strictly locked to logged in admin's department if scoped
-  const isDepartmentScoped = Boolean(
-    user?.role === 'admin' &&
-    user?.department &&
-    !['General', 'IT', 'Administrator', 'All'].includes(user.department) &&
-    user.email !== 'admin@example.com'
+  const isGeneralAdmin = Boolean(
+    user?.email === 'admin@example.com' ||
+    user?.adminType === 'GENERAL_ADMIN' ||
+    user?.admin_type === 'GENERAL_ADMIN' ||
+    user?.isGeneralAdmin ||
+    user?.department === 'General' ||
+    !user?.department
   );
+  const isDepartmentScoped = !isGeneralAdmin;
 
-  const defaultDept = isDepartmentScoped ? user.department : 'All';
+  const defaultDept = isDepartmentScoped
+    ? (user?.department || 'QA Team')
+    : 'All';
   const [selectedDepartment, setSelectedDepartment] = useState(defaultDept);
   const [statusFilter, setStatusFilter] = useState('All');
   const [priorityFilter, setPriorityFilter] = useState('All');
@@ -83,26 +91,27 @@ const ComplaintManagement = () => {
   const [agents, setAgents] = useState([]);
 
   useEffect(() => {
-    if (isDepartmentScoped) {
-      setSelectedDepartment(user.department);
+    const qSearch = searchParams.get('search');
+    if (qSearch) {
+      setSearch(qSearch);
+      setSelectedDepartment('All');
     }
-  }, [user?.department, isDepartmentScoped]);
+  }, [searchParams]);
 
   useEffect(() => {
     loadComplaints();
     loadAgents();
-  }, [selectedDepartment, isDepartmentScoped, sourceFilter]);
+  }, [sourceFilter, user?.department, isDepartmentScoped]);
 
   const loadComplaints = async () => {
     setLoading(true);
     try {
       const filters = {};
-      const activeDept = isDepartmentScoped ? user.department : selectedDepartment;
-      if (activeDept && activeDept !== 'All' && activeDept !== 'Needs Manual Review') {
-        filters.department = activeDept;
-      }
       if (sourceFilter && sourceFilter !== 'All') {
         filters.source = sourceFilter;
+      }
+      if (isDepartmentScoped) {
+        filters.department = user?.department || 'QA Team';
       }
       const data = await complaintService.getAll(filters);
       setComplaints(Array.isArray(data) ? data : []);
@@ -185,7 +194,7 @@ const ComplaintManagement = () => {
   const handleDelete = (id) => {
     Swal.fire({
       title: 'Delete Complaint?',
-      text: "This record will be permanently deleted from the database.",
+      text: "This record will be permanently deleted from the data base.",
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
@@ -320,16 +329,35 @@ const ComplaintManagement = () => {
   };
 
   // Official Departments List (Section 7 & 17)
-  const availableDepartments = [
-    'All', 
-    'Technical Support', 
-    'Product Support', 
-    'Order / Delivery Team', 
-    'Needs Manual Review'
-  ];
+  const availableDepartments = isDepartmentScoped
+    ? [user?.department || 'QA Team']
+    : [
+        'All', 
+        'Technical Support', 
+        'Order & Logistics', 
+        'Product Quality & Warranty', 
+        'Customer Service & Returns', 
+        'Needs Manual Review'
+      ];
+
+  // Helper to determine if a complaint needs manual review / triage
+  const isNeedsReview = (c) => {
+    return !c.department || 
+           c.department === 'Manual Review' || 
+           c.department === 'Needs Review' ||
+           c.status === 'Needs Manual Review' || 
+           c.status === 'Manual Review Required' || 
+           (c.category || '') === 'Needs Review' || 
+           (c.category || '') === 'Irrelevant or Unclear';
+  };
 
   // Check department compatibility taking aliases into account
   const isDepartmentMatch = (complaintDept, filterDept) => {
+    if (isDepartmentScoped) {
+      const myDept = (user?.department || 'QA Team').toLowerCase().trim();
+      const cDept = (complaintDept || '').toLowerCase().trim();
+      return cDept === myDept || (myDept === 'qa team' && (cDept === 'qa' || cDept === 'quality assurance'));
+    }
     if (!filterDept || filterDept === 'All') return true;
     if (filterDept === 'Needs Manual Review' || filterDept === 'Manual Review') {
       return !complaintDept || complaintDept === 'Manual Review' || complaintDept === 'Needs Review';
@@ -339,16 +367,23 @@ const ComplaintManagement = () => {
     if (cDept === fDept) return true;
 
     const groups = {
-      'technical support': ['technical support', 'qa team', 'it support', 'it'],
-      'product support': ['product support', 'qa team', 'service'],
-      'order / delivery team': ['order / delivery team', 'logistics', 'fulfillment', 'returns', 'delivery'],
-      'qa team': ['qa team', 'technical support', 'product support'],
-      'logistics': ['logistics', 'order / delivery team'],
-      'fulfillment': ['fulfillment', 'order / delivery team'],
-      'returns': ['returns', 'order / delivery team'],
-      'service': ['service', 'product support'],
+      'technical support': ['technical support', 'it support', 'it'],
+      'order & logistics': ['order & logistics', 'order / delivery team', 'logistics', 'fulfillment', 'delivery', 'packaging'],
+      'product quality & warranty': ['product quality & warranty', 'product support', 'qa team', 'qa', 'quality assurance', 'service', 'warranty'],
+      'customer service & returns': ['customer service & returns', 'returns', 'customer service', 'service'],
+      'order / delivery team': ['order & logistics', 'order / delivery team', 'logistics', 'fulfillment', 'returns', 'delivery'],
+      'product support': ['product quality & warranty', 'product support', 'service'],
+      'qa team': ['qa team', 'qa', 'quality assurance', 'product quality & warranty'],
+      'logistics': ['logistics', 'order & logistics', 'order / delivery team'],
+      'fulfillment': ['fulfillment', 'order & logistics', 'order / delivery team'],
+      'returns': ['returns', 'customer service & returns', 'order & logistics', 'order / delivery team'],
+      'service': ['service', 'product quality & warranty', 'customer service & returns', 'product support'],
       'it support': ['it support', 'technical support', 'it'],
-      'operations': ['technical support', 'product support', 'order / delivery team', 'qa team', 'logistics', 'fulfillment', 'returns', 'service', 'operations'],
+      'operations': [
+        'technical support', 'order & logistics', 'product quality & warranty',
+        'customer service & returns', 'product support', 'order / delivery team',
+        'qa team', 'logistics', 'fulfillment', 'returns', 'service', 'operations'
+      ],
     };
 
     const targetGroup = groups[fDept];
@@ -362,33 +397,45 @@ const ComplaintManagement = () => {
 
   // Filter complaints in memory
   const filteredComplaints = complaints.filter(c => {
-    const matchesSearch = (c.title || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.id || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.user || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.userName || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.customerName || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.customerEmail || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.productName || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.orderId || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.source || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (c.category || '').toLowerCase().includes(search.toLowerCase());
+    const s = search.toLowerCase().trim();
+    const matchesSearch = !s || (
+      (c.title || '').toLowerCase().includes(s) ||
+      (c.id || '').toLowerCase().includes(s) ||
+      (c.ticketId || '').toLowerCase().includes(s) ||
+      (c.ticket_id || '').toLowerCase().includes(s) ||
+      (c.user || '').toLowerCase().includes(s) ||
+      (c.userName || '').toLowerCase().includes(s) ||
+      (c.customerName || '').toLowerCase().includes(s) ||
+      (c.customerEmail || '').toLowerCase().includes(s) ||
+      (c.productName || '').toLowerCase().includes(s) ||
+      (c.orderId || '').toLowerCase().includes(s) ||
+      (c.source || '').toLowerCase().includes(s) ||
+      (c.category || '').toLowerCase().includes(s) ||
+      (c.description || '').toLowerCase().includes(s) ||
+      (c.reviewText || '').toLowerCase().includes(s)
+    );
     const matchesStatus = statusFilter === 'All' || (c.status || '').toLowerCase() === statusFilter.toLowerCase();
     const matchesPriority = priorityFilter === 'All' || (c.priority || '').toLowerCase() === priorityFilter.toLowerCase();
     const matchesSource = sourceFilter === 'All' || (c.source || 'Solvex Web').toLowerCase() === sourceFilter.toLowerCase();
 
     let matchesDept = true;
     if (isDepartmentScoped) {
-      matchesDept = isDepartmentMatch(c.department, user.department);
+      matchesDept = isDepartmentMatch(c.department, user?.department || 'QA Team');
+    } else if (selectedDepartment === 'All') {
+      matchesDept = true;
     } else if (selectedDepartment === 'Needs Manual Review') {
-      matchesDept = (c.status === 'Needs Manual Review' || c.status === 'Manual Review Required' || c.department === null || (c.category || '') === 'Needs Review' || (c.category || '') === 'Irrelevant or Unclear');
-    } else if (selectedDepartment !== 'All') {
+      matchesDept = isNeedsReview(c);
+    } else if (selectedDepartment) {
       matchesDept = isDepartmentMatch(c.department, selectedDepartment);
     }
 
-    return matchesSearch && matchesStatus && matchesPriority && matchesDept && matchesSource;
+    // When explicitly searching by ID or keyword, allow search results across complaints for general admins, but stay scoped for department admins
+    const deptPass = isDepartmentScoped ? matchesDept : (s ? true : matchesDept);
+
+    return matchesSearch && matchesStatus && matchesPriority && deptPass && matchesSource;
   });
 
-  const manualReviewCount = complaints.filter(c => c.status === 'Needs Manual Review' || c.status === 'Manual Review Required' || c.department === null || c.category === 'Needs Review' || c.category === 'Irrelevant or Unclear').length;
+  const manualReviewCount = complaints.filter(c => isNeedsReview(c)).length;
 
   return (
     <div className="p-6 space-y-6">
@@ -403,7 +450,7 @@ const ComplaintManagement = () => {
             </span>
           </div>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Section 17: LightGBM classifies review &rarr; Backend routes to Technical Support, Product Support, Order / Delivery Team, or Manual Review.
+            Section 17: LightGBM classifies review &rarr; Backend routes to Technical Support, Order & Logistics, Product Quality & Warranty, Customer Service & Returns, or Needs Review.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -458,7 +505,7 @@ const ComplaintManagement = () => {
             ? complaints.length 
             : dept === 'Needs Manual Review'
               ? manualReviewCount
-              : complaints.filter(c => (c.department || '').toLowerCase() === dept.toLowerCase()).length;
+              : complaints.filter(c => isDepartmentMatch(c.department, dept)).length;
 
           const isActive = selectedDepartment === dept;
           const isManual = dept === 'Needs Manual Review';
@@ -645,7 +692,7 @@ const ComplaintManagement = () => {
                       <td className="p-3">
                         {isUnclear ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/10 text-rose-500 text-[11px] font-bold border border-rose-500/20">
-                            NONE (Manual Review)
+                            Needs Review
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 text-[11px] font-semibold border border-blue-500/20">
@@ -808,31 +855,33 @@ const ComplaintManagement = () => {
                     className="form-input w-full bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-primary)] rounded-lg p-2.5 text-xs font-semibold"
                   >
                     <optgroup label="Technical Support">
-                      <option value="Audio Issue">Audio Issue</option>
-                      <option value="Charging Issue">Charging Issue</option>
-                      <option value="Connectivity Issue">Connectivity Issue</option>
                       <option value="Battery Issue">Battery Issue</option>
-                      <option value="Display Issue">Display Issue</option>
-                      <option value="Software Issue">Software Issue</option>
-                      <option value="Compatibility Issue">Compatibility Issue</option>
-                      <option value="Performance Issue">Performance Issue</option>
-                      <option value="Feature Issue">Feature Issue</option>
+                      <option value="Charging Issue">Charging Issue</option>
                       <option value="Power Issue">Power Issue</option>
+                      <option value="Performance Issue">Performance Issue</option>
+                      <option value="Connectivity Issue">Connectivity Issue</option>
+                      <option value="Software Issue">Software Issue</option>
+                      <option value="Display Issue">Display Issue</option>
+                      <option value="Audio Issue">Audio Issue</option>
+                      <option value="Compatibility Issue">Compatibility Issue</option>
+                      <option value="Feature Issue">Feature Issue</option>
                     </optgroup>
-                    <optgroup label="Product Support">
-                      <option value="Defective Product">Defective Product</option>
-                      <option value="Physical Damage">Physical Damage</option>
-                      <option value="Build Quality Issue">Build Quality Issue</option>
-                      <option value="Product Quality Issue">Product Quality Issue</option>
-                      <option value="Product Information Issue">Product Information Issue</option>
-                      <option value="Warranty/Service Issue">Warranty/Service Issue</option>
-                    </optgroup>
-                    <optgroup label="Order / Delivery Team">
-                      <option value="Return/Refund Issue">Return/Refund Issue</option>
+                    <optgroup label="Order & Logistics">
+                      <option value="Delivery Issue">Delivery Issue</option>
                       <option value="Packaging Issue">Packaging Issue</option>
                       <option value="Missing Item">Missing Item</option>
-                      <option value="Delivery Issue">Delivery Issue</option>
                       <option value="Wrong Product">Wrong Product</option>
+                    </optgroup>
+                    <optgroup label="Product Quality & Warranty">
+                      <option value="Physical Damage">Physical Damage</option>
+                      <option value="Defective Product">Defective Product</option>
+                      <option value="Build Quality Issue">Build Quality Issue</option>
+                      <option value="Product Quality Issue">Product Quality Issue</option>
+                      <option value="Warranty/Service Issue">Warranty/Service Issue</option>
+                    </optgroup>
+                    <optgroup label="Customer Service & Returns">
+                      <option value="Return/Refund Issue">Return/Refund Issue</option>
+                      <option value="Product Information Issue">Product Information Issue</option>
                     </optgroup>
                   </select>
                 </div>

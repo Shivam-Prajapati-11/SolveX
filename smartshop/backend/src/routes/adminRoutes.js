@@ -2,12 +2,16 @@ const express = require('express');
 const router = express.Router();
 const { getDashboardStats, getUsers, getAllReviews } = require('../controllers/adminController');
 const { auth } = require('../middleware/auth');
-const { admin } = require('../middleware/admin');
+const { admin, requireGeneralAdmin } = require('../middleware/admin');
 
-router.use(auth, admin);
+// All admin routes require valid authentication
+router.use(auth);
 
-router.get('/dashboard', getDashboardStats);
-router.get('/users', getUsers);
-router.get('/reviews', getAllReviews);
+// Dashboard overview & reviews: Accessible by both General Admin and Team Admins
+router.get('/dashboard', admin, getDashboardStats);
+router.get('/reviews', admin, getAllReviews);
+
+// User and admin management: Strict RBAC - Only General Admin can access
+router.get('/users', requireGeneralAdmin, getUsers);
 
 module.exports = router;

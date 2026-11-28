@@ -35,34 +35,36 @@ except ImportError:
 DEFAULT_SQLITE_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "app.db")
 DB_PATH = DEFAULT_SQLITE_PATH
 
-# Synchronized with Section 7 Official Department Mapping
+# Synchronized with Official 4-Department Mapping
 DEFAULT_ML_CATEGORIES = [
-    # TECHNICAL SUPPORT (10 categories)
-    {"id": "cat-tech-1", "name": "Audio Issue", "description": "Speaker, microphone, or sound problems", "priority": "Medium", "department": "Technical Support"},
+    # Department 1: Technical Support (10 categories)
+    {"id": "cat-tech-1", "name": "Battery Issue", "description": "Battery life, drain, or battery failure", "priority": "High", "department": "Technical Support"},
     {"id": "cat-tech-2", "name": "Charging Issue", "description": "Charging or charger port problems", "priority": "Medium", "department": "Technical Support"},
-    {"id": "cat-tech-3", "name": "Connectivity Issue", "description": "Bluetooth, Wi-Fi, pairing, or connection problems", "priority": "Medium", "department": "Technical Support"},
-    {"id": "cat-tech-4", "name": "Battery Issue", "description": "Battery life, drain, or battery failure", "priority": "High", "department": "Technical Support"},
-    {"id": "cat-tech-5", "name": "Display Issue", "description": "Screen, pixels, flickering, or display problems", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-3", "name": "Power Issue", "description": "Will not power on, random shutoffs, dead", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-4", "name": "Performance Issue", "description": "Slow, lagging, or sluggish responsiveness", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-5", "name": "Connectivity Issue", "description": "Bluetooth, Wi-Fi, pairing, or connection problems", "priority": "Medium", "department": "Technical Support"},
     {"id": "cat-tech-6", "name": "Software Issue", "description": "Software, firmware, app, or freezing issues", "priority": "Medium", "department": "Technical Support"},
-    {"id": "cat-tech-7", "name": "Compatibility Issue", "description": "Device does not work with other systems or OS", "priority": "Medium", "department": "Technical Support"},
-    {"id": "cat-tech-8", "name": "Performance Issue", "description": "Slow, lagging, or sluggish responsiveness", "priority": "Medium", "department": "Technical Support"},
-    {"id": "cat-tech-9", "name": "Feature Issue", "description": "Advertised feature or sensor not functioning", "priority": "Medium", "department": "Technical Support"},
-    {"id": "cat-tech-10", "name": "Power Issue", "description": "Will not power on, random shutoffs, dead", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-7", "name": "Display Issue", "description": "Screen, pixels, flickering, or display problems", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-8", "name": "Audio Issue", "description": "Speaker, microphone, or sound problems", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-9", "name": "Compatibility Issue", "description": "Device does not work with other systems or OS", "priority": "Medium", "department": "Technical Support"},
+    {"id": "cat-tech-10", "name": "Feature Issue", "description": "Advertised feature or sensor not functioning", "priority": "Medium", "department": "Technical Support"},
 
-    # PRODUCT SUPPORT (6 categories)
-    {"id": "cat-prod-1", "name": "Defective Product", "description": "General defect or dead-on-arrival product", "priority": "High", "department": "Product Support"},
-    {"id": "cat-prod-2", "name": "Physical Damage", "description": "Cracked, scratched, shattered, or broken hardware", "priority": "High", "department": "Product Support"},
-    {"id": "cat-prod-3", "name": "Build Quality Issue", "description": "Loose parts, cheap materials, poor durability", "priority": "Medium", "department": "Product Support"},
-    {"id": "cat-prod-4", "name": "Product Quality Issue", "description": "Overall product craftsmanship or finish quality", "priority": "Medium", "department": "Product Support"},
-    {"id": "cat-prod-5", "name": "Product Information Issue", "description": "Specs or description misleading / incorrect", "priority": "Medium", "department": "Product Support"},
-    {"id": "cat-prod-6", "name": "Warranty/Service Issue", "description": "Warranty claim, repair, or service center problems", "priority": "Medium", "department": "Product Support"},
+    # Department 2: Order & Logistics (4 categories)
+    {"id": "cat-order-1", "name": "Delivery Issue", "description": "Late delivery, courier delay, shipment tracking", "priority": "Medium", "department": "Order & Logistics"},
+    {"id": "cat-order-2", "name": "Packaging Issue", "description": "Torn package, dented box, poor shipping pack", "priority": "Medium", "department": "Order & Logistics"},
+    {"id": "cat-order-3", "name": "Missing Item", "description": "Missing accessory, cable, part, or empty parcel", "priority": "High", "department": "Order & Logistics"},
+    {"id": "cat-order-4", "name": "Wrong Product", "description": "Received incorrect model, color, or item", "priority": "Medium", "department": "Order & Logistics"},
 
-    # ORDER / DELIVERY TEAM (5 categories)
-    {"id": "cat-order-1", "name": "Return/Refund Issue", "description": "Refund delays, return process, money back", "priority": "Medium", "department": "Order / Delivery Team"},
-    {"id": "cat-order-2", "name": "Packaging Issue", "description": "Torn package, dented box, poor shipping pack", "priority": "Medium", "department": "Order / Delivery Team"},
-    {"id": "cat-order-3", "name": "Missing Item", "description": "Missing accessory, cable, part, or empty parcel", "priority": "High", "department": "Order / Delivery Team"},
-    {"id": "cat-order-4", "name": "Delivery Issue", "description": "Late delivery, courier delay, shipment tracking", "priority": "Medium", "department": "Order / Delivery Team"},
-    {"id": "cat-order-5", "name": "Wrong Product", "description": "Received incorrect model, color, or item", "priority": "Medium", "department": "Order / Delivery Team"},
+    # Department 3: Product Quality & Warranty (5 categories)
+    {"id": "cat-prod-1", "name": "Physical Damage", "description": "Cracked, scratched, shattered, or broken hardware", "priority": "High", "department": "Product Quality & Warranty"},
+    {"id": "cat-prod-2", "name": "Defective Product", "description": "General defect or dead-on-arrival product", "priority": "High", "department": "Product Quality & Warranty"},
+    {"id": "cat-prod-3", "name": "Build Quality Issue", "description": "Loose parts, cheap materials, poor durability", "priority": "Medium", "department": "Product Quality & Warranty"},
+    {"id": "cat-prod-4", "name": "Product Quality Issue", "description": "Overall product craftsmanship or finish quality", "priority": "Medium", "department": "Product Quality & Warranty"},
+    {"id": "cat-prod-5", "name": "Warranty/Service Issue", "description": "Warranty claim, repair, or service center problems", "priority": "Medium", "department": "Product Quality & Warranty"},
+
+    # Department 4: Customer Service & Returns (2 categories)
+    {"id": "cat-cs-1", "name": "Return/Refund Issue", "description": "Refund delays, return process, money back", "priority": "Medium", "department": "Customer Service & Returns"},
+    {"id": "cat-cs-2", "name": "Product Information Issue", "description": "Specs or description misleading / incorrect", "priority": "Medium", "department": "Customer Service & Returns"},
 ]
 
 # Seed sample products for Customer Website Flow
@@ -241,7 +243,7 @@ def init_db():
                 title {text_type} NOT NULL,
                 description {text_type} NOT NULL,
                 category {text_type} NOT NULL,
-                confidence REAL DEFAULT 0.85,
+                confidence REAL DEFAULT 0.70,
                 priority {text_type} NOT NULL,
                 department {text_type},
                 status {text_type} DEFAULT 'Pending',
@@ -279,7 +281,7 @@ def init_db():
                             title TEXT NOT NULL,
                             description TEXT NOT NULL,
                             category TEXT NOT NULL,
-                            confidence REAL DEFAULT 0.85,
+                            confidence REAL DEFAULT 0.70,
                             priority TEXT NOT NULL,
                             department TEXT,
                             status TEXT DEFAULT 'Pending',
@@ -520,32 +522,37 @@ def init_db():
         
         # Department-specific unique admin passwords
         dept_passwords_map = {
-            'General':               'generalpass123',
-            'Technical Support':     'techpass123',
-            'Product Support':       'productpass123',
-            'Order / Delivery Team': 'deliverypass123',
-            'Manual Review':         'reviewpass123',
+            'General':                    'generalpass123',
+            'Technical Support':          'techpass123',
+            'Order & Logistics':          'logisticspass123',
+            'Product Quality & Warranty': 'qualitypass123',
+            'Customer Service & Returns': 'returnspass123',
+            'Needs Review':               'reviewpass123',
+            'Manual Review':              'reviewpass123',
             # Legacy departments
-            'QA Team':               'qateampass123',
-            'Logistics':             'logisticspass123',
-            'Fulfillment':           'fulfillmentpass123',
-            'Returns':               'returnspass123',
-            'Service':               'servicepass123',
-            'IT Support':            'itsupportpass123',
-            'Operations':            'operationspass123',
+            'QA Team':                    'qateampass123',
+            'Logistics':                  'logisticspass123',
+            'Fulfillment':                'fulfillmentpass123',
+            'Returns':                    'returnspass123',
+            'Service':                    'servicepass123',
+            'IT Support':                 'itsupportpass123',
+            'Operations':                 'operationspass123',
         }
 
         # 9. Default accounts for departments & testing
         default_admins = [
             ("General Admin", "admin@example.com", "admin", "General"),
             ("Technical Support Admin", "admin.tech@example.com", "admin", "Technical Support"),
-            ("Product Support Admin", "admin.product@example.com", "admin", "Product Support"),
-            ("Order Delivery Admin", "admin.delivery@example.com", "admin", "Order / Delivery Team"),
-            ("Manual Review Admin", "admin.review@example.com", "admin", "Manual Review"),
+            ("Order & Logistics Admin", "admin.logistics@example.com", "admin", "Order & Logistics"),
+            ("Product Quality Admin", "admin.quality@example.com", "admin", "Product Quality & Warranty"),
+            ("Customer Service Admin", "admin.returns@example.com", "admin", "Customer Service & Returns"),
+            ("Needs Review Admin", "admin.review@example.com", "admin", "Needs Review"),
+            # Legacy alias support
+            ("QA Team Admin", "admin.qa@example.com", "admin", "Technical Support"),
         ]
 
         for a_name, a_email, a_role, a_dept in default_admins:
-            dept_pwd = dept_passwords_map.get(a_dept, "generalpass123")
+            dept_pwd = dept_passwords_map.get(a_dept, "admin123")
             admin_pwd_hash = hashlib.sha256(dept_pwd.encode()).hexdigest()
             check_sql = "SELECT id FROM users WHERE email = %s" if is_pg else "SELECT id FROM users WHERE email = ?"
             cursor.execute(check_sql, (a_email,))
@@ -559,11 +566,11 @@ def init_db():
                 cursor.execute(insert_sql, (str(uuid.uuid4()), a_name, a_email, admin_pwd_hash, a_role, a_dept, "active"))
             else:
                 update_sql = (
-                    "UPDATE users SET role = %s, department = %s, password_hash = %s WHERE email = %s"
+                    "UPDATE users SET role = %s, department = %s WHERE email = %s"
                     if is_pg else
-                    "UPDATE users SET role = ?, department = ?, password_hash = ? WHERE email = ?"
+                    "UPDATE users SET role = ?, department = ? WHERE email = ?"
                 )
-                cursor.execute(update_sql, (a_role, a_dept, admin_pwd_hash, a_email))
+                cursor.execute(update_sql, (a_role, a_dept, a_email))
 
         # Ensure regular user exists
         user_pwd_hash = hashlib.sha256("user123".encode()).hexdigest()
@@ -577,19 +584,47 @@ def init_db():
             )
             cursor.execute(insert_user, ("user-1", "John Customer", "user@example.com", user_pwd_hash, "user", None, "active"))
 
-        # Re-align any old complaints and predictions to official departments & status
+        # Re-align any old complaints and predictions to official 4 departments & status
         try:
             cursor.execute("UPDATE complaints SET category = 'Needs Review', department = NULL, status = 'Manual Review Required' WHERE category IN ('Irrelevant or Unclear', 'Needs Review')")
-            cursor.execute("UPDATE complaints SET department = 'Technical Support' WHERE category IN ('Battery Issue', 'Charging Issue', 'Audio Issue', 'Connectivity Issue', 'Display Issue', 'Software Issue', 'Compatibility Issue', 'Performance Issue', 'Feature Issue', 'Power Issue') AND (department IS NULL OR department IN ('QA Team', 'General', 'IT Support', 'Service'))")
-            cursor.execute("UPDATE complaints SET department = 'Product Support' WHERE category IN ('Defective Product', 'Physical Damage', 'Build Quality Issue', 'Product Quality Issue', 'Product Information Issue', 'Warranty/Service Issue') AND (department IS NULL OR department IN ('QA Team', 'General', 'IT Support', 'Service'))")
-            cursor.execute("UPDATE complaints SET department = 'Order / Delivery Team' WHERE category IN ('Return/Refund Issue', 'Packaging Issue', 'Missing Item', 'Delivery Issue', 'Wrong Product') AND (department IS NULL OR department IN ('Logistics', 'Fulfillment', 'Returns', 'General'))")
+            cursor.execute("UPDATE complaints SET department = 'Technical Support' WHERE category IN ('Battery Issue', 'Charging Issue', 'Audio Issue', 'Connectivity Issue', 'Display Issue', 'Software Issue', 'Compatibility Issue', 'Performance Issue', 'Feature Issue', 'Power Issue')")
+            cursor.execute("UPDATE complaints SET department = 'Product Quality & Warranty' WHERE category IN ('Defective Product', 'Physical Damage', 'Build Quality Issue', 'Product Quality Issue', 'Warranty/Service Issue')")
+            cursor.execute("UPDATE complaints SET department = 'Order & Logistics' WHERE category IN ('Packaging Issue', 'Missing Item', 'Delivery Issue', 'Wrong Product')")
+            cursor.execute("UPDATE complaints SET department = 'Customer Service & Returns' WHERE category IN ('Return/Refund Issue', 'Product Information Issue')")
         except Exception as comp_align_err:
             print(f"[Database] Complaint align note: {comp_align_err}")
 
+        # Seed sample QA Team complaints if QA Team has no complaints
+        try:
+            cursor.execute("SELECT COUNT(*) FROM complaints WHERE department = 'QA Team'")
+            qa_cnt_row = cursor.fetchone()
+            qa_cnt = qa_cnt_row[0] if isinstance(qa_cnt_row, (tuple, list)) else (qa_cnt_row.get("count", 0) if isinstance(qa_cnt_row, dict) else 0)
+            if not qa_cnt:
+                qa_complaints = [
+                    ("CMP-QA-901", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Audio driver latency and QA compliance failure", "Hardware QA verification identified inconsistent Bluetooth latency in firmware build v2.4.", "Audio Issue", 0.95, "High", "QA Team", "In Progress"),
+                    ("CMP-QA-902", "user-1", "ORD-7002", "prod-102", "VoltFast 65W GaN Fast Charger", "Overcurrent protection triggering premature shutdown", "Quality assurance bench test revealed current spike threshold triggers cutoff at 58W.", "Charging Issue", 0.92, "Medium", "QA Team", "Pending"),
+                    ("CMP-QA-903", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "OLED pixel defect during thermal stress cycle", "Display QA stress test detected cluster of stuck pixels under 40C chamber testing.", "Display Issue", 0.94, "High", "QA Team", "Resolved"),
+                    ("CMP-QA-904", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Battery cycle degradation exceeds 5% in 50 cycles", "QA endurance protocol flagged premature cell degradation exceeding specification tolerance.", "Battery Issue", 0.91, "Medium", "QA Team", "Pending"),
+                ]
+                for q_id, q_u, q_ord, q_pid, q_pname, q_title, q_desc, q_cat, q_conf, q_prio, q_dept, q_stat in qa_complaints:
+                    if is_pg:
+                        cursor.execute(
+                            "INSERT INTO complaints (id, user_id, order_id, product_id, product_name, title, description, category, confidence, priority, department, status) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
+                            (q_id, q_u, q_ord, q_pid, q_pname, q_title, q_desc, q_cat, q_conf, q_prio, q_dept, q_stat)
+                        )
+                    else:
+                        cursor.execute(
+                            "INSERT OR IGNORE INTO complaints (id, user_id, order_id, product_id, product_name, title, description, category, confidence, priority, department, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            (q_id, q_u, q_ord, q_pid, q_pname, q_title, q_desc, q_cat, q_conf, q_prio, q_dept, q_stat)
+                        )
+        except Exception as qa_seed_err:
+            print(f"[Database] QA Seed note: {qa_seed_err}")
+
         try:
             cursor.execute("UPDATE predictions SET department = 'Technical Support' WHERE category IN ('Battery Issue', 'Charging Issue', 'Audio Issue', 'Connectivity Issue', 'Display Issue', 'Software Issue', 'Compatibility Issue', 'Performance Issue', 'Feature Issue', 'Power Issue')")
-            cursor.execute("UPDATE predictions SET department = 'Product Support' WHERE category IN ('Defective Product', 'Physical Damage', 'Build Quality Issue', 'Product Quality Issue', 'Product Information Issue', 'Warranty/Service Issue')")
-            cursor.execute("UPDATE predictions SET department = 'Order / Delivery Team' WHERE category IN ('Return/Refund Issue', 'Packaging Issue', 'Missing Item', 'Delivery Issue', 'Wrong Product')")
+            cursor.execute("UPDATE predictions SET department = 'Product Quality & Warranty' WHERE category IN ('Defective Product', 'Physical Damage', 'Build Quality Issue', 'Product Quality Issue', 'Warranty/Service Issue')")
+            cursor.execute("UPDATE predictions SET department = 'Order & Logistics' WHERE category IN ('Packaging Issue', 'Missing Item', 'Delivery Issue', 'Wrong Product')")
+            cursor.execute("UPDATE predictions SET department = 'Customer Service & Returns' WHERE category IN ('Return/Refund Issue', 'Product Information Issue')")
             cursor.execute("UPDATE predictions SET department = 'Manual Review' WHERE category IN ('Needs Review', 'Irrelevant or Unclear', 'Irrelevant/Unclear')")
         except Exception as pred_align_err:
             print(f"[Database] Predictions align note: {pred_align_err}")
@@ -608,18 +643,18 @@ def init_db():
                     ("CMP-3105", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Bluetooth disconnecting intermittently", "Bluetooth drops connection repeatedly every 2 minutes when paired with phone or laptop.", "Connectivity Issue", 0.91, "Medium", "Technical Support", "Resolved"),
                     ("CMP-3106", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Watch completely dead and will not turn on", "The device suddenly shut down during normal use and will not power back on even on charger.", "Power Issue", 0.95, "High", "Technical Support", "Pending"),
                     ("CMP-3107", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Companion app crashing repeatedly on sync", "Firmware sync crashes the companion application and smartwatch freezes on bootup screen.", "Software Issue", 0.89, "Medium", "Technical Support", "Resolved"),
-                    ("CMP-3201", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Screen arrived shattered inside box", "Upon opening the package the front glass display was completely cracked and shattered.", "Physical Damage", 0.98, "High", "Product Support", "Pending"),
-                    ("CMP-3202", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Headband hinge cracked on arrival", "Headphone headband hinge arrived fractured and broken. Unusable out of the box.", "Defective Product", 0.95, "High", "Product Support", "In Progress"),
-                    ("CMP-3203", "user-1", "ORD-7002", "prod-102", "VoltFast 65W GaN Fast Charger", "Loose casing and rattling internal component", "Plastic casing feels flimsy and rattling sounds heard when moving the charger adapter.", "Build Quality Issue", 0.88, "Medium", "Product Support", "Resolved"),
-                    ("CMP-3204", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Ear cushion stitching coming apart", "Synthetic leather ear cushions arrived unstitched with exposed foam padding.", "Product Quality Issue", 0.87, "Medium", "Product Support", "Pending"),
-                    ("CMP-3205", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Water resistance spec inaccurate", "Product advertised as 50m water resistant but suffered water damage from light hand washing.", "Product Information Issue", 0.86, "Medium", "Product Support", "Resolved"),
-                    ("CMP-3206", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Warranty claim denied without inspection", "Official service center rejected warranty repair despite active 1-year manufacturer guarantee.", "Warranty/Service Issue", 0.90, "Medium", "Product Support", "In Progress"),
-                    ("CMP-3301", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Delivery 8 days late and no courier update", "Order tracking has been stuck at sorting hub for over a week past the estimated delivery date.", "Delivery Issue", 0.94, "Medium", "Order / Delivery Team", "Pending"),
-                    ("CMP-3302", "user-1", "ORD-7002", "prod-102", "VoltFast 65W GaN Fast Charger", "Shipping box badly damaged and torn open", "Package was heavily crushed, torn open, and taped haphazardly upon arrival.", "Packaging Issue", 0.91, "Medium", "Order / Delivery Team", "In Progress"),
-                    ("CMP-3303", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "USB-C charging cable missing from package", "Headphones were received but USB-C fast charging cable and 3.5mm adapter were missing.", "Missing Item", 0.93, "High", "Order / Delivery Team", "Pending"),
-                    ("CMP-3304", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Wrong color model delivered", "Ordered midnight black model but received silver white version instead.", "Wrong Product", 0.92, "Medium", "Order / Delivery Team", "Resolved"),
-                    ("CMP-3305", "user-1", "ORD-7002", "prod-102", "VoltFast 65W GaN Fast Charger", "Refund not credited after return pickup", "Item returned and picked up 9 days ago, but refund still not credited to payment account.", "Return/Refund Issue", 0.97, "Medium", "Order / Delivery Team", "In Progress"),
-                    ("CMP-3306", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Package marked delivered but not received", "Status says delivered to front door but security camera confirms no courier arrived.", "Delivery Issue", 0.95, "High", "Order / Delivery Team", "Pending"),
+                    ("CMP-3201", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Screen arrived shattered inside box", "Upon opening the package the front glass display was completely cracked and shattered.", "Physical Damage", 0.98, "High", "Product Quality & Warranty", "Pending"),
+                    ("CMP-3202", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Headband hinge cracked on arrival", "Headphone headband hinge arrived fractured and broken. Unusable out of the box.", "Defective Product", 0.95, "High", "Product Quality & Warranty", "In Progress"),
+                    ("CMP-3203", "user-1", "ORD-7002", "prod-102", "VoltFast 65W GaN Fast Charger", "Loose casing and rattling internal component", "Plastic casing feels flimsy and rattling sounds heard when moving the charger adapter.", "Build Quality Issue", 0.88, "Medium", "Product Quality & Warranty", "Resolved"),
+                    ("CMP-3204", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Ear cushion stitching coming apart", "Synthetic leather ear cushions arrived unstitched with exposed foam padding.", "Product Quality Issue", 0.87, "Medium", "Product Quality & Warranty", "Pending"),
+                    ("CMP-3205", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Water resistance spec inaccurate", "Product advertised as 50m water resistant but suffered water damage from light hand washing.", "Product Information Issue", 0.86, "Medium", "Customer Service & Returns", "Resolved"),
+                    ("CMP-3206", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Warranty claim denied without inspection", "Official service center rejected warranty repair despite active 1-year manufacturer guarantee.", "Warranty/Service Issue", 0.90, "Medium", "Product Quality & Warranty", "In Progress"),
+                    ("CMP-3301", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Delivery 8 days late and no courier update", "Order tracking has been stuck at sorting hub for over a week past the estimated delivery date.", "Delivery Issue", 0.94, "Medium", "Order & Logistics", "Pending"),
+                    ("CMP-3302", "user-1", "ORD-7002", "prod-102", "VoltFast 65W GaN Fast Charger", "Shipping box badly damaged and torn open", "Package was heavily crushed, torn open, and taped haphazardly upon arrival.", "Packaging Issue", 0.91, "Medium", "Order & Logistics", "In Progress"),
+                    ("CMP-3303", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "USB-C charging cable missing from package", "Headphones were received but USB-C fast charging cable and 3.5mm adapter were missing.", "Missing Item", 0.93, "High", "Order & Logistics", "Pending"),
+                    ("CMP-3304", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Wrong color model delivered", "Ordered midnight black model but received silver white version instead.", "Wrong Product", 0.92, "Medium", "Order & Logistics", "Resolved"),
+                    ("CMP-3305", "user-1", "ORD-7002", "prod-102", "VoltFast 65W GaN Fast Charger", "Refund not credited after return pickup", "Item returned and picked up 9 days ago, but refund still not credited to payment account.", "Return/Refund Issue", 0.97, "Medium", "Customer Service & Returns", "In Progress"),
+                    ("CMP-3306", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "Package marked delivered but not received", "Status says delivered to front door but security camera confirms no courier arrived.", "Delivery Issue", 0.95, "High", "Order & Logistics", "Pending"),
                     ("CMP-3401", "user-1", "ORD-7001", "prod-101", "AcousticPro ANC Wireless Headphones", "General inquiry about product usage", "Hello, I am wondering if you sell extra earpads in different colors or if warranty covers them.", "Needs Review", 0.42, "Low", None, "Manual Review Required"),
                     ("CMP-3402", "user-1", "ORD-7003", "prod-103", "PulseFit Pro Smartwatch", "Unclear feedback note", "Interesting device, not completely sure about how the heart sensor calculates sleep data.", "Needs Review", 0.45, "Low", None, "Manual Review Required"),
                 ]

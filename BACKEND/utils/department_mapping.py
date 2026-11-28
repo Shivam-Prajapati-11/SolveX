@@ -20,34 +20,40 @@ import os
 from typing import Optional, Dict, Tuple, Any, List
 
 # 1. Official 21-Category to Department Mapping
+# Exactly 4 operational departments and 1 special destination (Needs Review)
 DEPARTMENT_MAP: Dict[str, str] = {
-    # TECHNICAL SUPPORT (10 categories)
-    "Audio Issue": "Technical Support",
-    "Charging Issue": "Technical Support",
-    "Connectivity Issue": "Technical Support",
+    # Department 1: Technical Support (10 categories)
     "Battery Issue": "Technical Support",
-    "Display Issue": "Technical Support",
-    "Software Issue": "Technical Support",
-    "Compatibility Issue": "Technical Support",
-    "Performance Issue": "Technical Support",
-    "Feature Issue": "Technical Support",
+    "Charging Issue": "Technical Support",
     "Power Issue": "Technical Support",
+    "Performance Issue": "Technical Support",
+    "Connectivity Issue": "Technical Support",
+    "Software Issue": "Technical Support",
+    "Display Issue": "Technical Support",
+    "Audio Issue": "Technical Support",
+    "Compatibility Issue": "Technical Support",
+    "Feature Issue": "Technical Support",
 
-    # PRODUCT SUPPORT (6 categories)
-    "Defective Product": "Product Support",
-    "Physical Damage": "Product Support",
-    "Build Quality Issue": "Product Support",
-    "Product Quality Issue": "Product Support",
-    "Product Information Issue": "Product Support",
-    "Warranty/Service Issue": "Product Support",
+    # Department 2: Order & Logistics (4 categories)
+    "Delivery Issue": "Order & Logistics",
+    "Packaging Issue": "Order & Logistics",
+    "Missing Item": "Order & Logistics",
+    "Wrong Product": "Order & Logistics",
 
-    # ORDER / DELIVERY TEAM (5 categories)
-    "Return/Refund Issue": "Order / Delivery Team",
-    "Packaging Issue": "Order / Delivery Team",
-    "Missing Item": "Order / Delivery Team",
-    "Delivery Issue": "Order / Delivery Team",
-    "Wrong Product": "Order / Delivery Team",
+    # Department 3: Product Quality & Warranty (5 categories)
+    "Physical Damage": "Product Quality & Warranty",
+    "Defective Product": "Product Quality & Warranty",
+    "Build Quality Issue": "Product Quality & Warranty",
+    "Product Quality Issue": "Product Quality & Warranty",
+    "Warranty/Service Issue": "Product Quality & Warranty",
+
+    # Department 4: Customer Service & Returns (2 categories)
+    "Return/Refund Issue": "Customer Service & Returns",
+    "Product Information Issue": "Customer Service & Returns",
 }
+
+# Special Destination
+SPECIAL_DESTINATION = "Needs Review"
 
 # 2. Priority Mapping by Category
 PRIORITY_MAP: Dict[str, str] = {
@@ -73,37 +79,58 @@ PRIORITY_MAP: Dict[str, str] = {
     "Return/Refund Issue": "Medium",
     "Warranty/Service Issue": "Medium",
     "Needs Review": "Low",
+    "Irrelevant or Unclear": "Low",
 }
 
-# 3. Operational Departments List
-OPERATIONAL_DEPARTMENTS = [
+# 3. Operational Departments List (strictly 4 operational departments)
+OPERATIONAL_DEPARTMENTS: List[str] = [
     "Technical Support",
-    "Product Support",
-    "Order / Delivery Team"
+    "Order & Logistics",
+    "Product Quality & Warranty",
+    "Customer Service & Returns",
 ]
 
 # 4. Valid routable complaint categories (strictly 21 categories)
 VALID_COMPLAINT_CATEGORIES = list(DEPARTMENT_MAP.keys())
+
+# Validation check to ensure every category has exactly one valid destination
+def validate_department_mapping() -> bool:
+    if len(OPERATIONAL_DEPARTMENTS) != 4:
+        raise ValueError(f"Expected 4 operational departments, got {len(OPERATIONAL_DEPARTMENTS)}")
+    if len(DEPARTMENT_MAP) != 21:
+        raise ValueError(f"Expected 21 complaint categories, got {len(DEPARTMENT_MAP)}")
+    for cat, dept in DEPARTMENT_MAP.items():
+        if dept not in OPERATIONAL_DEPARTMENTS:
+            raise ValueError(f"Category '{cat}' is mapped to invalid department '{dept}'")
+    return True
+
+validate_department_mapping()
 
 # 5. Default Confidence Threshold (Experimental validation approved 0.70)
 DEFAULT_CONFIDENCE_THRESHOLD = float(os.getenv("CONFIDENCE_THRESHOLD", "0.70"))
 
 # 6. Unified Department Group Aliases (Bridging legacy admin departments with ML operational departments)
 DEPARTMENT_GROUPS: Dict[str, List[str]] = {
-    "technical support": ["Technical Support", "QA Team", "IT Support", "IT"],
-    "product support": ["Product Support", "QA Team", "Service"],
-    "order / delivery team": ["Order / Delivery Team", "Logistics", "Fulfillment", "Returns", "Delivery"],
-    "qa team": ["QA Team", "Technical Support", "Product Support"],
-    "logistics": ["Logistics", "Order / Delivery Team"],
-    "fulfillment": ["Fulfillment", "Order / Delivery Team"],
-    "returns": ["Returns", "Order / Delivery Team"],
-    "service": ["Service", "Product Support"],
+    "technical support": ["Technical Support", "IT Support", "IT"],
+    "order & logistics": ["Order & Logistics", "Order / Delivery Team", "Logistics", "Fulfillment", "Delivery", "Packaging"],
+    "product quality & warranty": ["Product Quality & Warranty", "Product Support", "QA Team", "QA", "Quality Assurance", "Warranty"],
+    "customer service & returns": ["Customer Service & Returns", "Returns", "Customer Service", "Service"],
+    # Aliases for backward compatibility with existing admin accounts
+    "order / delivery team": ["Order & Logistics", "Order / Delivery Team", "Logistics", "Fulfillment", "Returns", "Delivery"],
+    "product support": ["Product Quality & Warranty", "Product Support", "Service"],
+    "qa team": ["QA Team", "QA", "Quality Assurance", "Product Quality & Warranty"],
+    "logistics": ["Logistics", "Order & Logistics", "Order / Delivery Team"],
+    "fulfillment": ["Fulfillment", "Order & Logistics", "Order / Delivery Team"],
+    "returns": ["Returns", "Customer Service & Returns", "Order & Logistics", "Order / Delivery Team"],
+    "service": ["Service", "Product Quality & Warranty", "Customer Service & Returns", "Product Support"],
     "it support": ["IT Support", "Technical Support", "IT"],
     "operations": [
-        "Technical Support", "Product Support", "Order / Delivery Team",
+        "Technical Support", "Order & Logistics", "Product Quality & Warranty",
+        "Customer Service & Returns", "Product Support", "Order / Delivery Team",
         "QA Team", "Logistics", "Fulfillment", "Returns", "Service", "Operations"
     ],
     "manual review": ["Manual Review", "Needs Review", "Unassigned"],
+    "needs review": ["Needs Review", "Manual Review", "Unassigned"],
 }
 
 def get_matching_departments(department: Optional[str]) -> Optional[List[str]]:
@@ -152,7 +179,8 @@ def get_configured_confidence_threshold() -> float:
 
 def get_department_for_category(category: str) -> Optional[str]:
     """Return mapped department for valid 21 category, or None for 'Needs Review'."""
-    return DEPARTMENT_MAP.get(category, None)
+    clean_cat = (category or "").strip()
+    return DEPARTMENT_MAP.get(clean_cat, None)
 
 def route_complaint(
     prediction: str,
@@ -167,12 +195,29 @@ def route_complaint(
     if threshold is None:
         threshold = get_configured_confidence_threshold()
 
-    if confidence >= threshold and prediction in DEPARTMENT_MAP:
-        category = prediction
-        department = DEPARTMENT_MAP[category]
-        status = "Automatically Classified"
-        needs_review = False
+    clean_pred = (prediction or "").strip()
+
+    # Special destination: Irrelevant or Unclear strictly routes to Needs Review
+    if clean_pred == "Irrelevant or Unclear":
+        return "Needs Review", None, "Manual Review Required", True
+
+    if clean_pred in DEPARTMENT_MAP:
+        if confidence >= threshold:
+            category = clean_pred
+            department = DEPARTMENT_MAP[clean_pred]
+            status = "Automatically Classified"
+            needs_review = False
+        else:
+            category = "Needs Review"
+            department = None
+            status = "Manual Review Required"
+            needs_review = True
     else:
+        # Unexpected or unmapped category: safely route to Needs Review with warning
+        import logging
+        logging.getLogger("department_mapping").warning(
+            f"[DepartmentMapping] Unexpected/unmapped category received: {prediction!r}. Routing safely to Needs Review."
+        )
         category = "Needs Review"
         department = None
         status = "Manual Review Required"

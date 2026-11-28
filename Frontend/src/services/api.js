@@ -1,5 +1,31 @@
 import axios from 'axios'
 
+// Tab-isolated session storage with smooth migration fallback
+export const getAuthUser = () => {
+  try {
+    const tabData = sessionStorage.getItem('authUser')
+    if (tabData) return JSON.parse(tabData)
+    const fallbackData = localStorage.getItem('authUser')
+    if (fallbackData) {
+      sessionStorage.setItem('authUser', fallbackData)
+      return JSON.parse(fallbackData)
+    }
+  } catch (_) {}
+  return null
+}
+
+export const setAuthUser = (authData) => {
+  try {
+    sessionStorage.setItem('authUser', JSON.stringify(authData))
+  } catch (_) {}
+}
+
+export const removeAuthUser = () => {
+  try {
+    sessionStorage.removeItem('authUser')
+  } catch (_) {}
+}
+
 // Axios instance pointing at the real backend
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
@@ -8,7 +34,7 @@ export const apiClient = axios.create({
 })
 
 apiClient.interceptors.request.use(config => {
-  const user = JSON.parse(localStorage.getItem('authUser') || '{}')
+  const user = getAuthUser()
   if (user?.token) {
     config.headers.Authorization = `Bearer ${user.token}`
   }
@@ -19,7 +45,7 @@ apiClient.interceptors.response.use(
   response => response,
   error => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('authUser')
+      removeAuthUser()
     }
     // Enhanced error handling for network issues
     if (!error.response) {
@@ -265,7 +291,7 @@ export const authService = {
 
   updateProfile: async (profileData) => {
     if (isSupabaseConfigured()) {
-      const authUser = JSON.parse(localStorage.getItem('authUser') || '{}')
+      const authUser = getAuthUser() || {}
       const payload = {}
       if (profileData.name !== undefined) payload.name = profileData.name
       if (profileData.email !== undefined) payload.email = profileData.email

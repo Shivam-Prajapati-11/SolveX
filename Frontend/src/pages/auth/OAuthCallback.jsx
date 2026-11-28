@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Loader2, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react'
 import Swal from 'sweetalert2'
-import { authService } from '../../services/api'
+import { authService, setAuthUser } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 
 const OAuthCallback = () => {
@@ -38,7 +38,7 @@ const OAuthCallback = () => {
 
         if (data?.user && data?.token) {
           const authData = { ...data.user, token: data.token }
-          localStorage.setItem('authUser', JSON.stringify(authData))
+          setAuthUser(authData)
           
           setStatus('success')
           Swal.fire({

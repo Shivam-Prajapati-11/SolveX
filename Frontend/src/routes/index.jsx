@@ -40,10 +40,20 @@ import Forbidden403 from '../pages/errors/Forbidden403'
 import ServerError500 from '../pages/errors/ServerError500'
 import Offline from '../pages/errors/Offline'
 
-const ProtectedRoute = ({ children, allowedRoles }) => {
+const ProtectedRoute = ({ children, allowedRoles, requireGeneralAdmin = false }) => {
   const { user } = useAuth()
   if (!user) return <Navigate to="/login" replace />
   if (allowedRoles && !allowedRoles.includes(user.role)) return <Navigate to="/403" replace />
+  if (requireGeneralAdmin) {
+    const isGeneral = Boolean(
+      user.email === 'admin@example.com' ||
+      user.adminType === 'GENERAL_ADMIN' ||
+      user.admin_type === 'GENERAL_ADMIN' ||
+      user.department === 'General' ||
+      !user.department
+    )
+    if (!isGeneral) return <Navigate to="/403" replace />
+  }
   return children
 }
 
@@ -90,10 +100,24 @@ const AppRoutes = () => {
         <Route element={<ProtectedRoute allowedRoles={['admin']}><AdminLayout /></ProtectedRoute>}>
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/complaints" element={<ComplaintManagement />} />
-          <Route path="/admin/categories" element={<CategoryManagement />} />
           <Route path="/admin/users" element={<UserManagement />} />
           <Route path="/admin/reports" element={<Reports />} />
-          <Route path="/admin/settings" element={<Settings />} />
+          <Route
+            path="/admin/categories"
+            element={
+              <ProtectedRoute allowedRoles={['admin']} requireGeneralAdmin>
+                <CategoryManagement />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/settings"
+            element={
+              <ProtectedRoute allowedRoles={['admin']} requireGeneralAdmin>
+                <Settings />
+              </ProtectedRoute>
+            }
+          />
         </Route>
 
         {/* Error Pages */}

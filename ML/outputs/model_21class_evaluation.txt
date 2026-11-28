@@ -1,8 +1,8 @@
 ======================================================================
 21-CLASS LIGHTGBM COMPLAINT CLASSIFIER - EVALUATION REPORT
 ======================================================================
-Model Pipeline       : C:\Users\shiva\OneDrive\Documents\CSPIT(1)\SGP\ML\models\complaint_pipeline_21class.joblib
-Label Encoder        : C:\Users\shiva\OneDrive\Documents\CSPIT(1)\SGP\ML\models\label_encoder_21class.joblib
+Model Pipeline       : ML\models\complaint_pipeline_21class.joblib
+Label Encoder        : ML\models\label_encoder_21class.joblib
 Number of Categories : 21
 Approved Threshold   : 0.70
 
