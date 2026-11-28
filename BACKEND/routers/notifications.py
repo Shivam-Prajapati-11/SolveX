@@ -34,7 +34,7 @@ def get_notifications(
     limit: Optional[int] = Query(100),
     db: DBWrapper = Depends(get_db)
 ):
-    """Retrieve notifications with user details (or global broadcasts where user_id IS NULL)."""
+    """Retrieve notifications with user details. Admins see broadcast/system alerts; customers only see their own notifications."""
     base_sql = """
         SELECT n.id, n.user_id, n.title, n.message, n.type, n.is_read, n.created_at,
                u.name as user_name, u.email as user_email
@@ -42,13 +42,35 @@ def get_notifications(
         LEFT JOIN users u ON n.user_id = u.id
     """
     if user_id:
-        rows = db.execute(
-            f"""{base_sql}
-               WHERE n.user_id = ? OR n.user_id IS NULL OR n.user_id = ''
-               ORDER BY n.created_at DESC LIMIT ?""",
-            (user_id, limit or 100)
-        ).fetchall()
+        user_row = db.execute(
+            "SELECT id, role, email FROM users WHERE id = ? OR LOWER(email) = LOWER(?)",
+            (user_id, user_id)
+        ).fetchone()
+
+        is_admin = bool(user_row and (user_row.get("role") or "").lower() == "admin")
+        
+        if is_admin:
+            # Admins receive notifications assigned directly to them, plus global/unassigned admin alerts
+            target_id = user_row["id"]
+            target_email = user_row.get("email") or ""
+            rows = db.execute(
+                f"""{base_sql}
+                   WHERE n.user_id = ? OR LOWER(n.user_id) = LOWER(?) OR n.user_id IS NULL OR n.user_id = ''
+                   ORDER BY n.created_at DESC LIMIT ?""",
+                (target_id, target_email, limit or 100)
+            ).fetchall()
+        else:
+            # Customers only receive notifications specifically addressed to them (never admin/system transfer logs)
+            uid = user_row["id"] if user_row else user_id
+            uemail = (user_row.get("email") if user_row else user_id) or ""
+            rows = db.execute(
+                f"""{base_sql}
+                   WHERE n.user_id = ? OR LOWER(n.user_id) = LOWER(?)
+                   ORDER BY n.created_at DESC LIMIT ?""",
+                (uid, uemail, limit or 100)
+            ).fetchall()
     else:
+        # No user_id provided (e.g. Admin Settings or System overview)
         rows = db.execute(
             f"""{base_sql}
                ORDER BY n.created_at DESC LIMIT ?""",
@@ -106,7 +128,17 @@ def create_notification(data: NotificationCreate, db: DBWrapper = Depends(get_db
 @router.put("/read-all")
 def mark_all_read(user_id: Optional[str] = Query(None, alias="userId"), db: DBWrapper = Depends(get_db)):
     if user_id:
-        db.execute("UPDATE notifications SET is_read = 1 WHERE user_id = ? OR user_id IS NULL", (user_id,))
+        user_row = db.execute(
+            "SELECT id, role, email FROM users WHERE id = ? OR LOWER(email) = LOWER(?)",
+            (user_id, user_id)
+        ).fetchone()
+        is_admin = bool(user_row and (user_row.get("role") or "").lower() == "admin")
+        if is_admin:
+            db.execute("UPDATE notifications SET is_read = 1 WHERE user_id = ? OR LOWER(user_id) = LOWER(?) OR user_id IS NULL OR user_id = ''", (user_row["id"], user_row.get("email") or ""))
+        else:
+            uid = user_row["id"] if user_row else user_id
+            uemail = (user_row.get("email") if user_row else user_id) or ""
+            db.execute("UPDATE notifications SET is_read = 1 WHERE user_id = ? OR LOWER(user_id) = LOWER(?)", (uid, uemail))
     else:
         db.execute("UPDATE notifications SET is_read = 1")
     db.commit()

@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { error } = require('../utils/response');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'smartshop_super_secret_jwt_key_2026_sgp';
+const JWT_SECRET = process.env.JWT_SECRET || 'smartshop_super_secret_jwt_key_2026_solvex';
 
 /**
  * JWT authentication middleware

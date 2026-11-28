@@ -52,7 +52,7 @@ const Footer = () => {
         <Row className="py-3">
           <Col md={6} className="text-center text-md-start">
             <p className="mb-0 text-muted small">
-              © {new Date().getFullYear()} SmartShop. All rights reserved. | SGP Project
+              © {new Date().getFullYear()} SmartShop. All rights reserved. | Solvex Project
             </p>
           </Col>
           <Col md={6} className="text-center text-md-end">

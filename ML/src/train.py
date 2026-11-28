@@ -31,7 +31,7 @@ from preprocessing import PreprocessTransformer
 # --------------------------------------------------------------------------- #
 #  Project-root-relative path helpers (so the script works from anywhere)
 # --------------------------------------------------------------------------- #
-PROJECT_ROOT = Path(__file__).resolve().parents[2]  # .../SGP
+PROJECT_ROOT = Path(__file__).resolve().parents[2]  # .../Solvex
 DEFAULT_DATA = PROJECT_ROOT / "ML" / "data" / "labeled_complaints_phase1.csv"
 DEFAULT_OUT = PROJECT_ROOT / "ML" / "models"
 DEFAULT_METADATA = PROJECT_ROOT / "ML" / "outputs" / "model_metadata.json"

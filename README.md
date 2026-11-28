@@ -104,7 +104,7 @@ Evaluated on stratified holdout test split (`ML/src/evaluate_21class.py`):
 ## Project Structure
 
 ```
-SGP/
+Solvex/
 ├── ML/
 │   ├── data/
 │   │   └── labeled_complaints_phase1.csv   # Original dataset (preserved untouched)

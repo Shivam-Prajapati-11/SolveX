@@ -4,7 +4,7 @@
 **Document Version:** 2.0  
 **Date:** 2026-10-07  
 **Status:** Approved for Implementation  
-**Project Code:** Project-I / SGP (SmartShop + SCR)
+**Project Code:** Project-I / Solvex (SmartShop + SCR)
 
 ---
 
@@ -73,7 +73,7 @@ This project delivers an AI-automated triage layer that:
 
 ### 2.1 Project Background
 
-This system was conceived as an academic capstone Software Group Project (SGP) at CHARUSAT University, sponsored under Project-I. It simulates a real-world industry ML product workflow:
+This system was conceived as an academic capstone Software Group Project (Solvex) at CHARUSAT University, sponsored under Project-I. It simulates a real-world industry ML product workflow:
 
 ```
 Raw Amazon Reviews Dataset
@@ -998,7 +998,7 @@ Complete RTM includes all 80+ FRs and 40+ NFRs. The subset below illustrates tra
 
 #### Entry Criteria
 - Project charter + team formed
-- CHARUSAT SGP evaluation rubric available
+- CHARUSAT Solvex evaluation rubric available
 
 #### Exit Criteria (Gate G0)
 - SRS v2.0 signed off by all 3 team members + faculty guide
@@ -1502,7 +1502,7 @@ If critical issue discovered on prod within 2h of go-live:
 | Term | Definition |
 |---|---|
 | **SRS** | Software Requirements Specification — this document |
-| **SGP** | Software Group Project — CHARUSAT academic capstone |
+| **Solvex** | Software Group Project — CHARUSAT academic capstone |
 | **SCR** | Smart Complaint Resolver — FastAPI ML backend + Admin SPA |
 | **SmartShop** | Customer-facing e-commerce Node + React sub-system |
 | **21-Class Classifier** | LightGBM multi-class model over 21 valid complaint categories; "Irrelevant or Unclear" excluded |
@@ -1534,7 +1534,7 @@ If critical issue discovered on prod within 2h of go-live:
 5. [main.py](BACKEND/main.py) — FastAPI app entry, top-level & `/api` routes
 6. [server.js](smartshop/backend/src/server.js) — Express backend entry, middleware, routes
 7. [schema.sql](smartshop/database/schema.sql) — SmartShop PostgreSQL data model (7 tables)
-8. CHARUSAT SGP Evaluation Rubric (2026-27 Academic Year) — external
+8. CHARUSAT Solvex Evaluation Rubric (2026-27 Academic Year) — external
 
 ### 15.4 Appendix C — Sign-Off
 
@@ -1546,7 +1546,7 @@ Stakeholders named below confirm acceptance of this SRS v2.0 as the binding requ
 | Backend Engineer (Team Member) | Vijay Prajapati | _________________________ | 2026-10-07 |
 | Frontend Engineer (Team Member) | Prince Patel | _________________________ | 2026-10-07 |
 | Faculty Guide / Supervisor | Dr. Sharma | _________________________ | ______________ |
-| SGP Coordinator | (As applicable) | _________________________ | ______________ |
+| Solvex Coordinator | (As applicable) | _________________________ | ______________ |
 
 ---
 

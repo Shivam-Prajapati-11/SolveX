@@ -19,7 +19,7 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]  # .../SGP
+PROJECT_ROOT = Path(__file__).resolve().parents[2]  # .../Solvex
 DEFAULT_DATA = PROJECT_ROOT / "ML" / "data" / "labeled_complaints_phase1.csv"
 DEFAULT_MODEL_DIR = PROJECT_ROOT / "ML" / "models"
 DEFAULT_OUT = PROJECT_ROOT / "ML" / "outputs" / "model_evaluation.txt"

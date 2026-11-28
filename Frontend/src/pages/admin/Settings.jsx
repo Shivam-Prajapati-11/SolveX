@@ -4,7 +4,7 @@ import Swal from 'sweetalert2';
 import { 
   Save, Bell, Shield, Brain, Database, Settings as SettingsIcon, 
   Download, RefreshCw, Send, CheckCircle2, AlertTriangle, Info, Megaphone,
-  Trash2, CheckCheck, Search, Filter, CheckCircle
+  Trash2, CheckCheck, Search, Filter, CheckCircle, Eye, X, Mail, Clock, User
 } from 'lucide-react';
 import { settingsService, notificationService } from '../../services/api';
 
@@ -32,6 +32,7 @@ export default function Settings() {
   const [loadingNotifs, setLoadingNotifs] = useState(false);
   const [notifSearch, setNotifSearch] = useState('');
   const [notifTypeFilter, setNotifTypeFilter] = useState('All');
+  const [viewingNotif, setViewingNotif] = useState(null);
   
   const [broadcastForm, setBroadcastForm] = useState({
     title: '',
@@ -249,31 +250,31 @@ export default function Settings() {
   ];
 
   return (
-    <div className="p-6 max-w-6xl mx-auto text-[var(--text-primary)]">
-      <div className="flex items-center justify-between mb-8">
+    <div className="p-4 sm:p-6 w-full max-w-7xl mx-auto text-[var(--text-primary)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold gradient-text mb-2">System Settings</h1>
-          <p className="text-[var(--text-secondary)]">Manage platform configurations, automated AI policies, and system broadcasts</p>
+          <h1 className="text-2xl sm:text-3xl font-bold gradient-text mb-1.5">System Settings</h1>
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)]">Manage platform configurations, automated AI policies, and system broadcasts</p>
         </div>
         <button 
           onClick={handleSave} 
           disabled={isSaving}
-          className="btn btn-primary flex items-center gap-2 px-6 py-2 rounded-lg transition-colors shadow-lg disabled:opacity-50"
+          className="btn btn-primary flex items-center gap-2 px-5 py-2.5 rounded-lg transition-colors shadow-lg disabled:opacity-50 self-start sm:self-auto text-sm"
         >
-          <Save className="w-5 h-5" />
+          <Save className="w-4 h-4 sm:w-5 sm:h-5" />
           {isSaving ? 'Saving...' : 'Save Changes'}
         </button>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-6">
-        <div className="w-full md:w-64 flex flex-col gap-2">
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
+        <div className="w-full lg:w-64 flex-shrink-0 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className="flex items-center gap-3 px-4 py-3 rounded-xl transition-all"
+                className="flex items-center gap-2.5 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl transition-all whitespace-nowrap lg:whitespace-normal"
                 style={{
                   background: activeTab === tab.id ? 'var(--accent)' : undefined,
                   color: activeTab === tab.id ? '#fff' : 'var(--text-secondary)',
@@ -292,8 +293,8 @@ export default function Settings() {
                   }
                 }}
               >
-                <Icon className="w-5 h-5 flex-shrink-0" />
-                <span className="font-medium text-sm text-left">{tab.label}</span>
+                <Icon className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+                <span className="font-medium text-xs sm:text-sm text-left">{tab.label}</span>
               </button>
             );
           })}
@@ -304,7 +305,7 @@ export default function Settings() {
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.3 }}
-          className="flex-1 glass p-8 rounded-2xl border border-[var(--glass-border)] shadow-xl"
+          className="flex-1 w-full min-w-0 glass p-5 sm:p-7 rounded-2xl border border-[var(--glass-border)] shadow-xl overflow-hidden"
         >
           {activeTab === 'general' && (
             <div className="space-y-6">
@@ -349,27 +350,27 @@ export default function Settings() {
           {activeTab === 'notifications' && (
             <div className="space-y-8">
               {/* Broadcast Form (Notify All Users) */}
-              <div className="p-6 rounded-xl bg-[var(--bg-secondary)] border border-[var(--accent)]/30 relative overflow-hidden">
+              <div className="p-5 sm:p-6 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--accent)]/30 relative overflow-hidden shadow-sm">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2.5 rounded-lg bg-indigo-500/10 text-indigo-400">
+                  <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 flex-shrink-0">
                     <Megaphone size={22} />
                   </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-[var(--text-primary)]">Notify All Users (System Broadcast)</h3>
-                    <p className="text-xs text-[var(--text-muted)]">Dispatch a real-time notification pop-up & announcement to all users</p>
+                  <div className="min-w-0">
+                    <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] truncate">Notify All Users (System Broadcast)</h3>
+                    <p className="text-xs text-[var(--text-muted)] truncate">Dispatch a real-time notification pop-up & announcement to all users</p>
                   </div>
                 </div>
 
-                <form onSubmit={handleBroadcast} className="space-y-4 mt-2">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="md:col-span-2">
+                <form onSubmit={handleBroadcast} className="space-y-4">
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div className="lg:col-span-2">
                       <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Notification Title</label>
                       <input 
                         type="text" 
                         placeholder="e.g., Scheduled Maintenance Downtime or New Feature"
                         value={broadcastForm.title}
                         onChange={(e) => setBroadcastForm(prev => ({ ...prev, title: e.target.value }))}
-                        className="form-input w-full p-2.5 rounded-lg bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] outline-none focus:border-indigo-500"
+                        className="form-input w-full p-2.5 rounded-lg bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs sm:text-sm text-[var(--text-primary)] outline-none focus:border-indigo-500"
                         required
                       />
                     </div>
@@ -378,7 +379,7 @@ export default function Settings() {
                       <select 
                         value={broadcastForm.type}
                         onChange={(e) => setBroadcastForm(prev => ({ ...prev, type: e.target.value }))}
-                        className="form-input w-full p-2.5 rounded-lg bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] outline-none cursor-pointer"
+                        className="form-input w-full p-2.5 rounded-lg bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs sm:text-sm text-[var(--text-primary)] outline-none cursor-pointer"
                       >
                         <option value="info">Info (Standard)</option>
                         <option value="success">Success / Resolved</option>
@@ -394,7 +395,7 @@ export default function Settings() {
                       placeholder="Write your announcement details here. This will be visible on user dashboards, notification bells, and history."
                       value={broadcastForm.message}
                       onChange={(e) => setBroadcastForm(prev => ({ ...prev, message: e.target.value }))}
-                      className="form-input w-full p-2.5 rounded-lg bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] outline-none focus:border-indigo-500 resize-none"
+                      className="form-input w-full p-2.5 rounded-lg bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs sm:text-sm text-[var(--text-primary)] outline-none focus:border-indigo-500 resize-none"
                       required
                     />
                   </div>
@@ -403,7 +404,7 @@ export default function Settings() {
                     <button 
                       type="submit" 
                       disabled={isBroadcasting}
-                      className="btn btn-primary flex items-center gap-2 px-5 py-2 text-sm rounded-lg shadow-md disabled:opacity-50"
+                      className="btn btn-primary flex items-center gap-2 px-5 py-2 text-xs sm:text-sm rounded-lg shadow-md disabled:opacity-50"
                     >
                       <Send size={15} />
                       {isBroadcasting ? 'Broadcasting...' : 'Broadcast to All Users'}
@@ -413,11 +414,11 @@ export default function Settings() {
               </div>
 
               {/* Notifications Database Records Table */}
-              <div className="space-y-4 pt-2">
+              <div className="space-y-4 pt-1">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-xl font-semibold text-[var(--text-primary)]">Notifications Database</h3>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-lg sm:text-xl font-semibold text-[var(--text-primary)]">Notifications Database</h3>
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-400 border border-indigo-500/20">
                         {notificationsList.length} Records
                       </span>
@@ -427,12 +428,12 @@ export default function Settings() {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    <p className="text-xs text-[var(--text-muted)] mt-1">
                       Real-time audit log of all system broadcasts, welcome alerts, and complaint updates stored in the database.
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-shrink-0">
                     <button
                       type="button"
                       onClick={loadNotifications}
@@ -457,8 +458,8 @@ export default function Settings() {
                 </div>
 
                 {/* Filter & Search Bar */}
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <div className="relative flex-1">
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <div className="relative flex-1 min-w-0">
                     <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
                     <input
                       type="text"
@@ -468,7 +469,7 @@ export default function Settings() {
                       className="form-input w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] outline-none focus:border-indigo-500"
                     />
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-shrink-0">
                     <Filter size={14} className="text-[var(--text-muted)]" />
                     <select
                       value={notifTypeFilter}
@@ -484,7 +485,7 @@ export default function Settings() {
                 </div>
 
                 {/* Database Table Container */}
-                <div className="rounded-xl border border-[var(--border-color)] overflow-hidden bg-[var(--bg-secondary)]">
+                <div className="rounded-xl border border-[var(--border-color)] overflow-hidden bg-[var(--bg-secondary)] shadow-sm">
                   {loadingNotifs ? (
                     <div className="py-12 flex flex-col items-center justify-center text-[var(--text-muted)]">
                       <RefreshCw size={24} className="animate-spin mb-2 text-indigo-400" />
@@ -497,16 +498,16 @@ export default function Settings() {
                       <p className="text-xs mt-1">Broadcast an announcement or register new users to generate records.</p>
                     </div>
                   ) : (
-                    <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
-                      <table className="w-full text-left text-xs">
+                    <div className="overflow-x-auto w-full max-h-[480px] overflow-y-auto">
+                      <table className="w-full min-w-[700px] text-left text-xs">
                         <thead className="bg-[var(--bg-primary)] border-b border-[var(--border-color)] sticky top-0 z-10 text-[var(--text-secondary)] font-semibold uppercase tracking-wider text-[11px]">
                           <tr>
-                            <th className="py-3 px-4">Type</th>
-                            <th className="py-3 px-4">Notification Content</th>
-                            <th className="py-3 px-4">Recipient</th>
-                            <th className="py-3 px-4">Status</th>
-                            <th className="py-3 px-4">Timestamp</th>
-                            <th className="py-3 px-4 text-right">Actions</th>
+                            <th className="py-3 px-3.5 w-24">Type</th>
+                            <th className="py-3 px-3.5 min-w-[220px]">Notification Content</th>
+                            <th className="py-3 px-3.5 w-44">Recipient</th>
+                            <th className="py-3 px-3.5 w-24">Status</th>
+                            <th className="py-3 px-3.5 w-32">Timestamp</th>
+                            <th className="py-3 px-3.5 w-20 text-right">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[var(--border-color)]">
@@ -525,7 +526,7 @@ export default function Settings() {
                               const isRead = notif.isRead || notif.read;
                               return (
                                 <tr key={notif.id} className="hover:bg-[var(--bg-primary)]/40 transition-colors">
-                                  <td className="py-3 px-4 whitespace-nowrap">
+                                  <td className="py-3 px-3.5 whitespace-nowrap">
                                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-medium ${
                                       notif.type === 'success' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20' :
                                       notif.type === 'warning' ? 'bg-amber-500/15 text-amber-400 border border-amber-500/20' :
@@ -537,43 +538,64 @@ export default function Settings() {
                                       <span className="capitalize">{notif.type || 'info'}</span>
                                     </span>
                                   </td>
-                                  <td className="py-3 px-4 max-w-xs md:max-w-md">
-                                    <div className="font-semibold text-[var(--text-primary)] truncate">{notif.title}</div>
-                                    <div className="text-[var(--text-muted)] line-clamp-2 mt-0.5">{notif.message}</div>
+                                  <td className="py-3 px-3.5 min-w-[220px] max-w-sm">
+                                    <div 
+                                      className="font-semibold text-[var(--text-primary)] truncate cursor-pointer hover:text-indigo-400 transition-colors"
+                                      title={notif.title}
+                                      onClick={() => setViewingNotif(notif)}
+                                    >
+                                      {notif.title}
+                                    </div>
+                                    <div 
+                                      className="text-[var(--text-muted)] line-clamp-2 mt-0.5 text-[11px] leading-relaxed break-words cursor-pointer"
+                                      onClick={() => setViewingNotif(notif)}
+                                    >
+                                      {notif.message}
+                                    </div>
                                   </td>
-                                  <td className="py-3 px-4 whitespace-nowrap">
+                                  <td className="py-3 px-3.5 w-44">
                                     {notif.userName || notif.userEmail ? (
-                                      <div>
-                                        <div className="font-medium text-[var(--text-primary)]">{notif.userName || 'User'}</div>
-                                        <div className="text-[11px] text-[var(--text-muted)]">{notif.userEmail}</div>
+                                      <div className="max-w-[160px]">
+                                        <div className="font-medium text-[var(--text-primary)] truncate" title={notif.userName}>{notif.userName || 'User'}</div>
+                                        <div className="text-[11px] text-[var(--text-muted)] truncate" title={notif.userEmail}>{notif.userEmail}</div>
                                       </div>
                                     ) : (
-                                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
+                                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20 whitespace-nowrap">
                                         <Megaphone size={11} /> Global Broadcast
                                       </span>
                                     )}
                                   </td>
-                                  <td className="py-3 px-4 whitespace-nowrap">
+                                  <td className="py-3 px-3.5 w-24 whitespace-nowrap">
                                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${
                                       isRead ? 'bg-zinc-700/30 text-zinc-400' : 'bg-indigo-500/20 text-indigo-300 font-semibold'
                                     }`}>
                                       {isRead ? 'Read' : '• Unread'}
                                     </span>
                                   </td>
-                                  <td className="py-3 px-4 whitespace-nowrap text-[11px] text-[var(--text-muted)]">
+                                  <td className="py-3 px-3.5 w-32 whitespace-nowrap text-[11px] text-[var(--text-muted)]">
                                     {notif.createdAt ? new Date(notif.createdAt).toLocaleString(undefined, {
                                       month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
                                     }) : 'Recent'}
                                   </td>
-                                  <td className="py-3 px-4 whitespace-nowrap text-right">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteNotification(notif.id)}
-                                      className="p-1.5 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
-                                      title="Delete notification"
-                                    >
-                                      <Trash2 size={14} />
-                                    </button>
+                                  <td className="py-3 px-3.5 w-20 whitespace-nowrap text-right">
+                                    <div className="flex items-center justify-end gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => setViewingNotif(notif)}
+                                        className="p-1.5 rounded-lg text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 transition-colors"
+                                        title="View full details"
+                                      >
+                                        <Eye size={14} />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteNotification(notif.id)}
+                                        className="p-1.5 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
+                                        title="Delete notification"
+                                      >
+                                        <Trash2 size={14} />
+                                      </button>
+                                    </div>
                                   </td>
                                 </tr>
                               );
@@ -584,6 +606,84 @@ export default function Settings() {
                   )}
                 </div>
               </div>
+
+              {/* View Notification Details Modal */}
+              {viewingNotif && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+                  <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-2xl w-full max-w-lg shadow-2xl p-6 relative animate-in fade-in zoom-in-95 duration-150">
+                    <div className="flex items-start justify-between gap-4 border-b border-[var(--border-color)] pb-3 mb-4">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 flex-shrink-0">
+                          <Megaphone size={18} />
+                        </div>
+                        <div className="min-w-0">
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider mb-1 ${
+                            viewingNotif.type === 'success' ? 'bg-emerald-500/15 text-emerald-400' :
+                            viewingNotif.type === 'warning' ? 'bg-amber-500/15 text-amber-400' :
+                            'bg-blue-500/15 text-blue-400'
+                          }`}>
+                            {viewingNotif.type || 'info'}
+                          </span>
+                          <h3 className="text-base font-bold text-[var(--text-primary)] leading-snug truncate">{viewingNotif.title}</h3>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => setViewingNotif(null)}
+                        className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors flex-shrink-0"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+
+                    <div className="space-y-4 text-xs">
+                      <div>
+                        <label className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider block mb-1">Message Content</label>
+                        <div className="p-3.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs sm:text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto">
+                          {viewingNotif.message}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3 pt-1">
+                        <div className="p-3 rounded-lg bg-[var(--bg-primary)] border border-[var(--border-color)] min-w-0">
+                          <span className="text-[10px] font-medium text-[var(--text-muted)] uppercase block">Target Recipient</span>
+                          <span className="font-semibold text-xs text-[var(--text-primary)] truncate block mt-0.5">
+                            {viewingNotif.userName || viewingNotif.userEmail || 'Global Broadcast (All Users)'}
+                          </span>
+                          {viewingNotif.userEmail && (
+                            <span className="text-[10px] text-[var(--text-muted)] truncate block">{viewingNotif.userEmail}</span>
+                          )}
+                        </div>
+                        <div className="p-3 rounded-lg bg-[var(--bg-primary)] border border-[var(--border-color)] min-w-0">
+                          <span className="text-[10px] font-medium text-[var(--text-muted)] uppercase block">Sent Timestamp</span>
+                          <span className="font-semibold text-xs text-[var(--text-primary)] block mt-0.5">
+                            {viewingNotif.createdAt ? new Date(viewingNotif.createdAt).toLocaleString() : 'Recent'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2.5 mt-6 pt-3 border-t border-[var(--border-color)]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleDeleteNotification(viewingNotif.id);
+                          setViewingNotif(null);
+                        }}
+                        className="btn btn-secondary px-4 py-2 text-xs rounded-lg text-rose-400 hover:text-rose-300"
+                      >
+                        <Trash2 size={13} className="inline mr-1" /> Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setViewingNotif(null)}
+                        className="btn btn-primary px-4 py-2 text-xs rounded-lg"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Notification Preferences */}
               <div className="space-y-6 pt-2">

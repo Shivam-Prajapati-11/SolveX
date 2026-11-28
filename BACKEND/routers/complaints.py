@@ -382,15 +382,40 @@ def manual_review_decision(complaint_id: str, data: ManualReviewDecisionSchema, 
 
     from routers.notifications import add_notification
     try:
-        user_id = r.get("user_id")
-        if user_id:
-            add_notification(
-                db,
-                title=f"Complaint Reviewed: {complaint_id}",
-                message=f"Your complaint has been reviewed and routed to {final_dept or 'Resolved'}. Status is now {new_status}.",
-                user_id=user_id,
-                type="success" if new_status == "Resolved" else "info"
-            )
+        if final_dept and new_status != "Resolved":
+            # Routing/transferring to a department: notify the department admin(s), NOT the customer
+            dept_admins = db.execute(
+                "SELECT id, name FROM users WHERE role = 'admin' AND LOWER(department) = LOWER(?)",
+                (final_dept,)
+            ).fetchall()
+            if dept_admins:
+                for da in dept_admins:
+                    add_notification(
+                        db,
+                        title=f"Ticket Transferred: {complaint_id}",
+                        message=f"Complaint '{r.get('title')}' has been routed/transferred to {final_dept} by {reviewer}.",
+                        user_id=da["id"],
+                        type="info"
+                    )
+            else:
+                add_notification(
+                    db,
+                    title=f"Ticket Transferred: {complaint_id}",
+                    message=f"Complaint '{r.get('title')}' has been routed/transferred to {final_dept} by {reviewer}.",
+                    user_id=None,
+                    type="info"
+                )
+        elif new_status == "Resolved":
+            # If resolved, notify the customer
+            cust_user_id = r.get("user_id")
+            if cust_user_id:
+                add_notification(
+                    db,
+                    title=f"Complaint Resolved: {complaint_id}",
+                    message=f"Your complaint '{r.get('title')}' has been reviewed and marked as Resolved.",
+                    user_id=cust_user_id,
+                    type="success"
+                )
     except Exception as notif_err:
         print(f"[Notifications] Error inserting review notification: {notif_err}")
 
@@ -447,15 +472,41 @@ def update_complaint(
 
     from routers.notifications import add_notification
     try:
-        user_id = r.get("user_id")
-        if user_id and status_val != r["status"]:
-            add_notification(
-                db,
-                title=f"Status Update: {complaint_id}",
-                message=f"Complaint '{title}' status changed to {status_val}.",
-                user_id=user_id,
-                type="success" if status_val.lower() == "resolved" else "info"
-            )
+        # If department was changed / ticket was transferred to another department
+        if department and department != r.get("department"):
+            dept_admins = db.execute(
+                "SELECT id FROM users WHERE role = 'admin' AND LOWER(department) = LOWER(?)",
+                (department,)
+            ).fetchall()
+            if dept_admins:
+                for da in dept_admins:
+                    add_notification(
+                        db,
+                        title=f"Ticket Transferred: {complaint_id}",
+                        message=f"Complaint '{title}' has been transferred to {department}.",
+                        user_id=da["id"],
+                        type="info"
+                    )
+            else:
+                add_notification(
+                    db,
+                    title=f"Ticket Transferred: {complaint_id}",
+                    message=f"Complaint '{title}' has been transferred to {department}.",
+                    user_id=None,
+                    type="info"
+                )
+        
+        # Only notify customer if status changed to resolved
+        if status_val and status_val.lower() == "resolved" and (r.get("status") or "").lower() != "resolved":
+            cust_id = r.get("user_id")
+            if cust_id:
+                add_notification(
+                    db,
+                    title=f"Complaint Resolved: {complaint_id}",
+                    message=f"Complaint '{title}' has been marked as Resolved.",
+                    user_id=cust_id,
+                    type="success"
+                )
     except Exception as notif_err:
         print(f"[Notifications] Error inserting update notification: {notif_err}")
 
@@ -496,15 +547,32 @@ def update_complaint_status(
 
     from routers.notifications import add_notification
     try:
-        user_id = complaint.get("user_id")
-        if user_id:
+        # If assigned/transferred to an admin or agent
+        if data.assignedTo:
+            assigned_admin = db.execute(
+                "SELECT id, name, email FROM users WHERE id = ? OR LOWER(name) = LOWER(?) OR LOWER(email) = LOWER(?)",
+                (data.assignedTo, data.assignedTo, data.assignedTo)
+            ).fetchone()
+            target_admin_id = assigned_admin["id"] if assigned_admin else None
             add_notification(
                 db,
-                title=f"Status Update: {complaint_id}",
-                message=f"Your complaint '{complaint.get('title', 'Ticket')}' is now marked as {data.status}.",
-                user_id=user_id,
-                type="success" if data.status.lower() == "resolved" else "info"
+                title=f"Ticket Assigned: {complaint_id}",
+                message=f"Ticket '{complaint.get('title', 'Ticket')}' has been assigned to {data.assignedTo}.",
+                user_id=target_admin_id,
+                type="info"
             )
+
+        # Notify customer only when complaint is marked as Resolved
+        if data.status and data.status.lower() == "resolved" and (complaint.get("status") or "").lower() != "resolved":
+            cust_id = complaint.get("user_id")
+            if cust_id:
+                add_notification(
+                    db,
+                    title=f"Complaint Resolved: {complaint_id}",
+                    message=f"Your complaint '{complaint.get('title', 'Ticket')}' has been marked as Resolved.",
+                    user_id=cust_id,
+                    type="success"
+                )
     except Exception as notif_err:
         print(f"[Notifications] Error inserting status update notification: {notif_err}")
 

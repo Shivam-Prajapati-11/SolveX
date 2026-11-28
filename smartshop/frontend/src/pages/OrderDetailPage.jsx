@@ -41,7 +41,7 @@ const OrderDetailPage = () => {
     };
     init();
 
-    // Live dynamic polling every 3 seconds to reflect real-time status updates from SGP
+    // Live dynamic polling every 3 seconds to reflect real-time status updates from Solvex
     const pollInterval = setInterval(() => {
       fetchComplaints();
     }, 3000);

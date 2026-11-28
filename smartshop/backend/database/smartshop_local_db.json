@@ -219,7 +219,7 @@
       "description": "Apple iPhone 15 with A16 Bionic chip and Dynamic Island. Features a 6.1-inch Super Retina XDR display, 48MP advanced dual-camera system, USB-C connectivity, and Ceramic Shield front.",
       "price": 79900,
       "discount_price": 69999,
-      "stock": 20,
+      "stock": 19,
       "image_url": "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp",
       "rating": 4.7,
       "review_count": 892,
@@ -526,6 +526,16 @@
     }
   ],
   "orders": [
+    {
+      "user_id": "admin-user-001",
+      "total_amount": 69999,
+      "shipping_address": "156, prathna vihar society",
+      "phone": "9876543210",
+      "payment_method": "Cash on Delivery",
+      "status": "DELIVERED",
+      "id": 220,
+      "created_at": "2026-11-28T08:01:38.441Z"
+    },
     {
       "user_id": "6870d8b3-2672-4d71-a8c3-7200b0405c9f",
       "total_amount": 10999,
@@ -869,6 +879,14 @@
       "order_id": 219,
       "id": 19,
       "created_at": "2026-10-30T16:01:59.103Z"
+    },
+    {
+      "product_id": 6,
+      "quantity": 1,
+      "price": 69999,
+      "order_id": 220,
+      "id": 20,
+      "created_at": "2026-11-28T08:01:38.443Z"
     }
   ],
   "reviews": [
@@ -982,13 +1000,6 @@
       "quantity": 1,
       "id": 2,
       "created_at": "2026-10-07T13:02:55.907Z"
-    },
-    {
-      "user_id": "admin-user-001",
-      "product_id": 6,
-      "quantity": 1,
-      "id": 3,
-      "created_at": "2026-10-12T07:29:34.256Z"
     }
   ],
   "complaints": [
@@ -1197,6 +1208,20 @@
       "status": "Assigned",
       "created_at": "2026-10-27T05:12:50.777Z",
       "id": 18
+    },
+    {
+      "ticket_id": "CMP-SS-1795853064730-5498",
+      "order_id": 220,
+      "user_id": "admin-user-001",
+      "product_id": 6,
+      "product_name": "iPhone 15",
+      "customer_email": "admin@example.com",
+      "title": "The Battery is down Quickly",
+      "description": "after palce the order and i open the box then realize that the oreder is right but the mobile battery is down quickly",
+      "issue_type": "Battery Issue",
+      "status": "In Progress",
+      "created_at": "2026-11-28T08:04:26.768Z",
+      "id": 19
     }
   ]
 }

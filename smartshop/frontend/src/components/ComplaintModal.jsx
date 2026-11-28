@@ -107,7 +107,7 @@ const ComplaintModal = ({ show, onHide, order, onSuccess }) => {
                 <span className="text-muted">Sync Status:</span>
                 <Badge bg="success">
                   <FiShield className="me-1" />
-                  Synced with SGP Main Website
+                  Synced with Solvex Main Website
                 </Badge>
               </div>
             </div>
@@ -197,7 +197,7 @@ const ComplaintModal = ({ show, onHide, order, onSuccess }) => {
                   Cancel
                 </Button>
                 <Button variant="danger" type="submit" disabled={submitting}>
-                  {submitting ? 'Submitting to SGP Resolution...' : 'Submit Complaint'}
+                  {submitting ? 'Submitting to Solvex Resolution...' : 'Submit Complaint'}
                 </Button>
               </div>
             </Form>
