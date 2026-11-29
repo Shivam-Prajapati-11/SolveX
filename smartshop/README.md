@@ -1,6 +1,6 @@
 # 🛒 SmartShop – AI-Integrated E-Commerce Platform
 
-A full-stack e-commerce web application built as part of an academic SGP (Software Group Project). SmartShop serves as the **customer-facing platform** of a larger AI-powered complaint management system, designed for seamless integration with a separate FastAPI ML backend.
+A full-stack e-commerce web application built as part of the Solvex Project. SmartShop serves as the **customer-facing platform** of a larger AI-powered complaint management system, designed for seamless integration with a separate FastAPI ML backend.
 
 ---
 
@@ -411,7 +411,7 @@ npm run build
 
 ## 👥 Team
 
-SmartShop – SGP Academic Project
+SmartShop – Solvex Academic Project
 
 ---
 

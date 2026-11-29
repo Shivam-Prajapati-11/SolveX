@@ -402,8 +402,8 @@ async function seed() {
   fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf8');
   console.log(`✅ SmartShop local database seeded with ${data.users.length} users, ${data.orders.length} orders, ${data.complaints.length} complaints, and ${data.reviews.length} reviews.`);
 
-  // 5. TRANSMIT ALL COMPLAINTS TO SGP VIA API KEY
-  console.log('\n🚀 Transmitting real complaints & reviews to Main Website (SGP) via API Key...');
+  // 5. TRANSMIT ALL COMPLAINTS TO Solvex VIA API KEY
+  console.log('\n🚀 Transmitting real complaints & reviews to Main Website (Solvex) via API Key...');
 
   for (const c of COMPLAINT_DEFINITIONS) {
     try {
@@ -428,7 +428,7 @@ async function seed() {
           timeout: 5000,
         }
       );
-      console.log(`  ✓ Transmitted Complaint [${c.ticket_id}]: ${c.title.slice(0, 40)}... (SGP ID: ${resp.data?.complaint_id})`);
+      console.log(`  ✓ Transmitted Complaint [${c.ticket_id}]: ${c.title.slice(0, 40)}... (Solvex ID: ${resp.data?.complaint_id})`);
     } catch (err) {
       console.warn(`  ⚠️ Failed to send complaint ${c.ticket_id}: ${err.message}`);
     }
@@ -457,7 +457,7 @@ async function seed() {
           timeout: 5000,
         }
       );
-      console.log(`  ✓ Transmitted Review on ${r.product_name}: ${r.rating}★ (SGP ID: ${resp.data?.complaint_id})`);
+      console.log(`  ✓ Transmitted Review on ${r.product_name}: ${r.rating}★ (Solvex ID: ${resp.data?.complaint_id})`);
     } catch (err) {
       console.warn(`  ⚠️ Failed to send review on ${r.product_name}: ${err.message}`);
     }

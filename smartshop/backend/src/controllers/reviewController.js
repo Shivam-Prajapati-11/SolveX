@@ -103,7 +103,7 @@ const createReview = async (req, res, next) => {
 
 const sgpIntegrationService = require('../services/sgpIntegrationService');
 
-    // Fetch product name for SGP integration context
+    // Fetch product name for Solvex integration context
     let productName = `Product #${productId}`;
     try {
       const { data: prod } = await supabase
@@ -114,7 +114,7 @@ const sgpIntegrationService = require('../services/sgpIntegrationService');
       if (prod?.name) productName = prod.name;
     } catch (_) {}
 
-    // Transmit review to Main SGP Website via API Key (non-blocking)
+    // Transmit review to Main Solvex Website via API Key (non-blocking)
     sgpIntegrationService.sendReviewToSGP({
       review_id: review.id,
       order_id: order_id,
@@ -138,7 +138,7 @@ const sgpIntegrationService = require('../services/sgpIntegrationService');
           .eq('id', review.id);
       }
     }).catch((err) => {
-      console.log('SGP API Integration note:', err.message);
+      console.log('Solvex API Integration note:', err.message);
     });
 
     return success(res, review, 'Review submitted successfully!', 201);

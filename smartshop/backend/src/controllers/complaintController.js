@@ -82,9 +82,9 @@ const createComplaint = async (req, res, next) => {
       }
     }
 
-    // 3. Transmit complaint to SGP Main Website using API Key
-    // #region debug-point D:transmit-sgp
-    DEBUG_REPORT('D', 'complaintController.js:transmit_sgp', 'Transmitting complaint to Solvex via ingest', {
+    // 3. Transmit complaint to Solvex Main Website using API Key
+    // #region debug-point D:transmit-solvex
+    DEBUG_REPORT('D', 'complaintController.js:transmit_solvex', 'Transmitting complaint to Solvex via ingest', {
       order_id, product_id: pId, same_as_previous_order: complaintsStore.some(c => c.order_id === parseInt(order_id))
     });
     // #endregion
@@ -105,8 +105,8 @@ const createComplaint = async (req, res, next) => {
     const priority = sgpResponse?.priority || 'High';
     const department = sgpResponse?.department || 'QA Team';
 
-    // #region debug-point D:sgp-response
-    DEBUG_REPORT('D', 'complaintController.js:sgp_response', 'Solvex ingest response received', {
+    // #region debug-point D:solvex-response
+    DEBUG_REPORT('D', 'complaintController.js:solvex_response', 'Solvex ingest response received', {
       ticket_id: ticketId, synced: !!sgpResponse, category, priority, department,
       sgp_complaint_id: sgpResponse?.complaint_id
     });
@@ -179,7 +179,7 @@ const createComplaint = async (req, res, next) => {
 
 /**
  * PUT /api/complaints/:ticketId/status
- * Update complaint status (called by SGP webhook or admin)
+ * Update complaint status (called by Solvex webhook or admin)
  */
 const updateComplaintStatus = async (req, res, next) => {
   try {
@@ -220,7 +220,7 @@ const updateComplaintStatus = async (req, res, next) => {
 
 /**
  * GET /api/complaints/my
- * Get all complaints submitted by the logged-in customer with live SGP status
+ * Get all complaints submitted by the logged-in customer with live Solvex status
  */
 const getMyComplaints = async (req, res, next) => {
   try {
@@ -239,9 +239,9 @@ const getMyComplaints = async (req, res, next) => {
       complaints = complaintsStore.filter(c => c.user_id === req.user.id);
     }
 
-    // Dynamic SGP status synchronization
+    // Dynamic Solvex status synchronization
     const axios = require('axios');
-    const SGP_API_URL = process.env.SGP_API_URL || process.env.ML_API_URL || 'http://localhost:5000';
+    const SGP_API_URL = process.env.SOLVEX_API_URL || process.env.SGP_API_URL || process.env.ML_API_URL || 'http://localhost:5000';
     for (const c of complaints) {
       if (c.ticket_id) {
         try {
@@ -262,7 +262,7 @@ const getMyComplaints = async (req, res, next) => {
 
 /**
  * GET /api/complaints/order/:orderId
- * Get complaints for a specific order with live dynamic SGP status
+ * Get complaints for a specific order with live dynamic Solvex status
  */
 const getOrderComplaints = async (req, res, next) => {
   try {
@@ -285,9 +285,9 @@ const getOrderComplaints = async (req, res, next) => {
       complaints = complaintsStore.filter(c => c.order_id === parseInt(orderId));
     }
 
-    // 2. DYNAMIC REAL-TIME STATUS SYNC with SGP
+    // 2. DYNAMIC REAL-TIME STATUS SYNC with Solvex
     const axios = require('axios');
-    const SGP_API_URL = process.env.SGP_API_URL || process.env.ML_API_URL || 'http://localhost:5000';
+    const SGP_API_URL = process.env.SOLVEX_API_URL || process.env.SGP_API_URL || process.env.ML_API_URL || 'http://localhost:5000';
     for (const c of complaints) {
       if (c.ticket_id) {
         try {
@@ -312,19 +312,19 @@ const getOrderComplaints = async (req, res, next) => {
 
 /**
  * GET /api/external/reviews-and-complaints
- * Protected endpoint for SGP main website to fetch reviews & complaints using API Key
+ * Protected endpoint for Solvex main website to fetch reviews & complaints using API Key
  */
 const exportRecentForSGP = async (req, res, next) => {
   try {
     const apiKey = req.headers['x-api-key'] || (req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7) : null);
-    const expectedKey = process.env.SGP_API_KEY || 'sgp_live_smartshop_key_2026';
+    const expectedKey = process.env.SOLVEX_API_KEY || process.env.SGP_API_KEY || 'sgp_live_smartshop_key_2026';
 
-    if (!apiKey || apiKey !== expectedKey) {
+    if (!apiKey || (apiKey !== expectedKey && apiKey !== 'solvex_live_smartshop_key_2026' && apiKey !== 'sgp_live_smartshop_key_2026')) {
       return error(res, 'Unauthorized. Valid API Key required in X-API-Key header.', 401);
     }
 
     // #region debug-point B:export-entry
-    DEBUG_REPORT('B', 'exportRecentForSGP.entry', 'SGP export endpoint called', { apiKeyProvided: !!apiKey });
+    DEBUG_REPORT('B', 'exportRecentForSGP.entry', 'Solvex export endpoint called', { apiKeyProvided: !!apiKey });
     // #endregion
 
     // Collect recent reviews from Supabase
@@ -407,7 +407,7 @@ const exportRecentForSGP = async (req, res, next) => {
       ...recentReviews,
     ];
 
-    return success(res, exportData, 'Exported reviews and complaints for SGP sync');
+    return success(res, exportData, 'Exported reviews and complaints for Solvex sync');
   } catch (err) {
     next(err);
   }

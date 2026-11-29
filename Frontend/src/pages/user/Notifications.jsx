@@ -101,7 +101,7 @@ export default function Notifications() {
                     </h4>
                     <span className="text-xs text-[var(--text-muted)] whitespace-nowrap">{notif.time}</span>
                   </div>
-                  <p className={`text-sm ${notif.read ? 'text-[var(--text-muted)]' : 'text-[var(--text-secondary)]'}`}>
+                  <p className={`text-sm break-words leading-relaxed ${notif.read ? 'text-[var(--text-muted)]' : 'text-[var(--text-secondary)]'}`}>
                     {notif.message}
                   </p>
                 </div>

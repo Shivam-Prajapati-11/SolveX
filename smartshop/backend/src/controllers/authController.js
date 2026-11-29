@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const supabase = require('../config/supabase');
 const { success, error } = require('../utils/response');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'smartshop_super_secret_jwt_key_2026_sgp';
+const JWT_SECRET = process.env.JWT_SECRET || 'smartshop_super_secret_jwt_key_2026_solvex';
 
 /**
  * Generate JWT token with active session role and unique session ID

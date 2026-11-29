@@ -41,7 +41,7 @@ const OrderDetailPage = () => {
     };
     init();
 
-    // Live dynamic polling every 3 seconds to reflect real-time status updates from SGP
+    // Live dynamic polling every 3 seconds to reflect real-time status updates from Solvex
     const pollInterval = setInterval(() => {
       fetchComplaints();
     }, 3000);
@@ -168,7 +168,7 @@ const OrderDetailPage = () => {
                               {c.status}
                             </Badge>
                           </span>
-                          <span className="text-success"><FiShield className="me-1" />Routed to SGP</span>
+                          <span className="text-success"><FiShield className="me-1" />Routed to SolveX</span>
                         </div>
                       </Card.Body>
                     </Card>
