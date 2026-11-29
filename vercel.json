@@ -1,0 +1,39 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "backend": {
+      "root": "BACKEND",
+      "framework": "fastapi"
+    },
+    "frontend": {
+      "root": "Frontend",
+      "framework": "vite"
+    },
+    "ml": {
+      "root": "ML",
+      "runtime": "python"
+    },
+    "backend-2": {
+      "root": "smartshop/backend",
+      "framework": "express"
+    },
+    "frontend-2": {
+      "root": "smartshop/frontend",
+      "framework": "vite"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend-2"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend-2"
+      }
+    }
+  ]
+}
