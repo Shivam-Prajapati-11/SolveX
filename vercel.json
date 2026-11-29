@@ -9,10 +9,6 @@
       "root": "Frontend",
       "framework": "vite"
     },
-    "ml": {
-      "root": "ML",
-      "runtime": "python"
-    },
     "smartshop-backend": {
       "root": "smartshop/backend",
       "framework": "express"
