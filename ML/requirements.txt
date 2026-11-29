@@ -10,3 +10,5 @@ torch
 transformers
 datasets
 accelerate
+lightgbm
+xgboost

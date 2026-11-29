@@ -22,13 +22,13 @@
     {
       "source": "/api/(.*)",
       "destination": {
-        "service": "smartshop-backend"
+        "service": "backend"
       }
     },
     {
       "source": "/(.*)",
       "destination": {
-        "service": "smartshop-frontend"
+        "service": "frontend"
       }
     }
   ]

@@ -56,12 +56,6 @@ def ingest_smartshop_complaint(
     """Ingest customer complaint or review from SmartShop, classify with Solvex ML,
     and persist to Solvex complaints table so admin can review and route it.
     """
-    # #region debug-point B:ingest-entry
-    import json, urllib.request, os as _dbg_os; _dbg_p=str(_dbg_os.path.join(_dbg_os.path.dirname(_dbg_os.path.dirname(_dbg_os.path.dirname(_dbg_os.path.abspath(__file__)))), '.dbg', 'smartshop-complaint-display.env')); _dbg_u,_dbg_s='http://127.0.0.1:9000/event','smartshop-complaint-display'; exec("try:\n with open(_dbg_p) as _f: _c=_f.read(); _dbg_u=next((l.split('=',1)[1] for l in _c.split('\\n') if l.startswith('DEBUG_SERVER_URL=')),_dbg_u); _dbg_s=next((l.split('=',1)[1] for l in _c.split('\\n') if l.startswith('DEBUG_SESSION_ID=')),_dbg_s)\nexcept: pass")
-    _dbg_payload_summary = {"order_id": payload.order_id, "product_id": payload.product_id, "has_ticket_id": bool(payload.ticket_id), "text_len": len(payload.description or "")}
-    try: urllib.request.urlopen(urllib.request.Request(_dbg_u, data=json.dumps({"sessionId":_dbg_s,"runId":"pre","hypothesisId":"B","location":"integrations.py:ingest_entry","msg":"[DEBUG] SmartShop ingest endpoint called","data":_dbg_payload_summary,"ts":__import__("time").time()*1000}).encode(), headers={"Content-Type":"application/json"}), timeout=1).read()
-    except Exception: pass
-    # #endregion
 
     # 1. Resolve text for ML prediction
     text = (
@@ -154,19 +148,11 @@ def ingest_smartshop_complaint(
             ticket_id = f"CMP-SS-{_ts2}-{_r2}"
 
     if not insert_success:
-        # #region debug-point E:ingest-insert-failed
-        try: urllib.request.urlopen(urllib.request.Request(_dbg_u, data=json.dumps({"sessionId":_dbg_s,"runId":"pre","hypothesisId":"E","location":"integrations.py:ingest_insert_fail","msg":"[DEBUG] SmartShop ingest DB insert FAILED after 3 attempts","data":{"ticket_id":ticket_id,"order_id":order_id,"error":last_insert_error,"attempts":insert_attempts},"ts":__import__("time").time()*1000}).encode(), headers={"Content-Type":"application/json"}), timeout=1).read()
-        except Exception: pass
-        # #endregion
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to store SmartShop complaint in database after {insert_attempts} attempts: {last_insert_error}"
         )
 
-    # #region debug-point B:ingest-insert-ok
-    try: urllib.request.urlopen(urllib.request.Request(_dbg_u, data=json.dumps({"sessionId":_dbg_s,"runId":"pre","hypothesisId":"B","location":"integrations.py:ingest_insert_ok","msg":"[DEBUG] SmartShop ingest DB insert OK","data":{"ticket_id":ticket_id,"order_id":order_id,"category":category,"department":department,"attempts":insert_attempts},"ts":__import__("time").time()*1000}).encode(), headers={"Content-Type":"application/json"}), timeout=1).read()
-    except Exception: pass
-    # #endregion
 
     # 6. Broadcast notification to Solvex Admin
     notification_created = False
@@ -182,10 +168,6 @@ def ingest_smartshop_complaint(
     except Exception as notif_err:
         print(f"[Integrations] Notification error: {notif_err}")
 
-    # #region debug-point B:ingest-notification
-    try: urllib.request.urlopen(urllib.request.Request(_dbg_u, data=json.dumps({"sessionId":_dbg_s,"runId":"pre","hypothesisId":"B","location":"integrations.py:ingest_notification","msg":"[DEBUG] SmartShop ingest notification status","data":{"ticket_id":ticket_id,"notification_created":notification_created},"ts":__import__("time").time()*1000}).encode(), headers={"Content-Type":"application/json"}), timeout=1).read()
-    except Exception: pass
-    # #endregion
 
     print(f"[Integrations] [OK] Ingested SmartShop complaint #{ticket_id}: {category} -> {department or 'Needs Review'} ({confidence:.0%})")
 
@@ -217,11 +199,6 @@ def sync_smartshop_complaints(db: DBWrapper = Depends(get_db)):
     Using order_id + description was the ROOT CAUSE of the bug where only the
     first complaint for any order/product/user ID was visible in the admin dashboard.
     """
-    # #region debug-point A:sync-entry
-    import json, urllib.request, os as _dbg_os; _dbg_p=str(_dbg_os.path.join(_dbg_os.path.dirname(_dbg_os.path.dirname(_dbg_os.path.dirname(_dbg_os.path.abspath(__file__)))), '.dbg', 'smartshop-complaint-display.env')); _dbg_u,_dbg_s='http://127.0.0.1:9000/event','smartshop-complaint-display'; exec("try:\n with open(_dbg_p) as _f: _c=_f.read(); _dbg_u=next((l.split('=',1)[1] for l in _c.split('\\n') if l.startswith('DEBUG_SERVER_URL=')),_dbg_u); _dbg_s=next((l.split('=',1)[1] for l in _c.split('\\n') if l.startswith('DEBUG_SESSION_ID=')),_dbg_s)\nexcept: pass")
-    try: urllib.request.urlopen(urllib.request.Request(_dbg_u, data=json.dumps({"sessionId":_dbg_s,"runId":"pre","hypothesisId":"A","location":"integrations.py:sync_entry","msg":"[DEBUG] SmartShop sync endpoint called","data":{"target_url":SMARTSHOP_API_URL},"ts":__import__("time").time()*1000}).encode(), headers={"Content-Type":"application/json"}), timeout=1).read()
-    except Exception: pass
-    # #endregion
 
     target_url = f"{SMARTSHOP_API_URL}/api/external/reviews-and-complaints"
     print(f"[Integrations] Polling SmartShop at {target_url}...")
@@ -319,20 +296,12 @@ def sync_smartshop_complaints(db: DBWrapper = Depends(get_db)):
 
             if _synced_ok:
                 synced_count += 1
-                # #region debug-point A:sync-inserted
-                try: urllib.request.urlopen(urllib.request.Request(_dbg_u, data=json.dumps({"sessionId":_dbg_s,"runId":"pre","hypothesisId":"A","location":"integrations.py:sync_inserted","msg":"[DEBUG] SmartShop sync inserted new complaint","data":{"ticket_id":ticket_id,"order_id":_item_order,"old_dedup_would_have_skipped":"see ROOT CAUSE: removed (order_id+description) match"},"ts":__import__("time").time()*1000}).encode(), headers={"Content-Type":"application/json"}), timeout=1).read()
-                except Exception: pass
-                # #endregion
             else:
                 print(f"[Integrations] Sync DB insert FAILED for ticket after retries: {ticket_id}")
 
         if synced_count > 0:
             db.commit()
 
-        # #region debug-point A:sync-summary
-        try: urllib.request.urlopen(urllib.request.Request(_dbg_u, data=json.dumps({"sessionId":_dbg_s,"runId":"pre","hypothesisId":"A","location":"integrations.py:sync_summary","msg":"[DEBUG] SmartShop sync completed","data":{"total_items":len(items),"synced":synced_count,"skipped_existing":skipped_existing,"skipped_empty":skipped_empty},"ts":__import__("time").time()*1000}).encode(), headers={"Content-Type":"application/json"}), timeout=1).read()
-        except Exception: pass
-        # #endregion
 
         return {
             "success": True,
