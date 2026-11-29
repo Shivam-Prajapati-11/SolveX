@@ -13,11 +13,11 @@
       "root": "ML",
       "runtime": "python"
     },
-    "backend-2": {
+    "smartshop-backend": {
       "root": "smartshop/backend",
       "framework": "express"
     },
-    "frontend-2": {
+    "smartshop-frontend": {
       "root": "smartshop/frontend",
       "framework": "vite"
     }
@@ -26,13 +26,13 @@
     {
       "source": "/api/(.*)",
       "destination": {
-        "service": "backend-2"
+        "service": "smartshop-backend"
       }
     },
     {
       "source": "/(.*)",
       "destination": {
-        "service": "frontend-2"
+        "service": "smartshop-frontend"
       }
     }
   ]
