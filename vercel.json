@@ -8,14 +8,6 @@
     "frontend": {
       "root": "Frontend",
       "framework": "vite"
-    },
-    "smartshop-backend": {
-      "root": "smartshop/backend",
-      "framework": "express"
-    },
-    "smartshop-frontend": {
-      "root": "smartshop/frontend",
-      "framework": "vite"
     }
   },
   "rewrites": [
