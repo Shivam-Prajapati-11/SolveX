@@ -63,6 +63,14 @@ const authLimiter = rateLimit({
 // Routes
 // ============================================================
 
+// Strip /smartshop prefix when deployed under /smartshop/api on Vercel
+app.use((req, res, next) => {
+  if (req.url.startsWith('/smartshop/api')) {
+    req.url = req.url.replace(/^\/smartshop/, '');
+  }
+  next();
+});
+
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'SmartShop API is running', timestamp: new Date().toISOString() });
@@ -94,10 +102,12 @@ app.use(errorHandler);
 // ============================================================
 // Start Server
 // ============================================================
-app.listen(PORT, () => {
-  console.log(`\n🛒 SmartShop Backend API running on http://localhost:${PORT}`);
-  console.log(`📋 Health check: http://localhost:${PORT}/api/health`);
-  console.log(`🤖 ML API URL: ${process.env.ML_API_URL || 'http://localhost:8000 (not connected)'}\n`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`\n🛒 SmartShop Backend API running on http://localhost:${PORT}`);
+    console.log(`📋 Health check: http://localhost:${PORT}/api/health`);
+    console.log(`🤖 ML API URL: ${process.env.ML_API_URL || 'http://localhost:8000 (not connected)'}\n`);
+  });
+}
 
 module.exports = app;

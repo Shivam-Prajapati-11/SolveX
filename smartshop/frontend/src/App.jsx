@@ -31,7 +31,7 @@ import AdminReviews from './pages/admin/AdminReviews';
 
 function App() {
   return (
-    <Router>
+    <Router basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <AuthProvider>
         <CartProvider>
           <Routes>

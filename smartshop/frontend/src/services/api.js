@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/smartshop/api' : 'http://localhost:5001/api');
 
 const api = axios.create({
   baseURL: API_URL,
@@ -72,8 +72,9 @@ api.interceptors.response.use(
       // Tab-isolated: do not purge other tabs' localStorage
 
       // Only redirect if not already on login page
-      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-        window.location.href = '/login';
+      if (typeof window !== 'undefined' && !window.location.pathname.endsWith('/login')) {
+        const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+        window.location.href = `${base}/login`;
       }
     }
     return Promise.reject(error);

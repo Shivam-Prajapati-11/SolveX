@@ -8,9 +8,35 @@
     "frontend": {
       "root": "Frontend",
       "framework": "vite"
+    },
+    "smartshop-backend": {
+      "root": "smartshop/backend",
+      "framework": "express"
+    },
+    "smartshop-frontend": {
+      "root": "smartshop/frontend",
+      "framework": "vite"
     }
   },
   "rewrites": [
+    {
+      "source": "/smartshop/api/(.*)",
+      "destination": {
+        "service": "smartshop-backend"
+      }
+    },
+    {
+      "source": "/smartshop/(.*)",
+      "destination": {
+        "service": "smartshop-frontend"
+      }
+    },
+    {
+      "source": "/smartshop",
+      "destination": {
+        "service": "smartshop-frontend"
+      }
+    },
     {
       "source": "/api/(.*)",
       "destination": {
