@@ -163,7 +163,7 @@ def get_analytics(
                 WHEN LOWER(c.priority) = 'medium' THEN 2 
                 ELSE 3 
             END ASC,
-            problemCount DESC,
+            problem_count DESC,
             c.name ASC
     """
     
@@ -173,7 +173,7 @@ def get_analytics(
             c.priority, 
             c.department, 
             c.description,
-            COALESCE(p.cnt, 0) + COALESCE(comp.cnt, 0) as problemCount
+            COALESCE(p.cnt, 0) + COALESCE(comp.cnt, 0) as problem_count
         FROM categories c
         LEFT JOIN (
             SELECT category, COUNT(*) as cnt 
@@ -194,7 +194,7 @@ def get_analytics(
         "priority": r["priority"],
         "department": r["department"],
         "description": r.get("description", ""),
-        "count": r["problemCount"]
+        "count": r["problem_count"]
     } for r in prioritized_cat_rows]
 
     # Accurately query registered users and customer counts from database
