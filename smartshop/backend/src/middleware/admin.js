@@ -20,7 +20,7 @@ const admin = async (req, res, next) => {
   try {
     const { data: user, error: dbErr } = await supabase
       .from('users')
-      .select('id, email, role, admin_type, team, department')
+      .select('*')
       .eq('id', req.user.id)
       .maybeSingle();
 
@@ -53,7 +53,7 @@ const requireGeneralAdmin = async (req, res, next) => {
   try {
     const { data: user, error: dbErr } = await supabase
       .from('users')
-      .select('id, email, role, admin_type, team, department')
+      .select('*')
       .eq('id', req.user.id)
       .maybeSingle();
 
@@ -92,7 +92,7 @@ const requireTeamAdmin = (teamName) => async (req, res, next) => {
   try {
     const { data: user, error: dbErr } = await supabase
       .from('users')
-      .select('id, email, role, admin_type, team, department')
+      .select('*')
       .eq('id', req.user.id)
       .maybeSingle();
 

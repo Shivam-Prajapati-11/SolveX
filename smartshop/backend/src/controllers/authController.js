@@ -190,7 +190,7 @@ const getMe = async (req, res, next) => {
   try {
     const { data: user, error: dbError } = await supabase
       .from('users')
-      .select('id, name, email, phone, role, admin_type, team, department, address, created_at')
+      .select('*')
       .eq('id', req.user.id)
       .single();
 
@@ -210,8 +210,9 @@ const getMe = async (req, res, next) => {
     const isGeneralAdmin = adminType === 'GENERAL_ADMIN' || user.email === 'admin@example.com';
     const isQaAdmin = adminType === 'QA_TEAM_ADMIN' || user.email === 'admin.qa@example.com';
 
+    const { password_hash, ...userWithoutPassword } = user;
     const sessionUser = {
-      ...user,
+      ...userWithoutPassword,
       role: sessionRole,
       accountRole: user.role,
       admin_type: sessionRole === 'ADMIN' ? adminType : null,
