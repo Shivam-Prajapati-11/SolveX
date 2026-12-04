@@ -4,10 +4,10 @@ const localDb = require('./localDatabase');
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-// Check if expired / unreachable Supabase URL is configured
-const isExpiredSupabase = !supabaseUrl || supabaseUrl.includes('tsdqddqzxdabkpbidrtq') || process.env.USE_LOCAL_DB === 'true';
+// Check if Supabase URL is missing or local DB mode is explicitly enabled
+const isLocalDbMode = !supabaseUrl || !supabaseKey || process.env.USE_LOCAL_DB === 'true';
 
-if (isExpiredSupabase) {
+if (isLocalDbMode) {
   console.log('📦 SmartShop: Running in Local Persistent Database Mode (Supabase fallback active)');
   module.exports = localDb;
 } else {
