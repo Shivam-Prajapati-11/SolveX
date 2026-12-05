@@ -109,11 +109,18 @@ def dashboard_monthly(
     dept_clause = (" WHERE 1=1 " + dept_and_clause) if dept_and_clause else ""
     dept_params = tuple(dept_params_list)
     # Group complaints by month if possible, otherwise provide structured monthly stats
-    rows = db.execute(
-        f"SELECT strftime('%m', created_at) as month_num, COUNT(*) as count "
-        f"FROM complaints{dept_clause} GROUP BY strftime('%m', created_at)",
-        dept_params
-    ).fetchall()
+    if db.is_pg:
+        rows = db.execute(
+            f"SELECT TO_CHAR(created_at, 'MM') as month_num, COUNT(*) as count "
+            f"FROM complaints{dept_clause} GROUP BY TO_CHAR(created_at, 'MM') ORDER BY TO_CHAR(created_at, 'MM') ASC",
+            dept_params
+        ).fetchall()
+    else:
+        rows = db.execute(
+            f"SELECT strftime('%m', created_at) as month_num, COUNT(*) as count "
+            f"FROM complaints{dept_clause} GROUP BY strftime('%m', created_at)",
+            dept_params
+        ).fetchall()
     month_names = {"01": "Jan", "02": "Feb", "03": "Mar", "04": "Apr", "05": "May", "06": "Jun",
                    "07": "Jul", "08": "Aug", "09": "Sep", "10": "Oct", "11": "Nov", "12": "Dec"}
     if rows and any(r["month_num"] for r in rows):

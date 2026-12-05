@@ -81,15 +81,26 @@ def get_monthly_report(
 ):
     department = enforce_dept_scope(current_user, department)
     where_sql, params = build_filter_clause(from_date, to_date, department)
-    query = (
-        "SELECT strftime('%Y-%m', created_at) as year_month, "
-        "strftime('%m', created_at) as month_num, "
-        "COUNT(*) as total, "
-        "SUM(CASE WHEN LOWER(status) = 'resolved' THEN 1 ELSE 0 END) as resolved "
-        f"FROM complaints{where_sql} "
-        "GROUP BY strftime('%Y-%m', created_at) "
-        "ORDER BY strftime('%Y-%m', created_at) ASC"
-    )
+    if db.is_pg:
+        query = (
+            "SELECT TO_CHAR(created_at, 'YYYY-MM') as year_month, "
+            "TO_CHAR(created_at, 'MM') as month_num, "
+            "COUNT(*) as total, "
+            "SUM(CASE WHEN LOWER(status) = 'resolved' THEN 1 ELSE 0 END) as resolved "
+            f"FROM complaints{where_sql} "
+            "GROUP BY TO_CHAR(created_at, 'YYYY-MM'), TO_CHAR(created_at, 'MM') "
+            "ORDER BY TO_CHAR(created_at, 'YYYY-MM') ASC"
+        )
+    else:
+        query = (
+            "SELECT strftime('%Y-%m', created_at) as year_month, "
+            "strftime('%m', created_at) as month_num, "
+            "COUNT(*) as total, "
+            "SUM(CASE WHEN LOWER(status) = 'resolved' THEN 1 ELSE 0 END) as resolved "
+            f"FROM complaints{where_sql} "
+            "GROUP BY strftime('%Y-%m', created_at) "
+            "ORDER BY strftime('%Y-%m', created_at) ASC"
+        )
     rows = db.execute(query, tuple(params)).fetchall()
     month_names = {
         "01": "Jan", "02": "Feb", "03": "Mar", "04": "Apr", "05": "May", "06": "Jun",
