@@ -70,8 +70,13 @@ def get_users(
                     "filed": s["filed"] or 0,
                     "resolved": s["resolved"] or 0
                 }
-    except Exception:
-        pass
+    except Exception as stats_err:
+        print(f"[Users] Stats query note: {stats_err}")
+        if getattr(db, "is_pg", False):
+            try:
+                db.conn.rollback()
+            except Exception as rb_err:
+                print(f"[Users] Rollback note: {rb_err}")
 
     where_clauses = []
     params = []
@@ -111,20 +116,20 @@ def get_users(
         params.extend([term, term, term])
 
     where_sql = f" WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
-    rows = db.execute(f"SELECT id, name, email, role, status, phone, department, created_at FROM users{where_sql} ORDER BY created_at DESC", tuple(params)).fetchall()
+    rows = db.execute(f"SELECT * FROM users{where_sql} ORDER BY created_at DESC", tuple(params)).fetchall()
     return [{
         "id": r["id"],
-        "name": r["name"] or "User",
-        "email": r["email"] or "",
-        "role": (r["role"] or "user").capitalize(),
+        "name": r.get("name") or "User",
+        "email": r.get("email") or "",
+        "role": (r.get("role") or "user").capitalize(),
         "adminType": get_admin_type(r),
         "admin_type": get_admin_type(r),
-        "status": (r["status"] or "active").capitalize(),
+        "status": (r.get("status") or "active").capitalize(),
         "phone": r.get("phone") or "N/A",
-        "department": r.get("department") or ("General" if (r["role"] or "").lower() == "admin" else None),
+        "department": r.get("department") or ("General" if (r.get("role") or "").lower() == "admin" else None),
         "filed": user_stats.get(str(r["id"]), {}).get("filed", 0),
         "resolved": user_stats.get(str(r["id"]), {}).get("resolved", 0),
-        "createdAt": str(r["created_at"])
+        "createdAt": str(r.get("created_at") or "")
     } for r in rows]
 
 @router.post("")
